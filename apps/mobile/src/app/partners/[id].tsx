@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { CARS_ENABLED } from "@drivekhom/shared";
 import { type Href, router, useLocalSearchParams } from "expo-router";
 import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
+import { art } from "@/art";
 import { ApiError } from "@/auth/api";
 import { loadShop, type Shop } from "@/customer/data";
 import { openCall, openDirections, openWhatsApp } from "@/customer/device";
@@ -53,13 +54,12 @@ export default function PartnerScreen() {
   return (
     <ScrollView contentContainerStyle={styles.page}>
       <View style={styles.banner}>
-        {banner ? (
-          <Image
-            source={{ uri: banner }}
-            style={styles.bannerImage}
-            accessibilityIgnoresInvertColors
-          />
-        ) : null}
+        <Image
+          source={banner ? { uri: banner } : art.roadScene}
+          style={styles.bannerImage}
+          resizeMode="cover"
+          accessibilityIgnoresInvertColors
+        />
         <View style={styles.bannerShade} />
         <Text style={styles.bannerInitial}>{shop.shopName.slice(0, 1)}</Text>
       </View>

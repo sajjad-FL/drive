@@ -79,7 +79,7 @@ async function Search({
 
   return (
     <PageMain plain>
-      <section className="hero-navy rounded-[24px] px-5 pt-6 pb-16 sm:px-8">
+      <section className="hero-road rounded-[24px] px-5 pt-6 pb-24 sm:px-8 sm:pb-28">
         <p className="text-xs font-extrabold tracking-[0.16em] text-[#9db9f5]">KOKRAJHAR</p>
         <h1 className="mt-1 text-3xl font-black text-white">Find a vehicle</h1>
         <p className="mt-2 max-w-xl text-sm leading-6 text-[#d4e0fb]">
@@ -88,7 +88,7 @@ async function Search({
         </p>
       </section>
       <form
-        className="card-3d relative -mt-14 mx-2 grid gap-4 rounded-[20px] border border-line bg-white p-4 sm:mx-4 sm:grid-cols-2 sm:p-5"
+        className="card-3d relative -mt-12 mx-2 grid gap-4 rounded-[20px] border border-line bg-white p-4 sm:mx-4 sm:grid-cols-2 sm:p-5"
         action="/search"
       >
         <label className="flex flex-col gap-1.5 text-sm font-bold text-muted">

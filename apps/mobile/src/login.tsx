@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { normalizePhone, type SessionUser } from "@drivekhom/shared";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { art, ratio } from "@/art";
 import { ApiError, isSixDigitCode, requestOtp, verifyOtp, verifyTotp } from "@/auth/api";
 import { fill, t } from "@/i18n";
 import { Button, colors, ErrorText, Field, radius, shadow } from "@/ui";
@@ -136,6 +137,12 @@ export function Login({
         />
       </View>
       <Text style={styles.fine}>{t("loginFine")}</Text>
+      <Image
+        source={art.roadScene}
+        style={styles.scene}
+        resizeMode="cover"
+        accessibilityIgnoresInvertColors
+      />
     </ScrollView>
   );
 }
@@ -180,4 +187,11 @@ const styles = StyleSheet.create({
   body: { color: colors.muted, fontSize: 15, lineHeight: 22 },
   codeInput: { fontSize: 24, letterSpacing: 8, textAlign: "center" },
   fine: { color: colors.muted, fontSize: 12, lineHeight: 18, textAlign: "center" },
+  scene: {
+    alignSelf: "center",
+    width: "130%",
+    aspectRatio: ratio.road,
+    marginTop: "auto",
+    marginBottom: -32,
+  },
 });

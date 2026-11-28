@@ -87,7 +87,7 @@ export async function OpenTowns() {
                         className="h-28 w-full object-cover"
                       />
                     ) : (
-                      <span className="hero-navy flex h-28 items-center justify-center text-4xl font-black">
+                      <span className="hero-road flex h-28 items-center justify-center text-4xl font-black">
                         {dealer.shopName.slice(0, 1)}
                       </span>
                     )}

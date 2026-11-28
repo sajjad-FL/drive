@@ -66,7 +66,7 @@ async function Booking({ params }: { params: Promise<{ id: string }> }) {
   return (
     <PageMain plain narrow>
       {booking.status === "CONFIRMED" ? (
-        <section className="card-3d flex flex-col items-center gap-3 rounded-[22px] border border-line bg-white px-4 py-8 text-center">
+        <section className="card-3d scene-road flex flex-col items-center gap-3 rounded-[22px] border border-line px-4 pt-8 pb-28 text-center sm:pb-36">
           <span
             className="flex size-20 items-center justify-center rounded-full border-8 border-ok-soft bg-ok text-3xl font-black text-white"
             aria-hidden="true"

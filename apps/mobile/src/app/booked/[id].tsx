@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { formatPaise, kolkataLabel } from "@drivekhom/shared";
 import { type Href, router, useLocalSearchParams } from "expo-router";
-import { ScrollView, Share, StyleSheet, Text, View } from "react-native";
+import { Image, ScrollView, Share, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { art, ratio } from "@/art";
 import { ApiError } from "@/auth/api";
 import { loadTrip, loadVehicle, type Hit, type Trip } from "@/customer/data";
 import { fill, t, type MessageKey } from "@/i18n";
@@ -59,7 +60,7 @@ export default function BookedScreen() {
     <ScrollView
       contentContainerStyle={[
         styles.page,
-        { paddingTop: insets.top + 40, paddingBottom: insets.bottom + 24 },
+        { paddingTop: insets.top + 40, paddingBottom: insets.bottom },
       ]}
     >
       <View style={[styles.badge, words.done ? null : styles.badgeWait]}>
@@ -121,6 +122,12 @@ export default function BookedScreen() {
           }}
         />
       </View>
+      <Image
+        source={art.roadScene}
+        style={styles.scene}
+        resizeMode="cover"
+        accessibilityIgnoresInvertColors
+      />
     </ScrollView>
   );
 }
@@ -170,4 +177,10 @@ const styles = StyleSheet.create({
   idLabel: { color: colors.muted, fontSize: 13, fontWeight: "700" },
   id: { color: colors.navy, fontSize: 16, fontWeight: "900", letterSpacing: 0.5 },
   buttons: { gap: 10, marginTop: 4, borderRadius: radius.lg },
+  scene: {
+    alignSelf: "center",
+    width: "120%",
+    aspectRatio: ratio.road,
+    marginTop: "auto",
+  },
 });

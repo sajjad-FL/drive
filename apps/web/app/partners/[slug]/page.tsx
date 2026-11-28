@@ -115,7 +115,7 @@ async function Shop({
         ])}
       />
       <section className="card-3d overflow-hidden rounded-[22px] border border-line bg-white">
-        <div className="hero-navy relative flex h-40 items-center justify-center sm:h-52">
+        <div className="hero-road relative flex h-40 items-center justify-center sm:h-52">
           {bannerPhoto ? (
             <Image
               src={bannerPhoto.url}

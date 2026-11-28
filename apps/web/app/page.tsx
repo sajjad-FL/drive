@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { CARS_ENABLED } from "@drivekhom/shared";
 import Link from "next/link";
-import { Icon, type IconName } from "../components/brand";
+import Image from "next/image";
+import { Icon } from "../components/brand";
 import { OpenTowns } from "../components/open-towns";
 import { PageMain, TextLink } from "../components/page-main";
 import { ThreeShowroom } from "../components/three-showroom";
@@ -22,23 +23,74 @@ const STEPS = [
   "Pay the rest at pickup and ride",
 ] as const;
 
-const FEATURES: readonly { icon: IconName; title: string; body: string }[] = [
-  { icon: "store", title: "Many dealers, one app", body: "The town's verified rental shops side by side." },
+const FEATURES: readonly { art: string; title: string; body: string }[] = [
   {
-    icon: "scooter",
+    art: "/art/feature-verified.png",
+    title: "Many dealers, one app",
+    body: "The town's verified rental shops side by side.",
+  },
+  {
+    art: "/art/feature-delivery.png",
     title: CARS_ENABLED ? "Scooters, bikes and cars" : "Scooters and bikes",
     body: "Each shop's own rates, per hour, day or week.",
   },
-  { icon: "search", title: "Search and filter", body: "By type, price, dealer and distance." },
-  { icon: "calendar", title: "Book and pay the fee", body: "UPI or card for the booking fee only." },
-  { icon: "pin", title: "Track your booking", body: "Status, pickup code and the shop's contact." },
-  { icon: "star", title: "Real reviews", body: "Ratings only from completed trips. New shops say New." },
+  {
+    art: "/art/feature-browse.png",
+    title: "Search and filter",
+    body: "By type, price, dealer and distance.",
+  },
+  {
+    art: "/art/feature-pay.png",
+    title: "Book and pay the fee",
+    body: "UPI or card for the booking fee only.",
+  },
+  {
+    art: "/art/feature-nearby.png",
+    title: "Track your booking",
+    body: "Status, pickup code and the shop's contact.",
+  },
+  {
+    art: "/art/feature-reviews.png",
+    title: "Real reviews",
+    body: "Ratings only from completed trips. New shops say New.",
+  },
 ];
+
+const STEP_ART = [
+  "/art/feature-browse.png",
+  "/art/feature-book.png",
+  "/art/feature-pay.png",
+  "/art/feature-confirmed.png",
+] as const;
 
 export default function Home() {
   return (
     <PageMain plain>
-      <section className="hero-navy rounded-[24px] px-5 pt-7 pb-6 sm:px-8 sm:pt-10 sm:pb-8">
+      <section className="hero-road rounded-[24px] px-5 pt-7 pb-24 sm:px-8 sm:pt-10 sm:pb-36">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute right-4 bottom-3 hidden items-end gap-1 md:flex lg:right-10"
+        >
+          <Image
+            src="/art/bike-classic.png"
+            alt=""
+            width={336}
+            height={224}
+            sizes="13rem"
+            className="w-52 drop-shadow-xl"
+            priority
+          />
+          <Image
+            src="/art/scooter-blue.png"
+            alt=""
+            width={290}
+            height={224}
+            sizes="11rem"
+            className="w-44 drop-shadow-xl"
+            priority
+          />
+        </div>
+        <div className="relative">
         <p className="text-xs font-extrabold tracking-[0.16em] text-[#9db9f5]">KOKRAJHAR</p>
         <h1 className="mt-2 max-w-xl text-3xl font-black text-white sm:text-4xl">
           Book your bike or scooty from trusted dealers in Kokrajhar
@@ -58,6 +110,7 @@ export default function Home() {
             Find
           </span>
         </Link>
+        </div>
       </section>
 
       <Suspense
@@ -72,12 +125,22 @@ export default function Home() {
           {STEPS.map((step, index) => (
             <li
               key={step}
-              className="card-3d flex items-center gap-3 rounded-[18px] border border-line bg-white p-4"
+              className="card-3d flex items-center gap-3 rounded-[18px] border border-line bg-white p-3 lg:flex-col lg:items-start lg:p-4"
             >
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-navy text-sm font-extrabold text-white">
-                {index + 1}
+              <Image
+                src={STEP_ART[index] ?? STEP_ART[0]}
+                alt=""
+                width={240}
+                height={224}
+                sizes="5rem"
+                className="w-16 shrink-0 lg:w-20"
+              />
+              <span className="flex items-start gap-2">
+                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-navy text-xs font-extrabold text-white">
+                  {index + 1}
+                </span>
+                <span className="text-sm leading-5 font-semibold">{step}</span>
               </span>
-              <span className="text-sm font-semibold leading-5">{step}</span>
             </li>
           ))}
         </ol>
@@ -89,11 +152,16 @@ export default function Home() {
           {FEATURES.map((feature) => (
             <li
               key={feature.title}
-              className="flex gap-3 rounded-[18px] border border-line bg-white p-4"
+              className="flex items-center gap-3 rounded-[18px] border border-line bg-white p-4"
             >
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-sky text-blue">
-                <Icon name={feature.icon} />
-              </span>
+              <Image
+                src={feature.art}
+                alt=""
+                width={240}
+                height={224}
+                sizes="4rem"
+                className="w-16 shrink-0"
+              />
               <span className="flex flex-col gap-0.5">
                 <span className="font-bold">{feature.title}</span>
                 <span className="text-sm leading-5 text-muted">{feature.body}</span>

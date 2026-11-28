@@ -8,6 +8,7 @@ import {
 import { type Href, Link, router } from "expo-router";
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { art, ratio } from "@/art";
 import { signOut } from "@/auth/api";
 import { searchVehicles, type Hit } from "@/customer/data";
 import { SearchForm } from "@/customer/search-form";
@@ -115,8 +116,24 @@ export function CustomerHome({
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.hero}>
-          <View style={styles.heroRing} />
-          <View style={styles.heroRingSmall} />
+          <Image
+            source={art.roadScene}
+            style={styles.heroScene}
+            resizeMode="cover"
+            accessibilityIgnoresInvertColors
+          />
+          {FADE.map((opacity, index) => (
+            <View
+              key={opacity}
+              style={[styles.heroFade, { bottom: 150 - (index + 1) * FADE_BAND, opacity }]}
+            />
+          ))}
+          <Image
+            source={art.scooterBlue}
+            style={styles.heroScooter}
+            resizeMode="contain"
+            accessibilityIgnoresInvertColors
+          />
           <Text style={styles.heroKicker}>{t("town")}</Text>
           <Text style={styles.heroTitle}>{t("heroTitle")}</Text>
           <Text style={styles.heroBody}>
@@ -246,7 +263,13 @@ function TopDealers() {
   );
 }
 
+// Thin bands that blend the top of the road scene into the navy hero.
+const FADE_STEPS = 30;
+const FADE_BAND = 2;
+const FADE = Array.from({ length: FADE_STEPS }, (_, index) => 1 - (index + 1) / (FADE_STEPS + 1));
+
 const STEPS = ["stepBrowse", "stepBook", "stepPay", "stepRide"] as const;
+const STEP_ART = [art.featureBrowse, art.featureBook, art.featurePay, art.featureConfirmed];
 
 function HowItWorks() {
   return (
@@ -255,6 +278,12 @@ function HowItWorks() {
       <Card>
         {STEPS.map((key, index) => (
           <View key={key} style={styles.step}>
+            <Image
+              source={STEP_ART[index]}
+              style={styles.stepArt}
+              resizeMode="contain"
+              accessibilityIgnoresInvertColors
+            />
             <View style={styles.stepDot}>
               <Text style={styles.stepNumber}>{index + 1}</Text>
             </View>
@@ -335,7 +364,29 @@ const styles = StyleSheet.create({
     backgroundColor: colors.navy,
     paddingHorizontal: 20,
     paddingTop: 22,
-    paddingBottom: 46,
+    paddingBottom: 150,
+  },
+  heroScene: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    width: "100%",
+    height: 150,
+  },
+  heroFade: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    height: FADE_BAND,
+    backgroundColor: colors.navy,
+  },
+  heroScooter: {
+    position: "absolute",
+    right: 14,
+    bottom: 52,
+    width: 112,
+    height: 112 / ratio.scooter,
   },
   deskHero: {
     overflow: "hidden",
@@ -343,25 +394,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.xl,
     backgroundColor: colors.navy,
     padding: 20,
-  },
-  heroRing: {
-    position: "absolute",
-    right: -60,
-    top: -50,
-    width: 200,
-    height: 200,
-    borderRadius: 100,
-    borderWidth: 28,
-    borderColor: "rgba(21, 87, 214, 0.45)",
-  },
-  heroRingSmall: {
-    position: "absolute",
-    right: 40,
-    bottom: -40,
-    width: 90,
-    height: 90,
-    borderRadius: 45,
-    backgroundColor: "rgba(255, 255, 255, 0.06)",
   },
   heroKicker: {
     color: "#9db9f5",
@@ -372,7 +404,7 @@ const styles = StyleSheet.create({
   heroTitle: { color: colors.white, fontSize: 27, fontWeight: "900", lineHeight: 33 },
   heroBody: { color: "#d4e0fb", fontSize: 15, lineHeight: 21, maxWidth: 320 },
   searchCard: {
-    marginTop: -46,
+    marginTop: -40,
     marginHorizontal: 8,
     borderRadius: radius.lg,
     backgroundColor: colors.white,
@@ -404,13 +436,14 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   newBadgeText: { color: colors.blue, fontSize: 11, fontWeight: "800" },
-  step: { flexDirection: "row", alignItems: "center", gap: 12 },
+  step: { flexDirection: "row", alignItems: "center", gap: 10 },
+  stepArt: { width: 48, height: 48 / ratio.feature },
   stepDot: {
-    width: 28,
-    height: 28,
+    width: 22,
+    height: 22,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 14,
+    borderRadius: 11,
     backgroundColor: colors.navy,
   },
   stepNumber: { color: colors.white, fontSize: 13, fontWeight: "800" },

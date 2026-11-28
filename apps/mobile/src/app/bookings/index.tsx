@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { formatPaise, kolkataLabel } from "@drivekhom/shared";
 import { type Href, router } from "expo-router";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { art, ratio } from "@/art";
 import { ApiError } from "@/auth/api";
 import { getSessionUser } from "@/auth/session";
 import { loadTrips, statusText, statusTone } from "@/customer/data";
@@ -105,9 +106,12 @@ function Empty({
 }) {
   return (
     <Card style={styles.empty}>
-      <View style={styles.emptyIcon}>
-        <Text style={styles.emptyGlyph}>▤</Text>
-      </View>
+      <Image
+        source={art.featureBook}
+        style={styles.emptyArt}
+        resizeMode="contain"
+        accessibilityIgnoresInvertColors
+      />
       <Text style={[type.h2, styles.center]}>{title}</Text>
       <Text style={[type.muted, styles.center]}>{body}</Text>
       {action && onAction ? <Button label={action} block onPress={onAction} /> : null}
@@ -141,15 +145,6 @@ const styles = StyleSheet.create({
   idText: { color: colors.muted, fontSize: 13, fontWeight: "700" },
   fee: { color: colors.navy, fontSize: 14, fontWeight: "800" },
   empty: { alignItems: "stretch", gap: 10, paddingVertical: 28 },
-  emptyIcon: {
-    alignSelf: "center",
-    width: 64,
-    height: 64,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 32,
-    backgroundColor: colors.blueSoft,
-  },
-  emptyGlyph: { color: colors.blue, fontSize: 28 },
+  emptyArt: { alignSelf: "center", width: 120, height: 120 / ratio.feature },
   center: { textAlign: "center" },
 });

@@ -47,7 +47,7 @@ export async function TownFleet({
   return (
     <PageMain plain narrow>
       <JsonLd data={graph([breadcrumbList(crumbs)])} />
-      <section className="hero-navy flex flex-col gap-3 rounded-[24px] px-5 py-7 sm:px-8">
+      <section className="hero-road flex flex-col gap-3 rounded-[24px] px-5 pt-7 pb-24 sm:px-8 sm:pb-28">
       <h1 className="text-3xl font-black tracking-tight text-white">{title}</h1>
       <p className="text-sm leading-6 text-[#d4e0fb]">
         {kind === "scooty-rental"
