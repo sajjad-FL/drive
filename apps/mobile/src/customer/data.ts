@@ -103,10 +103,13 @@ export async function loadShop(id: string): Promise<Shop> {
   };
 }
 
+export type DeliveryPoint = { latitude: number; longitude: number };
+
 export async function quoteTrip(input: {
   vehicleId: string;
   pickupAt: string;
   returnAt: string;
+  delivery?: DeliveryPoint;
 }): Promise<{ lines: PriceLine[]; payNowPaise: number; payAtPickupPaise: number }> {
   const json = await apiJson("/bookings/quote", {
     method: "POST",
@@ -123,6 +126,7 @@ export async function createTrip(input: {
   vehicleId: string;
   pickupAt: string;
   returnAt: string;
+  delivery?: DeliveryPoint;
 }): Promise<{ id: string; order: Order | null }> {
   const json = await apiJson("/bookings", { method: "POST", auth: true, body: input });
   const body = record(json);
@@ -135,7 +139,14 @@ export async function loadTrip(id: string): Promise<Trip> {
 }
 
 export async function loadTrips(): Promise<
-  { id: string; status: BookingStatus; pickupAt: string }[]
+  {
+    id: string;
+    status: BookingStatus;
+    pickupAt: string;
+    returnAt: string;
+    vehicleId: string;
+    payNowPaise: number;
+  }[]
 > {
   const json = await apiJson("/bookings", { method: "GET", auth: true });
   const body = record(json);
@@ -143,7 +154,14 @@ export async function loadTrips(): Promise<
     throw new ApiError(t("somethingWrong"), 200);
   return body.bookings.map((row) => {
     const trip = readTrip(row);
-    return { id: trip.id, status: trip.status, pickupAt: trip.pickupAt };
+    return {
+      id: trip.id,
+      status: trip.status,
+      pickupAt: trip.pickupAt,
+      returnAt: trip.returnAt,
+      vehicleId: trip.vehicleId,
+      payNowPaise: trip.price.payNowPaise,
+    };
   });
 }
 
@@ -425,4 +443,12 @@ const STATUS_KEYS: Record<BookingStatus, MessageKey> = {
 
 export function statusText(status: BookingStatus): string {
   return t(STATUS_KEYS[status]);
+}
+
+/** Colour of the status pill: green when going ahead, red when stopped. */
+export function statusTone(status: BookingStatus): "blue" | "ok" | "danger" | "muted" {
+  if (status === "CONFIRMED" || status === "ON_TRIP" || status === "COMPLETED") return "ok";
+  if (status === "INCIDENT" || status === "DISPUTED" || status === "NO_SHOW") return "danger";
+  if (status === "CANCELLED" || status === "EXPIRED" || status === "REJECTED") return "muted";
+  return "blue";
 }

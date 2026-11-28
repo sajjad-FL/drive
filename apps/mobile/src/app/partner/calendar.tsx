@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { kolkataDay, kolkataIso, kolkataLabel } from "@drivekhom/shared";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import { ApiError } from "@/auth/api";
 import { t } from "@/i18n";
 import { statusText } from "@/customer/data";
-import { Button, colors, Notice } from "@/ui";
+import { Button, Chip, Notice } from "@/ui";
 import { removeBlock, saveBlock, vehicleName } from "@/partner/api";
 import { Field, page } from "@/partner/form";
 import { useDesk } from "@/partner/use-desk";
@@ -86,27 +86,12 @@ export default function CalendarScreen() {
             {desk.vehicles.map((vehicle) => {
               const on = chosen === vehicle.id;
               return (
-                <Pressable
+                <Chip
                   key={vehicle.id}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: on }}
+                  label={`${vehicle.brand} ${vehicle.model}`}
+                  selected={on}
                   onPress={() => setVehicleId(vehicle.id)}
-                  style={{
-                    minHeight: 48,
-                    justifyContent: "center",
-                    borderRadius: 999,
-                    borderWidth: 2,
-                    borderColor: on ? colors.blue : colors.navy,
-                    backgroundColor: on ? colors.blue : colors.white,
-                    paddingHorizontal: 16,
-                  }}
-                >
-                  <Text
-                    style={{ color: on ? colors.white : colors.navy, fontWeight: "700" }}
-                  >
-                    {vehicle.brand} {vehicle.model}
-                  </Text>
-                </Pressable>
+                />
               );
             })}
           </View>

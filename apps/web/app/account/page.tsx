@@ -41,7 +41,7 @@ export default function AccountPage() {
         <form action={signOut}>
           <button
             type="submit"
-            className="inline-flex min-h-11 items-center justify-center rounded-[10px] border border-line bg-white px-4 text-sm font-semibold text-navy"
+            className="inline-flex min-h-11 items-center justify-center rounded-xl border-2 border-blue bg-white px-5 text-sm font-bold text-blue"
           >
             Sign out
           </button>
@@ -92,14 +92,29 @@ async function TripList() {
     }),
   );
   return (
-    <ul className="flex flex-col divide-y divide-line">
+    <ul className="flex flex-col gap-3">
       {bookings.map((booking, index) => (
-        <li key={booking.id} className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0">
-          <TextLink href={`/account/bookings/${booking.id}`}>{names[index]}</TextLink>
-          <p className="text-sm text-muted">
-            {statusLabel(booking.status)} · {formatWhen(booking.pickupAt)} to{" "}
-            {formatWhen(booking.returnAt)}
-          </p>
+        <li
+          key={booking.id}
+          className="relative flex items-center gap-3 rounded-2xl border border-line bg-white p-4 hover:border-sky-line"
+        >
+          <span className="flex min-w-0 flex-1 flex-col gap-1">
+            <span className="self-start rounded-full bg-sky px-2.5 py-0.5 text-xs font-extrabold text-blue">
+              {statusLabel(booking.status)}
+            </span>
+            <a
+              href={`/account/bookings/${booking.id}`}
+              className="font-extrabold text-navy after:absolute after:inset-0 after:content-['']"
+            >
+              {names[index]}
+            </a>
+            <span className="text-sm text-muted">
+              {formatWhen(booking.pickupAt)} to {formatWhen(booking.returnAt)}
+            </span>
+          </span>
+          <span aria-hidden="true" className="text-2xl text-muted">
+            ›
+          </span>
         </li>
       ))}
     </ul>

@@ -38,10 +38,10 @@ export function LoginForm() {
       <p className="text-sm font-semibold tracking-[0.16em] text-blue uppercase">
         {signup ? "Sign up" : "Sign in"}
       </p>
-      <h1 className="text-4xl font-semibold text-navy">
+      <h1 className="text-3xl font-black text-navy">
         {signup ? "Create your account" : "Your phone is the key"}
       </h1>
-      <p className="text-lg leading-7 text-navy/80">
+      <p className="text-base leading-7 text-muted">
         {signup
           ? "Enter your mobile number. We text a 6-digit code and open a customer account. A 10-digit number uses the India code."
           : "We text a 6-digit code. A 10-digit mobile number uses the India code."}
@@ -82,7 +82,7 @@ export function LoginForm() {
               autoComplete="tel"
               required
               placeholder="98765 43210"
-              className="min-h-14 rounded-2xl border border-navy/20 px-4 text-lg font-normal"
+              className="min-h-12 text-lg font-normal"
             />
           </label>
         ) : (
@@ -98,7 +98,7 @@ export function LoginForm() {
                 pattern="\d{6}"
                 required
                 defaultValue={state.devCode}
-                className="min-h-14 rounded-2xl border border-navy/20 px-4 text-lg font-normal tracking-[0.3em]"
+                className="min-h-12 text-center text-2xl font-bold tracking-[0.4em]"
               />
               {state.devCode ? (
                 <p className="text-base font-semibold text-navy">
@@ -116,7 +116,7 @@ export function LoginForm() {
         <button
           type="submit"
           disabled={pending}
-          className="inline-flex min-h-14 items-center justify-center rounded-[10px] bg-blue px-5 text-lg font-semibold text-white disabled:opacity-60"
+          className="inline-flex min-h-13 items-center justify-center rounded-xl bg-blue px-5 text-base font-bold text-white disabled:opacity-60"
         >
           {pending ? "Please wait" : label}
         </button>

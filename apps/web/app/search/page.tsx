@@ -78,40 +78,43 @@ async function Search({
   });
 
   return (
-    <PageMain>
-      <h1 className="text-4xl font-semibold tracking-tight text-navy">Find a vehicle</h1>
-      <p className="text-lg leading-8 text-navy/80">
-        Choose the pickup and return first. Times are India time. Distance is from
-        Kokrajhar unless you use your location.
-      </p>
+    <PageMain plain>
+      <section className="hero-navy rounded-[24px] px-5 pt-6 pb-16 sm:px-8">
+        <p className="text-xs font-extrabold tracking-[0.16em] text-[#9db9f5]">KOKRAJHAR</p>
+        <h1 className="mt-1 text-3xl font-black text-white">Find a vehicle</h1>
+        <p className="mt-2 max-w-xl text-sm leading-6 text-[#d4e0fb]">
+          Choose the pickup and return first. Times are India time. Distance is from
+          Kokrajhar unless you use your location.
+        </p>
+      </section>
       <form
-        className="grid gap-4 rounded-[18px] border border-line bg-white p-4 sm:grid-cols-2 sm:p-5"
+        className="card-3d relative -mt-14 mx-2 grid gap-4 rounded-[20px] border border-line bg-white p-4 sm:mx-4 sm:grid-cols-2 sm:p-5"
         action="/search"
       >
-        <label className="flex flex-col gap-1 text-lg">
+        <label className="flex flex-col gap-1.5 text-sm font-bold text-muted">
           Pickup
           <input
-            className="min-h-14 rounded-2xl border border-navy/20 px-4 text-lg"
+            className="min-h-12 w-full text-base"
             type="datetime-local"
             name="pickup"
             defaultValue={pickupWall}
             required
           />
         </label>
-        <label className="flex flex-col gap-1 text-lg">
+        <label className="flex flex-col gap-1.5 text-sm font-bold text-muted">
           Return
           <input
-            className="min-h-14 rounded-2xl border border-navy/20 px-4 text-lg"
+            className="min-h-12 w-full text-base"
             type="datetime-local"
             name="return"
             defaultValue={returnWall}
             required
           />
         </label>
-        <label className="flex flex-col gap-1 text-lg">
+        <label className="flex flex-col gap-1.5 text-sm font-bold text-muted">
           Vehicle
           <select
-            className="min-h-14 rounded-2xl border border-navy/20 px-4 text-lg"
+            className="min-h-12 w-full text-base"
             name="type"
             defaultValue={type}
           >
@@ -121,10 +124,10 @@ async function Search({
             {CARS_ENABLED ? <option value="car">Car</option> : null}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-lg">
+        <label className="flex flex-col gap-1.5 text-sm font-bold text-muted">
           Sort
           <select
-            className="min-h-14 rounded-2xl border border-navy/20 px-4 text-lg"
+            className="min-h-12 w-full text-base"
             name="sort"
             defaultValue={sort}
           >
@@ -133,19 +136,19 @@ async function Search({
             <option value="rating">Rating</option>
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-lg">
+        <label className="flex flex-col gap-1.5 text-sm font-bold text-muted">
           Minimum a day, rupees
           <input
-            className="min-h-14 rounded-2xl border border-navy/20 px-4 text-lg"
+            className="min-h-12 w-full text-base"
             name="min"
             inputMode="decimal"
             defaultValue={min}
           />
         </label>
-        <label className="flex flex-col gap-1 text-lg">
+        <label className="flex flex-col gap-1.5 text-sm font-bold text-muted">
           Maximum a day, rupees
           <input
-            className="min-h-14 rounded-2xl border border-navy/20 px-4 text-lg"
+            className="min-h-12 w-full text-base"
             name="max"
             inputMode="decimal"
             defaultValue={max}
@@ -158,19 +161,26 @@ async function Search({
           </>
         ) : null}
         <button
-          className="inline-flex min-h-11 items-center justify-center rounded-[10px] bg-blue px-5 text-sm font-semibold text-white sm:col-span-2"
+          className="inline-flex min-h-12 items-center justify-center rounded-xl bg-blue px-5 text-base font-bold text-white sm:col-span-2"
           type="submit"
         >
           Show vehicles
         </button>
       </form>
       <LocateButton />
-      {loaded?.error ? <p className="text-lg text-navy">{loaded.error}</p> : null}
+      {loaded?.error ? (
+        <p className="rounded-2xl border border-line bg-white p-4 text-base">{loaded.error}</p>
+      ) : null}
       {loaded && !loaded.error && loaded.vehicles.length === 0 ? (
-        <p className="text-lg leading-8 text-navy/80">Nothing is free for those dates.</p>
+        <p className="rounded-2xl border border-line bg-white p-4 text-base text-muted">
+          Nothing is free for those dates.
+        </p>
       ) : null}
       {loaded && loaded.vehicles.length > 0 ? (
         <>
+          <h2 className="text-xl font-extrabold">
+            {loaded.vehicles.length} available
+          </h2>
           <ResultMap points={points} />
           <div className="grid gap-3 md:grid-cols-2">
             {loaded.vehicles.map((vehicle) => (

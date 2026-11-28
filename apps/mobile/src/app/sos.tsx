@@ -1,6 +1,6 @@
 import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import { t } from "@/i18n";
-import { colors } from "@/ui";
+import { colors, radius, Screen } from "@/ui";
 
 const LINES = [
   { number: "112", label: t("emergency") },
@@ -9,10 +9,14 @@ const LINES = [
 
 export default function SosScreen() {
   return (
-    <View style={styles.screen}>
-      <Text style={styles.kicker}>{t("sosHelp")}</Text>
-      <Text style={styles.title}>{t("sos")}</Text>
-      <Text style={styles.body}>{t("sosBody")}</Text>
+    <Screen>
+      <View style={styles.hero}>
+        <View style={styles.badge}>
+          <Text style={styles.badgeText}>SOS</Text>
+        </View>
+        <Text style={styles.kicker}>{t("sosHelp")}</Text>
+        <Text style={styles.body}>{t("sosBody")}</Text>
+      </View>
       {LINES.map((line) => (
         <Pressable
           key={line.number}
@@ -21,56 +25,56 @@ export default function SosScreen() {
           onPress={() => {
             void Linking.openURL(`tel:${line.number}`);
           }}
-          style={styles.card}
+          style={({ pressed }) => [styles.card, pressed ? styles.pressed : null]}
         >
-          <Text style={styles.label}>{line.label}</Text>
-          <Text style={styles.number}>{line.number}</Text>
+          <View>
+            <Text style={styles.label}>{line.label}</Text>
+            <Text style={styles.number}>{line.number}</Text>
+          </View>
+          <Text style={styles.call}>{t("call")} ›</Text>
         </Pressable>
       ))}
-    </View>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    gap: 12,
-    paddingHorizontal: 24,
-    paddingTop: 32,
-    backgroundColor: colors.canvas,
+  hero: { alignItems: "center", gap: 10, paddingVertical: 12 },
+  badge: {
+    width: 88,
+    height: 88,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 44,
+    backgroundColor: colors.danger,
+    borderWidth: 8,
+    borderColor: colors.dangerSoft,
   },
+  badgeText: { color: colors.white, fontSize: 22, fontWeight: "900" },
   kicker: {
     color: colors.danger,
     fontSize: 13,
-    fontWeight: "700",
+    fontWeight: "800",
     letterSpacing: 1.4,
-  },
-  title: {
-    color: colors.navy,
-    fontSize: 40,
-    fontWeight: "700",
   },
   body: {
     color: colors.muted,
-    fontSize: 17,
-    lineHeight: 26,
-    maxWidth: 420,
+    fontSize: 15,
+    lineHeight: 22,
+    textAlign: "center",
+    maxWidth: 360,
   },
   card: {
-    marginTop: 8,
-    borderRadius: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    borderRadius: radius.lg,
     backgroundColor: colors.danger,
     paddingHorizontal: 20,
-    paddingVertical: 18,
+    paddingVertical: 16,
   },
-  label: {
-    color: colors.dangerText,
-    fontSize: 16,
-    fontWeight: "600",
-  },
-  number: {
-    color: colors.white,
-    fontSize: 48,
-    fontWeight: "700",
-  },
+  pressed: { opacity: 0.85 },
+  label: { color: colors.dangerText, fontSize: 15, fontWeight: "600" },
+  number: { color: colors.white, fontSize: 44, fontWeight: "900" },
+  call: { color: colors.white, fontSize: 17, fontWeight: "800" },
 });

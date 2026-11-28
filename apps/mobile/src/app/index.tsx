@@ -2,10 +2,11 @@ import { useCallback, useEffect, useState } from "react";
 import { useNetworkState } from "expo-network";
 import type { SessionUser } from "@drivekhom/shared";
 import { restoreSession } from "@/auth/api";
-import { getSessionUser } from "@/auth/session";
+import { getSessionUser, onSessionChange } from "@/auth/session";
 import { CustomerHome, SignedIn } from "@/home";
 import { t } from "@/i18n";
 import { Login } from "@/login";
+import { onSignInAsked, TabShell } from "@/tab-bar";
 import { Notice } from "@/ui";
 
 type Phase =
@@ -48,6 +49,24 @@ export default function HomeScreen() {
     };
   }, [offline, show]);
 
+  // Profile can sign out from another screen; follow it here.
+  useEffect(
+    () =>
+      onSessionChange((user) => {
+        if (!user) setPhase((now) => (now.kind === "in" ? { kind: "out" } : now));
+      }),
+    [],
+  );
+
+  // Bookings and Profile send signed-out people here to sign in.
+  useEffect(
+    () =>
+      onSignInAsked(() =>
+        setPhase((now) => (now.kind === "out" ? { kind: "login" } : now)),
+      ),
+    [],
+  );
+
   if (phase.kind === "loading") return <Notice text={t("loading")} />;
   if (phase.kind === "offline") {
     return <Notice text={t("offline")} action={t("tryAgain")} onAction={restore} />;
@@ -58,10 +77,26 @@ export default function HomeScreen() {
     );
   }
   if (phase.kind === "login") {
-    return <Login onSignedIn={(user) => setPhase({ kind: "in", user })} />;
+    return (
+      <Login
+        onSignedIn={(user) => setPhase({ kind: "in", user })}
+        onBack={() => setPhase({ kind: "out" })}
+      />
+    );
   }
   if (phase.kind === "out") {
-    return <CustomerHome user={null} onSignIn={() => setPhase({ kind: "login" })} />;
+    return (
+      <TabShell active="home">
+        <CustomerHome user={null} onSignIn={() => setPhase({ kind: "login" })} />
+      </TabShell>
+    );
+  }
+  if (phase.user.role === "customer") {
+    return (
+      <TabShell active="home">
+        <CustomerHome user={phase.user} />
+      </TabShell>
+    );
   }
   return <SignedIn user={phase.user} onSignedOut={() => setPhase({ kind: "out" })} />;
 }

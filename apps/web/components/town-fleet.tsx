@@ -45,10 +45,11 @@ export async function TownFleet({
   if (kind !== "all") crumbs.push({ name: title, path });
 
   return (
-    <PageMain>
+    <PageMain plain narrow>
       <JsonLd data={graph([breadcrumbList(crumbs)])} />
-      <h1 className="text-4xl font-semibold tracking-tight text-navy">{title}</h1>
-      <p className="text-lg leading-8 text-navy/80">
+      <section className="hero-navy flex flex-col gap-3 rounded-[24px] px-5 py-7 sm:px-8">
+      <h1 className="text-3xl font-black tracking-tight text-white">{title}</h1>
+      <p className="text-sm leading-6 text-[#d4e0fb]">
         {kind === "scooty-rental"
           ? "Scooty is the word used here for a scooter. "
           : kind === "bike-rental"
@@ -58,10 +59,11 @@ export async function TownFleet({
         {formatWhen(fleet.pickupAt)} to {formatWhen(fleet.returnAt)}. A vehicle with no
         reviews is marked New.
       </p>
-      <p className="text-lg leading-8 text-navy/80">
+      <p className="text-sm leading-6 text-[#d4e0fb]">
         You pay the booking fee in the app. The rest of the rent, and the refundable
         deposit, are paid to the shop when you pick the vehicle up.
       </p>
+      </section>
       <nav className="flex flex-wrap gap-2" aria-label="Vehicle type">
         <TypeChip href={`/${town.slug}`} current={kind === "all"}>
           All
@@ -80,7 +82,7 @@ export async function TownFleet({
           </TypeChip>
         ) : null}
       </nav>
-      <nav className="flex flex-col" aria-label="Related pages">
+      <nav className="flex flex-wrap gap-x-5" aria-label="Related pages">
         {partners.map((partner) => (
           <TextLink key={partner.id} href={partnerPath(partner)}>
             {partner.shopName}

@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
-import { CARS_ENABLED, formatPaise } from "@drivekhom/shared";
-import { type Href, Link, useLocalSearchParams } from "expo-router";
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { CARS_ENABLED } from "@drivekhom/shared";
+import { type Href, router, useLocalSearchParams } from "expo-router";
+import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
 import { ApiError } from "@/auth/api";
 import { loadShop, type Shop } from "@/customer/data";
 import { openCall, openDirections, openWhatsApp } from "@/customer/device";
-import { fill, t } from "@/i18n";
-import { Button, colors, Notice } from "@/ui";
+import { VehicleRow } from "@/customer/vehicle-row";
+import { t } from "@/i18n";
+import { Button, colors, Notice, radius, RatingBadge, shadow, Tabs } from "@/ui";
 
 export default function PartnerScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -37,12 +38,13 @@ export default function PartnerScreen() {
   if (error) return <Notice text={error} />;
   if (!shop) return <Notice text={t("loading")} />;
   const place = shop.pickups[0];
+  const banner = shop.vehicles.find((vehicle) => vehicle.photoUrl)?.photoUrl ?? "";
 
-  const kinds = [
+  const kinds: (readonly [string, string])[] = [
     ["", t("anyType")],
     ["bike", t("bikes")],
     ["scooter", t("scooters")],
-    ...(CARS_ENABLED ? [["car", "Cars"]] : []),
+    ...(CARS_ENABLED ? [["car", t("cars")] as const] : []),
   ];
   const vehicles = kind
     ? shop.vehicles.filter((vehicle) => vehicle.type === kind)
@@ -50,117 +52,126 @@ export default function PartnerScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.page}>
-      <View style={styles.hero}>
-        <Text style={styles.kicker}>{t("dealer")}</Text>
-        <Text style={styles.title}>{shop.shopName}</Text>
-        <Text style={styles.body}>
-          {shop.reviewCount === 0 || shop.rating == null
-            ? t("newListing")
-            : String(shop.rating)}
-        </Text>
+      <View style={styles.banner}>
+        {banner ? (
+          <Image
+            source={{ uri: banner }}
+            style={styles.bannerImage}
+            accessibilityIgnoresInvertColors
+          />
+        ) : null}
+        <View style={styles.bannerShade} />
+        <Text style={styles.bannerInitial}>{shop.shopName.slice(0, 1)}</Text>
       </View>
-      <View style={styles.tabs}>
-        {kinds.map(([id, label]) => (
-          <Pressable
-            key={label}
-            accessibilityRole="button"
-            accessibilityState={{ selected: kind === id }}
-            onPress={() => setKind(id ?? "")}
-            style={[styles.tab, kind === id ? styles.tabOn : null]}
-          >
-            <Text style={[styles.tabText, kind === id ? styles.tabTextOn : null]}>
-              {label}
-            </Text>
-          </Pressable>
+      <View style={styles.info}>
+        <Text style={styles.kicker}>{t("verifiedDealer")}</Text>
+        <Text style={styles.title}>{shop.shopName}</Text>
+        <RatingBadge
+          rating={shop.rating}
+          count={shop.reviewCount}
+          newLabel={t("newListing")}
+        />
+        {place ? (
+          <Text style={styles.address} numberOfLines={2}>
+            {place.name} · {place.address}
+          </Text>
+        ) : null}
+        <View style={styles.actions}>
+          {place ? (
+            <View style={styles.action}>
+              <Button
+                label={t("directions")}
+                tone="soft"
+                block
+                onPress={() => openDirections(place.latitude, place.longitude)}
+              />
+            </View>
+          ) : null}
+          {shop.phone ? (
+            <>
+              <View style={styles.action}>
+                <Button
+                  label={t("call")}
+                  tone="soft"
+                  block
+                  onPress={() => openCall(shop.phone)}
+                />
+              </View>
+              <View style={styles.action}>
+                <Button
+                  label={t("whatsApp")}
+                  tone="soft"
+                  block
+                  onPress={() => openWhatsApp(shop.phone)}
+                />
+              </View>
+            </>
+          ) : null}
+        </View>
+      </View>
+      <View style={styles.tabsWrap}>
+        <Tabs items={kinds} value={kind} onChange={setKind} />
+      </View>
+      <View style={styles.list}>
+        {vehicles.length === 0 ? (
+          <Text style={styles.empty}>{t("noneOfType")}</Text>
+        ) : null}
+        {vehicles.map((vehicle) => (
+          <VehicleRow
+            key={vehicle.id}
+            brand={vehicle.brand}
+            model={vehicle.model}
+            type={vehicle.type}
+            photoUrl={vehicle.photoUrl}
+            pricePerDayPaise={vehicle.pricePerDayPaise}
+            rating={vehicle.rating}
+            reviewCount={vehicle.reviewCount}
+            onPress={() =>
+              router.push({
+                pathname: "/vehicles/[id]",
+                params: { id: vehicle.id },
+              } as Href)
+            }
+          />
         ))}
       </View>
-      {place ? (
-        <Button
-          label={t("directions")}
-          tone="navy"
-          onPress={() => openDirections(place.latitude, place.longitude)}
-        />
-      ) : null}
-      {shop.phone ? (
-        <>
-          <Button label={t("call")} tone="navy" onPress={() => openCall(shop.phone)} />
-          <Button
-            label={t("whatsApp")}
-            tone="navy"
-            onPress={() => openWhatsApp(shop.phone)}
-          />
-        </>
-      ) : null}
-      {vehicles.map((vehicle) => (
-        <Link
-          key={vehicle.id}
-          href={{ pathname: "/vehicles/[id]", params: { id: vehicle.id } } as Href}
-          asChild
-        >
-          <Pressable accessibilityRole="link" style={styles.card}>
-            {vehicle.photoUrl ? (
-              <Image
-                source={{ uri: vehicle.photoUrl }}
-                style={styles.thumb}
-                accessibilityIgnoresInvertColors
-              />
-            ) : (
-              <View style={styles.thumb} />
-            )}
-            <View style={styles.cardBody}>
-              <Text style={styles.cardTitle}>
-                {vehicle.brand} {vehicle.model}
-              </Text>
-              <Text style={styles.price}>
-                {fill(t("dayRate"), { price: formatPaise(vehicle.pricePerDayPaise) })}
-              </Text>
-            </View>
-          </Pressable>
-        </Link>
-      ))}
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { gap: 12, padding: 24, backgroundColor: colors.mist },
-  hero: {
-    gap: 4,
-    borderRadius: 24,
+  page: { flexGrow: 1, paddingBottom: 32, backgroundColor: colors.mist },
+  banner: {
+    height: 180,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.navy,
+  },
+  bannerImage: { ...StyleSheet.absoluteFill },
+  bannerShade: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: "rgba(11, 31, 75, 0.35)",
+  },
+  bannerInitial: {
+    color: "rgba(255, 255, 255, 0.9)",
+    fontSize: 56,
+    fontWeight: "900",
+  },
+  info: {
+    gap: 6,
+    marginTop: -24,
+    marginHorizontal: 16,
+    borderRadius: radius.lg,
     backgroundColor: colors.white,
     padding: 16,
+    ...shadow,
   },
-  kicker: {
-    color: colors.blue,
-    fontSize: 13,
-    fontWeight: "700",
-    letterSpacing: 1.2,
-    textTransform: "uppercase",
-  },
-  title: { color: colors.navy, fontSize: 32, fontWeight: "700" },
-  body: { color: colors.navy, fontSize: 16 },
-  tabs: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  tab: {
-    minHeight: 48,
-    justifyContent: "center",
-    borderRadius: 999,
-    borderWidth: 2,
-    borderColor: colors.navy,
-    backgroundColor: colors.white,
-    paddingHorizontal: 16,
-  },
-  tabOn: { backgroundColor: colors.blue, borderColor: colors.blue },
-  tabText: { color: colors.navy, fontSize: 16, fontWeight: "700" },
-  tabTextOn: { color: colors.white },
-  card: {
-    flexDirection: "row",
-    gap: 12,
-    borderRadius: 16,
-    backgroundColor: colors.white,
-    padding: 12,
-  },
-  thumb: { width: 84, height: 72, borderRadius: 12, backgroundColor: colors.line },
-  cardBody: { flex: 1, justifyContent: "center", gap: 4 },
-  cardTitle: { color: colors.navy, fontSize: 18, fontWeight: "700" },
-  price: { color: colors.navy, fontSize: 16, fontWeight: "700" },
+  kicker: { color: colors.ok, fontSize: 12, fontWeight: "800", letterSpacing: 0.6 },
+  title: { color: colors.navy, fontSize: 24, fontWeight: "900" },
+  address: { color: colors.muted, fontSize: 13, lineHeight: 18 },
+  actions: { flexDirection: "row", gap: 8, marginTop: 6 },
+  action: { flex: 1 },
+  tabsWrap: { marginTop: 14 },
+  list: { gap: 10, paddingHorizontal: 16, paddingTop: 14 },
+  empty: { color: colors.muted, fontSize: 15, paddingVertical: 12 },
 });

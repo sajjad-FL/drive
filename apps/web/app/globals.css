@@ -1,44 +1,49 @@
 @import "tailwindcss";
 
 @theme {
-  --color-navy: #0f172a;
-  --color-blue: #5b3df5;
-  --color-ink: #3d27b8;
-  --color-mist: #f4f6fa;
-  --color-line: #e7e9f0;
-  --color-muted: #64748b;
-  --color-ok: #066b3f;
+  --color-navy: #0b1f4b;
+  --color-navy-deep: #071637;
+  --color-blue: #1557d6;
+  --color-ink: #0f46b3;
+  --color-sky: #e8f0fe;
+  --color-sky-line: #c9dafb;
+  --color-mist: #f3f6fb;
+  --color-line: #e3e8f0;
+  --color-muted: #5b6b82;
+  --color-ok: #15803d;
+  --color-ok-soft: #dcfce7;
+  --color-star: #f5a524;
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
 body {
   font-family: var(--font-sans);
-  background: #f4f6fa;
-  color: #0f172a;
+  background: #f3f6fb;
+  color: #0b1f4b;
 }
 
 :focus-visible {
-  outline: 2px solid #5b3df5;
+  outline: 2px solid #1557d6;
   outline-offset: 2px;
 }
 
 .stage-3d {
   background: #ffffff;
-  border: 1px solid #e7e9f0;
-  border-radius: 18px;
+  border: 1px solid #e3e8f0;
+  border-radius: 20px;
   box-shadow:
-    0 1px 2px rgba(15, 23, 42, 0.04),
-    0 12px 32px rgba(15, 23, 42, 0.04);
+    0 1px 2px rgba(11, 31, 75, 0.04),
+    0 12px 32px rgba(11, 31, 75, 0.06);
 }
 
 .card-3d {
   box-shadow:
-    0 1px 2px rgba(15, 23, 42, 0.04),
-    0 8px 24px rgba(15, 23, 42, 0.04);
+    0 1px 2px rgba(11, 31, 75, 0.04),
+    0 8px 24px rgba(11, 31, 75, 0.06);
 }
 
 .btn-3d {
-  border-radius: 10px;
+  border-radius: 12px;
   box-shadow: none;
 }
 
@@ -57,14 +62,14 @@ select,
 textarea {
   min-height: 2.75rem;
   border-radius: 10px;
-  border: 1px solid #e7e9f0;
+  border: 1px solid #e3e8f0;
   background: #fff;
   padding: 0.5rem 0.875rem;
   font-size: 1rem;
   font-weight: 400;
   letter-spacing: normal;
-  color: #0f172a;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  color: #0b1f4b;
+  box-shadow: 0 1px 2px rgba(11, 31, 75, 0.04);
 }
 
 input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not(
@@ -73,19 +78,19 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not(
 select:focus,
 textarea:focus {
   outline: none;
-  border-color: #5b3df5;
-  box-shadow: 0 0 0 3px rgba(91, 61, 245, 0.16);
+  border-color: #1557d6;
+  box-shadow: 0 0 0 3px rgba(21, 87, 214, 0.16);
 }
 
 button[class*="bg-blue"],
 a[class*="bg-blue"] {
-  border-radius: 10px;
-  box-shadow: 0 1px 2px rgba(61, 39, 184, 0.22);
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(15, 70, 179, 0.25);
 }
 
 button[class*="bg-blue"]:hover,
 a[class*="bg-blue"]:hover {
-  background-color: #4a2ee6;
+  background-color: #0f46b3;
 }
 
 button[class*="border-line"] {
@@ -107,8 +112,26 @@ label {
 .desk section {
   scroll-margin-top: 5.5rem;
   border-radius: 18px;
-  border: 1px solid #e7e9f0;
+  border: 1px solid #e3e8f0;
   background: #fff;
   padding: 1.25rem;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  box-shadow: 0 1px 2px rgba(11, 31, 75, 0.04);
+}
+
+/* Brand wordmark, as on the app: italic, heavy, two-tone. */
+.wordmark {
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+}
+
+/* Navy hero banner with soft blue rings. */
+.hero-navy {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 92% -10%, rgba(21, 87, 214, 0.55) 0, rgba(21, 87, 214, 0) 45%),
+    radial-gradient(circle at 70% 120%, rgba(255, 255, 255, 0.08) 0, rgba(255, 255, 255, 0) 35%),
+    #0b1f4b;
+  color: #fff;
 }

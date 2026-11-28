@@ -29,23 +29,31 @@ export function Field({
 }
 
 const styles = StyleSheet.create({
-  field: { gap: 4 },
-  label: { color: colors.navy, fontSize: 16, fontWeight: "700" },
+  field: { gap: 6 },
+  label: { color: colors.muted, fontSize: 13, fontWeight: "700" },
   input: {
-    minHeight: 56,
-    borderRadius: 16,
+    minHeight: 50,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: colors.line,
-    paddingHorizontal: 16,
+    backgroundColor: colors.white,
+    paddingHorizontal: 14,
     color: colors.navy,
-    fontSize: 18,
+    fontSize: 16,
   },
 });
 
+/** Shared layout for the partner screens. */
 export const page = StyleSheet.create({
-  page: { gap: 12, padding: 24, backgroundColor: colors.canvas },
-  title: { color: colors.navy, fontSize: 28, fontWeight: "700" },
-  body: { color: colors.navy, fontSize: 16, lineHeight: 24 },
-  error: { color: colors.danger, fontSize: 16, fontWeight: "700" },
+  page: {
+    flexGrow: 1,
+    gap: 14,
+    padding: 16,
+    paddingBottom: 32,
+    backgroundColor: colors.mist,
+  },
+  title: { color: colors.navy, fontSize: 22, fontWeight: "900" },
+  body: { color: colors.navy, fontSize: 15, lineHeight: 22 },
+  error: { color: colors.danger, fontSize: 15, fontWeight: "700" },
   row: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
 });

@@ -1,13 +1,21 @@
 import { useState } from "react";
 import { normalizePhone, type SessionUser } from "@drivekhom/shared";
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ApiError, isSixDigitCode, requestOtp, verifyOtp, verifyTotp } from "@/auth/api";
 import { fill, t } from "@/i18n";
-import { Button, colors } from "@/ui";
+import { Button, colors, ErrorText, Field, radius, shadow } from "@/ui";
 
 type Step = "phone" | "code" | "totp";
 
-export function Login({ onSignedIn }: { onSignedIn: (user: SessionUser) => void }) {
+export function Login({
+  onSignedIn,
+  onBack,
+}: {
+  onSignedIn: (user: SessionUser) => void;
+  onBack?: () => void;
+}) {
+  const insets = useSafeAreaInsets();
   const [step, setStep] = useState<Step>("phone");
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
@@ -59,93 +67,117 @@ export function Login({ onSignedIn }: { onSignedIn: (user: SessionUser) => void 
     step === "phone" ? t("sendCode") : step === "totp" ? t("confirm") : t("signIn");
 
   return (
-    <View style={styles.screen}>
-      <Text style={styles.kicker}>{t("town")}</Text>
-      <Text style={styles.title}>{t("appName")}</Text>
-      <Text style={styles.tagline}>{t("tagline")}</Text>
-      {step === "phone" ? (
-        <TextInput
-          accessibilityLabel={t("phone")}
-          autoComplete="tel"
-          inputMode="tel"
-          keyboardType="phone-pad"
-          placeholder={t("phonePlaceholder")}
-          placeholderTextColor={colors.muted}
-          value={phone}
-          onChangeText={setPhone}
-          style={styles.input}
-        />
-      ) : (
-        <>
-          <Text style={styles.body}>{fill(t("codeSent"), { phone })}</Text>
-          <TextInput
-            accessibilityLabel={step === "totp" ? t("authenticatorCode") : t("smsCode")}
-            autoComplete="one-time-code"
-            inputMode="numeric"
-            keyboardType="number-pad"
-            maxLength={6}
-            value={code}
-            onChangeText={setCode}
-            style={styles.input}
-          />
-        </>
-      )}
-      {error ? (
-        <Text accessibilityRole="alert" style={styles.error}>
-          {error}
-        </Text>
+    <ScrollView
+      contentContainerStyle={[styles.screen, { paddingTop: insets.top + 12 }]}
+      keyboardShouldPersistTaps="handled"
+    >
+      {onBack ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t("back")}
+          onPress={onBack}
+          hitSlop={12}
+          style={styles.back}
+        >
+          <Text style={styles.backText}>‹ {t("back")}</Text>
+        </Pressable>
       ) : null}
-      <Button
-        label={pending ? t("pleaseWait") : label}
-        disabled={pending}
-        onPress={() => {
-          void submit();
-        }}
-      />
-    </View>
+      <View style={styles.hero}>
+        <View style={styles.logoMark}>
+          <Text style={styles.logoGlyph}>◢</Text>
+        </View>
+        <Text style={styles.title}>
+          Drive<Text style={styles.accent}>Khom</Text>
+        </Text>
+        <Text style={styles.tagline}>{t("tagline")}</Text>
+      </View>
+      <View style={styles.card}>
+        <Text style={styles.cardTitle}>
+          {step === "phone" ? t("loginTitle") : t("enterCode")}
+        </Text>
+        {step === "phone" ? (
+          <>
+            <Text style={styles.body}>{t("loginBody")}</Text>
+            <Field
+              label={t("phone")}
+              accessibilityLabel={t("phone")}
+              autoComplete="tel"
+              inputMode="tel"
+              keyboardType="phone-pad"
+              placeholder={t("phonePlaceholder")}
+              value={phone}
+              onChangeText={setPhone}
+            />
+          </>
+        ) : (
+          <>
+            <Text style={styles.body}>{fill(t("codeSent"), { phone })}</Text>
+            <Field
+              accessibilityLabel={step === "totp" ? t("authenticatorCode") : t("smsCode")}
+              label={step === "totp" ? t("authenticatorCode") : t("smsCode")}
+              autoComplete="one-time-code"
+              inputMode="numeric"
+              keyboardType="number-pad"
+              maxLength={6}
+              value={code}
+              onChangeText={setCode}
+              style={styles.codeInput}
+            />
+          </>
+        )}
+        <ErrorText text={error} />
+        <Button
+          label={pending ? t("pleaseWait") : label}
+          disabled={pending}
+          block
+          onPress={() => {
+            void submit();
+          }}
+        />
+      </View>
+      <Text style={styles.fine}>{t("loginFine")}</Text>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   screen: {
-    flex: 1,
-    gap: 16,
-    paddingHorizontal: 24,
-    paddingTop: 32,
-    backgroundColor: colors.canvas,
+    flexGrow: 1,
+    gap: 20,
+    paddingHorizontal: 20,
+    paddingBottom: 32,
+    backgroundColor: colors.mist,
   },
-  kicker: {
-    color: colors.blue,
-    fontSize: 13,
-    fontWeight: "700",
-    letterSpacing: 1.4,
+  back: { alignSelf: "flex-start", minHeight: 40, justifyContent: "center" },
+  backText: { color: colors.blue, fontSize: 16, fontWeight: "700" },
+  hero: { alignItems: "center", gap: 8, paddingTop: 24 },
+  logoMark: {
+    width: 64,
+    height: 64,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 20,
+    backgroundColor: colors.navy,
   },
+  logoGlyph: { color: colors.white, fontSize: 30, fontWeight: "900" },
   title: {
     color: colors.navy,
-    fontSize: 40,
-    fontWeight: "700",
+    fontSize: 34,
+    fontWeight: "900",
+    fontStyle: "italic",
+    letterSpacing: -0.8,
   },
-  tagline: {
-    color: colors.navy,
-    fontSize: 20,
+  accent: { color: colors.blue },
+  tagline: { color: colors.muted, fontSize: 16, fontWeight: "600" },
+  card: {
+    gap: 14,
+    borderRadius: radius.xl,
+    backgroundColor: colors.white,
+    padding: 20,
+    ...shadow,
   },
-  body: {
-    color: colors.muted,
-    fontSize: 17,
-    lineHeight: 26,
-  },
-  input: {
-    minHeight: 56,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.line,
-    paddingHorizontal: 16,
-    color: colors.navy,
-    fontSize: 18,
-  },
-  error: {
-    color: colors.danger,
-    fontSize: 16,
-    fontWeight: "700",
-  },
+  cardTitle: { color: colors.navy, fontSize: 20, fontWeight: "800" },
+  body: { color: colors.muted, fontSize: 15, lineHeight: 22 },
+  codeInput: { fontSize: 24, letterSpacing: 8, textAlign: "center" },
+  fine: { color: colors.muted, fontSize: 12, lineHeight: 18, textAlign: "center" },
 });

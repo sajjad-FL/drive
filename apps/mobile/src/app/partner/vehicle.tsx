@@ -9,7 +9,7 @@ import { type Href, Link, router, useLocalSearchParams } from "expo-router";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { ApiError } from "@/auth/api";
 import { fill, t } from "@/i18n";
-import { Button, colors, Notice } from "@/ui";
+import { Button, Chip as UiChip, Notice } from "@/ui";
 import {
   saveVehicle,
   type ShopPoint,
@@ -343,30 +343,5 @@ function Chip({
   on: boolean;
   onPress: () => void;
 }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected: on }}
-      onPress={onPress}
-      style={{
-        minHeight: 48,
-        justifyContent: "center",
-        borderRadius: 999,
-        borderWidth: 2,
-        borderColor: on ? colors.blue : colors.navy,
-        backgroundColor: on ? colors.blue : colors.white,
-        paddingHorizontal: 16,
-      }}
-    >
-      <Text
-        style={{
-          color: on ? colors.white : colors.navy,
-          fontWeight: "700",
-          textTransform: "capitalize",
-        }}
-      >
-        {label}
-      </Text>
-    </Pressable>
-  );
+  return <UiChip label={label} selected={on} onPress={onPress} />;
 }

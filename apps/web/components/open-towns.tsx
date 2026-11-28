@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { Icon } from "./brand";
 import { Tilt3D } from "./tilt-3d";
 import { loadFleet } from "../lib/catalog";
 import { partnerPath, TOWNS, type Listing, type Photo } from "../lib/listing";
@@ -59,15 +60,16 @@ export async function OpenTowns() {
       {open.map(({ town, vehicles }) => (
         <section key={town.slug} className="flex flex-col gap-3">
           <div className="flex items-baseline justify-between gap-3">
-            <h2 className="text-xl font-semibold">Top dealers</h2>
+            <h2 className="text-xl font-extrabold">Top dealers</h2>
             <Link
               href={`/${town.slug}`}
-              className="inline-flex min-h-12 items-center text-base font-semibold text-blue"
+              className="inline-flex min-h-11 items-center gap-1 text-sm font-bold text-blue"
             >
               See all
+              <Icon name="chevron" className="size-4" />
             </Link>
           </div>
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {dealersOf(vehicles).map((dealer) => (
               <li key={dealer.id} className="min-w-0">
                 <Tilt3D intensity={7} className="h-full">
@@ -81,20 +83,24 @@ export async function OpenTowns() {
                         alt=""
                         width={320}
                         height={180}
-                        sizes="10rem"
-                        className="h-24 w-full object-cover"
+                        sizes="(min-width: 64rem) 14rem, 10rem"
+                        className="h-28 w-full object-cover"
                       />
                     ) : (
-                      <span className="flex h-24 items-center justify-center bg-navy text-3xl font-bold text-white">
+                      <span className="hero-navy flex h-28 items-center justify-center text-4xl font-black">
                         {dealer.shopName.slice(0, 1)}
                       </span>
                     )}
                     <span className="flex flex-col gap-1 px-3 py-3">
-                      <span className="font-semibold">{dealer.shopName}</span>
-                      <span className="text-sm text-navy/70">
+                      <span className="truncate font-bold">{dealer.shopName}</span>
+                      <span className="text-xs text-muted">
                         {dealer.count} {dealer.count === 1 ? "vehicle" : "vehicles"}
-                        {dealer.reviewed ? "" : " · New"}
                       </span>
+                      {dealer.reviewed ? null : (
+                        <span className="self-start rounded-full bg-sky px-2 py-0.5 text-[11px] font-extrabold text-blue">
+                          New
+                        </span>
+                      )}
                     </span>
                   </Link>
                 </Tilt3D>

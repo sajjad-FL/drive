@@ -53,46 +53,75 @@ async function Booking({ params }: { params: Promise<{ id: string }> }) {
   const vehicle = await loadVehicle(booking.vehicleId);
   const name =
     vehicle.status === "ok" ? `${vehicle.data.brand} ${vehicle.data.model}` : "Vehicle";
+  const tone =
+    booking.status === "CONFIRMED" ||
+    booking.status === "ON_TRIP" ||
+    booking.status === "COMPLETED"
+      ? "bg-ok-soft text-ok"
+      : booking.status === "INCIDENT" ||
+          booking.status === "DISPUTED" ||
+          booking.status === "NO_SHOW"
+        ? "bg-[#fee2e2] text-[#b91c1c]"
+        : "bg-sky text-blue";
   return (
-    <PageMain>
+    <PageMain plain narrow>
       {booking.status === "CONFIRMED" ? (
-        <section className="flex flex-col items-center gap-3 rounded-3xl bg-white px-4 py-8 text-center shadow-sm">
+        <section className="card-3d flex flex-col items-center gap-3 rounded-[22px] border border-line bg-white px-4 py-8 text-center">
           <span
-            className="flex size-20 items-center justify-center rounded-full bg-green-600 text-4xl font-bold text-white"
+            className="flex size-20 items-center justify-center rounded-full border-8 border-ok-soft bg-ok text-3xl font-black text-white"
             aria-hidden="true"
           >
             ✓
           </span>
-          <h2 className="text-2xl font-semibold">Booking confirmed</h2>
-          <p className="text-sm text-navy/70">Booking ID</p>
-          <p className="rounded-2xl bg-mist px-4 py-3 font-semibold break-all">
-            {booking.id}
+          <h2 className="text-2xl font-black">Booking confirmed!</h2>
+          <p className="text-sm text-muted">
+            Your {name} is booked. Show the pickup code at the shop.
           </p>
-          <TextLink href={`/account/bookings/${booking.id}`}>View booking</TextLink>
+          <p className="flex flex-col rounded-2xl bg-mist px-5 py-3">
+            <span className="text-xs font-bold text-muted">Booking ID</span>
+            <span className="font-extrabold break-all">{booking.id}</span>
+          </p>
         </section>
       ) : null}
-      <h1 className="text-4xl font-semibold tracking-tight text-navy">{name}</h1>
-      <p className="text-lg">{statusLabel(booking.status)}</p>
-      <p className="text-lg leading-7">
-        {formatWhen(booking.pickupAt)} to {formatWhen(booking.returnAt)}
-      </p>
-      {booking.status === "PAYMENT_PENDING" ? (
-        <p className="text-lg leading-7 text-navy/80">
-          The booking fee is {formatPaise(booking.price.payNowPaise)}. The booking moves
-          on when the bank confirms the payment.
-        </p>
-      ) : null}
-      <ul className="flex flex-col gap-2 text-lg">
-        {booking.price.lines.map((line) => (
-          <li key={line.code} className="flex items-baseline justify-between gap-4">
-            <span>
-              {line.label}
-              <span className="block text-base text-navy/70">{line.detail}</span>
-            </span>
-            <span className="font-semibold">{formatPaise(line.paise)}</span>
-          </li>
-        ))}
-      </ul>
+      <section className="card-3d flex flex-col gap-3 rounded-[22px] border border-line bg-white p-5">
+        <span className={`self-start rounded-full px-3 py-1 text-xs font-extrabold ${tone}`}>
+          {statusLabel(booking.status)}
+        </span>
+        <h1 className="text-3xl font-black tracking-tight text-navy">{name}</h1>
+        <div className="flex items-center gap-2">
+          <p className="flex flex-1 flex-col rounded-xl bg-mist px-3 py-2">
+            <span className="text-xs font-bold text-muted">Pickup</span>
+            <span className="text-sm font-bold">{formatWhen(booking.pickupAt)}</span>
+          </p>
+          <span aria-hidden="true" className="text-muted">
+            →
+          </span>
+          <p className="flex flex-1 flex-col rounded-xl bg-mist px-3 py-2">
+            <span className="text-xs font-bold text-muted">Return</span>
+            <span className="text-sm font-bold">{formatWhen(booking.returnAt)}</span>
+          </p>
+        </div>
+        {booking.status === "PAYMENT_PENDING" ? (
+          <p className="text-sm leading-6 text-muted">
+            The booking fee is {formatPaise(booking.price.payNowPaise)}. The booking moves
+            on when the bank confirms the payment.
+          </p>
+        ) : null}
+      </section>
+      <section className="flex flex-col gap-2 rounded-[18px] border border-line bg-white p-5">
+        <h2 className="text-lg font-extrabold">Price details</h2>
+        <ul className="flex flex-col gap-2 text-sm">
+          {booking.price.lines.map((line) => (
+            <li key={line.code} className="flex items-baseline justify-between gap-4">
+              <span>
+                {line.label}
+                <span className="block text-xs text-muted">{line.detail}</span>
+              </span>
+              <span className="font-bold">{formatPaise(line.paise)}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
       {booking.status === "PAYMENT_PENDING" ? (
         <PayButton
           bookingId={booking.id}

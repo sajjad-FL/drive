@@ -3,18 +3,51 @@ import {
   kolkataDay,
   kolkataIso,
   LAUNCH_VEHICLE_TYPES,
-  type Role,
   type SessionUser,
 } from "@drivekhom/shared";
-import { type Href, Link } from "expo-router";
+import { type Href, Link, router } from "expo-router";
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { signOut } from "@/auth/api";
 import { searchVehicles, type Hit } from "@/customer/data";
 import { SearchForm } from "@/customer/search-form";
 import { fill, t } from "@/i18n";
 import { ShopDesk } from "@/partner/shop";
 import { PushPrompt } from "@/push";
-import { Button, colors } from "@/ui";
+import {
+  Button,
+  Card,
+  colors,
+  ListRow,
+  radius,
+  SectionHeader,
+  shadow,
+  type,
+} from "@/ui";
+
+/** Logo and town, shown at the top of Home. */
+export function AppHeader({ subtitle }: { subtitle?: string }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
+      <View style={styles.brand}>
+        <View style={styles.logoMark}>
+          <Text style={styles.logoGlyph}>◢</Text>
+        </View>
+        <View>
+          <Text style={styles.logoText}>
+            Drive<Text style={styles.logoAccent}>Khom</Text>
+          </Text>
+          <Text style={styles.logoTag}>{subtitle ?? t("tagline")}</Text>
+        </View>
+      </View>
+      <View style={styles.town} accessibilityLabel={t("townLabel")}>
+        <Text style={styles.townPin}>⌖</Text>
+        <Text style={styles.townText}>{t("townName")}</Text>
+      </View>
+    </View>
+  );
+}
 
 export function SignedIn({
   user,
@@ -23,103 +56,88 @@ export function SignedIn({
   user: SessionUser;
   onSignedOut: () => void;
 }) {
-  if (user.role === "customer") {
-    return <CustomerHome user={user} onSignedOut={onSignedOut} />;
-  }
   return (
-    <ScrollView contentContainerStyle={styles.screen}>
-      <Text style={styles.kicker}>{t("town")}</Text>
-      <Text style={styles.title}>{t("appName")}</Text>
-      <PushPrompt />
-      <RoleBody role={user.role} />
-      <View style={styles.row}>
-        <Link href="/sos" asChild>
-          <Pressable
-            accessibilityRole="link"
-            accessibilityLabel={t("sosLink")}
-            style={styles.sos}
-          >
-            <Text style={styles.sosText}>{t("sosLink")}</Text>
-          </Pressable>
-        </Link>
-        <Link href="/map" asChild>
-          <Pressable accessibilityRole="link" style={styles.map}>
-            <Text style={styles.mapText}>{t("map")}</Text>
-          </Pressable>
-        </Link>
-      </View>
-      {user.role === "admin" ? null : (
-        <Link href="/delete-account" asChild>
-          <Pressable accessibilityRole="link" style={styles.map}>
-            <Text style={styles.mapText}>{t("deleteAccount")}</Text>
-          </Pressable>
-        </Link>
-      )}
-      <Button
-        label={t("signOut")}
-        tone="navy"
-        onPress={() => {
-          void signOut().then(onSignedOut);
-        }}
-      />
-    </ScrollView>
+    <View style={styles.fill}>
+      <AppHeader subtitle={user.role === "partner" ? t("partnerMode") : t("adminMode")} />
+      <ScrollView contentContainerStyle={styles.screen}>
+        <View style={styles.deskHero}>
+          <Text style={styles.heroKicker}>{t("town")}</Text>
+          <Text style={styles.heroTitle}>
+            {user.role === "partner" ? t("partnerHeadline") : t("adminHeadline")}
+          </Text>
+          <Text style={styles.heroBody}>
+            {user.role === "partner" ? t("partnerIntro") : t("adminIntro")}
+          </Text>
+        </View>
+        <PushPrompt />
+        {user.role === "partner" ? <ShopDesk /> : null}
+        <Card>
+          <ListRow
+            glyph="!"
+            tone="danger"
+            title={t("sosLink")}
+            onPress={() => router.push("/sos" as Href)}
+          />
+          <ListRow glyph="⌖" title={t("map")} onPress={() => router.push("/map" as Href)} />
+          {user.role === "admin" ? null : (
+            <ListRow
+              glyph="×"
+              title={t("deleteAccount")}
+              onPress={() => router.push("/delete-account" as Href)}
+            />
+          )}
+        </Card>
+        <Button
+          label={t("signOut")}
+          tone="outline"
+          block
+          onPress={() => {
+            void signOut().then(onSignedOut);
+          }}
+        />
+      </ScrollView>
+    </View>
   );
 }
 
 export function CustomerHome({
   user,
   onSignIn,
-  onSignedOut,
 }: {
   user: SessionUser | null;
   onSignIn?: () => void;
-  onSignedOut?: () => void;
 }) {
   return (
-    <ScrollView contentContainerStyle={styles.screen}>
-      <Text style={styles.kicker}>{t("town")}</Text>
-      <Text style={styles.headline}>{t("homeHeadline")}</Text>
-      <Text style={styles.body}>
-        {fill(t("customerIntro"), { kinds: LAUNCH_VEHICLE_TYPES.join(" or ") })}
-      </Text>
-      {user ? <PushPrompt /> : null}
-      <SearchForm />
-      <TopDealers />
-      {user ? (
-        <>
-          <View style={styles.row}>
-            <Link href="/bookings" asChild>
-              <Pressable accessibilityRole="link" style={styles.map}>
-                <Text style={styles.mapText}>{t("myBookings")}</Text>
-              </Pressable>
-            </Link>
-            <Link href="/sos" asChild>
-              <Pressable
-                accessibilityRole="link"
-                accessibilityLabel={t("sosLink")}
-                style={styles.sos}
-              >
-                <Text style={styles.sosText}>{t("sosLink")}</Text>
-              </Pressable>
-            </Link>
-          </View>
-          <Link href="/delete-account" asChild>
-            <Pressable accessibilityRole="link" style={styles.map}>
-              <Text style={styles.mapText}>{t("deleteAccount")}</Text>
-            </Pressable>
-          </Link>
-          <Button
-            label={t("signOut")}
-            tone="navy"
-            onPress={() => {
-              if (onSignedOut) void signOut().then(onSignedOut);
-            }}
-          />
-        </>
-      ) : (
-        <Button label={t("signIn")} onPress={() => onSignIn?.()} />
-      )}
-    </ScrollView>
+    <View style={styles.fill}>
+      <AppHeader />
+      <ScrollView
+        contentContainerStyle={styles.screen}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View style={styles.hero}>
+          <View style={styles.heroRing} />
+          <View style={styles.heroRingSmall} />
+          <Text style={styles.heroKicker}>{t("town")}</Text>
+          <Text style={styles.heroTitle}>{t("heroTitle")}</Text>
+          <Text style={styles.heroBody}>
+            {fill(t("heroBody"), { kinds: LAUNCH_VEHICLE_TYPES.join(" or ") })}
+          </Text>
+        </View>
+        <View style={styles.searchCard}>
+          <SearchForm />
+        </View>
+        {user ? <PushPrompt /> : null}
+        <TopDealers />
+        <HowItWorks />
+        {user ? null : (
+          <Card style={styles.signInCard}>
+            <Text style={type.h3}>{t("signInTitle")}</Text>
+            <Text style={type.muted}>{t("signInBody")}</Text>
+            <Button label={t("signIn")} block onPress={() => onSignIn?.()} />
+          </Card>
+        )}
+      </ScrollView>
+    </View>
   );
 }
 
@@ -131,16 +149,21 @@ type DealerCard = {
   reviewed: boolean;
 };
 
+function tomorrowWindow(): { pickupAt: string; returnAt: string } | null {
+  const day = kolkataDay(new Date(Date.now() + 24 * 60 * 60 * 1000));
+  const pickupAt = kolkataIso(`${day}T09:00`);
+  const returnAt = kolkataIso(`${day}T18:00`);
+  return pickupAt && returnAt ? { pickupAt, returnAt } : null;
+}
+
 function TopDealers() {
   const [rows, setRows] = useState<DealerCard[] | "loading" | "down">("loading");
 
   useEffect(() => {
-    const day = kolkataDay(new Date(Date.now() + 24 * 60 * 60 * 1000));
-    const pickupAt = kolkataIso(`${day}T09:00`);
-    const returnAt = kolkataIso(`${day}T18:00`);
-    if (!pickupAt || !returnAt) return;
+    const window = tomorrowWindow();
+    if (!window) return;
     let cancelled = false;
-    void searchVehicles({ pickupAt, returnAt, locality: "Kokrajhar" })
+    void searchVehicles({ ...window, locality: "Kokrajhar" })
       .then((hits) => {
         if (!cancelled) setRows(groupDealers(hits));
       })
@@ -152,50 +175,93 @@ function TopDealers() {
     };
   }, []);
 
+  const seeAll = () => {
+    const window = tomorrowWindow();
+    if (!window) return;
+    router.push({
+      pathname: "/results",
+      params: { ...window, locality: "Kokrajhar", type: "", latitude: "", longitude: "" },
+    } as Href);
+  };
+
   return (
-    <View style={styles.formGap}>
-      <Text style={styles.section}>{t("topDealers")}</Text>
-      {rows === "loading" ? <Text style={styles.body}>{t("loading")}</Text> : null}
-      {rows === "down" ? <Text style={styles.body}>{t("dealersDown")}</Text> : null}
+    <View style={styles.section}>
+      <SectionHeader
+        title={t("topDealers")}
+        action={Array.isArray(rows) && rows.length > 0 ? t("seeAll") : undefined}
+        onAction={seeAll}
+      />
+      {rows === "loading" ? <Text style={type.muted}>{t("loading")}</Text> : null}
+      {rows === "down" ? <Text style={type.muted}>{t("dealersDown")}</Text> : null}
       {Array.isArray(rows) && rows.length === 0 ? (
-        <Text style={styles.body}>{t("noDealers")}</Text>
+        <Text style={type.muted}>{t("noDealers")}</Text>
       ) : null}
       {Array.isArray(rows) && rows.length > 0 ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          <View style={styles.dealerRow}>
-            {rows.map((dealer) => (
-              <Link
-                key={dealer.id}
-                href={{ pathname: "/partners/[id]", params: { id: dealer.id } } as Href}
-                asChild
-              >
-                <Pressable accessibilityRole="link" style={styles.dealer}>
-                  {dealer.photoUrl ? (
-                    <Image
-                      source={{ uri: dealer.photoUrl }}
-                      style={styles.dealerPhoto}
-                      accessibilityIgnoresInvertColors
-                    />
-                  ) : (
-                    <View style={styles.dealerMark}>
-                      <Text style={styles.dealerMarkText}>
-                        {dealer.shopName.slice(0, 1)}
-                      </Text>
-                    </View>
-                  )}
-                  <Text style={styles.dealerName}>{dealer.shopName}</Text>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.dealerRow}
+        >
+          {rows.map((dealer) => (
+            <Link
+              key={dealer.id}
+              href={{ pathname: "/partners/[id]", params: { id: dealer.id } } as Href}
+              asChild
+            >
+              <Pressable accessibilityRole="link" style={styles.dealer}>
+                {dealer.photoUrl ? (
+                  <Image
+                    source={{ uri: dealer.photoUrl }}
+                    style={styles.dealerPhoto}
+                    accessibilityIgnoresInvertColors
+                  />
+                ) : (
+                  <View style={[styles.dealerPhoto, styles.dealerMark]}>
+                    <Text style={styles.dealerMarkText}>
+                      {dealer.shopName.slice(0, 1)}
+                    </Text>
+                  </View>
+                )}
+                <View style={styles.dealerBody}>
+                  <Text style={styles.dealerName} numberOfLines={1}>
+                    {dealer.shopName}
+                  </Text>
                   <Text style={styles.dealerMeta}>
                     {dealer.count === 1
                       ? t("oneVehicle")
                       : fill(t("vehiclesCount"), { count: String(dealer.count) })}
-                    {dealer.reviewed ? "" : ` · ${t("newListing")}`}
                   </Text>
-                </Pressable>
-              </Link>
-            ))}
-          </View>
+                  {dealer.reviewed ? null : (
+                    <View style={styles.newBadge}>
+                      <Text style={styles.newBadgeText}>{t("newListing")}</Text>
+                    </View>
+                  )}
+                </View>
+              </Pressable>
+            </Link>
+          ))}
         </ScrollView>
       ) : null}
+    </View>
+  );
+}
+
+const STEPS = ["stepBrowse", "stepBook", "stepPay", "stepRide"] as const;
+
+function HowItWorks() {
+  return (
+    <View style={styles.section}>
+      <SectionHeader title={t("howItWorks")} />
+      <Card>
+        {STEPS.map((key, index) => (
+          <View key={key} style={styles.step}>
+            <View style={styles.stepDot}>
+              <Text style={styles.stepNumber}>{index + 1}</Text>
+            </View>
+            <Text style={styles.stepText}>{t(key)}</Text>
+          </View>
+        ))}
+      </Card>
     </View>
   );
 }
@@ -218,110 +284,136 @@ function groupDealers(hits: Hit[]): DealerCard[] {
   return [...seen.values()];
 }
 
-function RoleBody({ role }: { role: Role }) {
-  if (role === "partner") {
-    return (
-      <>
-        <Text style={styles.body}>{t("partnerIntro")}</Text>
-        <ShopDesk />
-      </>
-    );
-  }
-  return <Text style={styles.body}>{t("adminIntro")}</Text>;
-}
-
 const styles = StyleSheet.create({
-  screen: {
-    flexGrow: 1,
-    gap: 16,
-    paddingHorizontal: 24,
-    paddingTop: 24,
-    paddingBottom: 32,
-    backgroundColor: colors.mist,
-  },
-  kicker: {
-    color: colors.blue,
-    fontSize: 13,
-    fontWeight: "700",
-    letterSpacing: 1.4,
-  },
-  title: {
-    color: colors.navy,
-    fontSize: 36,
-    fontWeight: "700",
-  },
-  headline: {
-    color: colors.navy,
-    fontSize: 28,
-    fontWeight: "700",
-    lineHeight: 34,
-  },
-  section: {
-    color: colors.navy,
-    fontSize: 20,
-    fontWeight: "700",
-  },
-  formGap: { gap: 12 },
-  dealerRow: { flexDirection: "row", gap: 12 },
-  dealer: {
-    width: 160,
-    overflow: "hidden",
-    borderRadius: 16,
+  fill: { flex: 1, backgroundColor: colors.mist },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingBottom: 12,
     backgroundColor: colors.white,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.line,
   },
-  dealerPhoto: { height: 96, width: 160, backgroundColor: colors.line },
-  dealerMark: {
-    height: 96,
+  brand: { flexDirection: "row", alignItems: "center", gap: 10 },
+  logoMark: {
+    width: 38,
+    height: 38,
     alignItems: "center",
     justifyContent: "center",
+    borderRadius: 12,
     backgroundColor: colors.navy,
   },
-  dealerMarkText: { color: colors.white, fontSize: 28, fontWeight: "700" },
-  dealerName: {
+  logoGlyph: { color: colors.white, fontSize: 18, fontWeight: "900" },
+  logoText: {
     color: colors.navy,
-    fontSize: 16,
-    fontWeight: "700",
-    paddingHorizontal: 12,
-    paddingTop: 10,
+    fontSize: 21,
+    fontWeight: "900",
+    fontStyle: "italic",
+    letterSpacing: -0.5,
   },
-  dealerMeta: {
-    color: colors.muted,
-    fontSize: 13,
-    paddingHorizontal: 12,
-    paddingBottom: 12,
-  },
-  body: {
-    color: colors.muted,
-    fontSize: 17,
-    lineHeight: 26,
-  },
-  row: {
+  logoAccent: { color: colors.blue },
+  logoTag: { color: colors.muted, fontSize: 11, fontWeight: "600", marginTop: -2 },
+  town: {
     flexDirection: "row",
-    gap: 12,
+    alignItems: "center",
+    gap: 4,
+    borderRadius: radius.pill,
+    backgroundColor: colors.blueSoft,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
   },
-  sos: {
-    minHeight: 56,
+  townPin: { color: colors.blue, fontSize: 14, fontWeight: "800" },
+  townText: { color: colors.navy, fontSize: 13, fontWeight: "700" },
+  screen: { flexGrow: 1, gap: 16, padding: 16, paddingBottom: 32 },
+  hero: {
+    overflow: "hidden",
+    gap: 6,
+    borderRadius: radius.xl,
+    backgroundColor: colors.navy,
+    paddingHorizontal: 20,
+    paddingTop: 22,
+    paddingBottom: 46,
+  },
+  deskHero: {
+    overflow: "hidden",
+    gap: 6,
+    borderRadius: radius.xl,
+    backgroundColor: colors.navy,
+    padding: 20,
+  },
+  heroRing: {
+    position: "absolute",
+    right: -60,
+    top: -50,
+    width: 200,
+    height: 200,
+    borderRadius: 100,
+    borderWidth: 28,
+    borderColor: "rgba(21, 87, 214, 0.45)",
+  },
+  heroRingSmall: {
+    position: "absolute",
+    right: 40,
+    bottom: -40,
+    width: 90,
+    height: 90,
+    borderRadius: 45,
+    backgroundColor: "rgba(255, 255, 255, 0.06)",
+  },
+  heroKicker: {
+    color: "#9db9f5",
+    fontSize: 12,
+    fontWeight: "800",
+    letterSpacing: 1.4,
+  },
+  heroTitle: { color: colors.white, fontSize: 27, fontWeight: "900", lineHeight: 33 },
+  heroBody: { color: "#d4e0fb", fontSize: 15, lineHeight: 21, maxWidth: 320 },
+  searchCard: {
+    marginTop: -46,
+    marginHorizontal: 8,
+    borderRadius: radius.lg,
+    backgroundColor: colors.white,
+    padding: 16,
+    ...shadow,
+  },
+  section: { gap: 10 },
+  dealerRow: { gap: 12, paddingRight: 8, paddingBottom: 6 },
+  dealer: {
+    width: 158,
+    overflow: "hidden",
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.white,
+  },
+  dealerPhoto: { height: 96, width: "100%", backgroundColor: colors.line },
+  dealerMark: { alignItems: "center", justifyContent: "center", backgroundColor: colors.navy },
+  dealerMarkText: { color: colors.white, fontSize: 32, fontWeight: "900" },
+  dealerBody: { gap: 3, padding: 12 },
+  dealerName: { color: colors.navy, fontSize: 15, fontWeight: "800" },
+  dealerMeta: { color: colors.muted, fontSize: 12 },
+  newBadge: {
+    alignSelf: "flex-start",
+    marginTop: 2,
+    borderRadius: radius.pill,
+    backgroundColor: colors.blueSoft,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  newBadgeText: { color: colors.blue, fontSize: 11, fontWeight: "800" },
+  step: { flexDirection: "row", alignItems: "center", gap: 12 },
+  stepDot: {
+    width: 28,
+    height: 28,
+    alignItems: "center",
     justifyContent: "center",
-    borderRadius: 999,
-    backgroundColor: colors.danger,
-    paddingHorizontal: 18,
+    borderRadius: 14,
+    backgroundColor: colors.navy,
   },
-  sosText: {
-    color: colors.white,
-    fontSize: 16,
-    fontWeight: "700",
-  },
-  map: {
-    minHeight: 56,
-    justifyContent: "center",
-    borderRadius: 999,
-    borderWidth: 2,
-    borderColor: colors.navy,
-    paddingHorizontal: 18,
-  },
-  mapText: {
-    color: colors.navy,
-    fontSize: 16,
-    fontWeight: "700",
-  },
+  stepNumber: { color: colors.white, fontSize: 13, fontWeight: "800" },
+  stepText: { flex: 1, color: colors.navy, fontSize: 15, lineHeight: 21 },
+  signInCard: { backgroundColor: colors.blueSoft, borderColor: colors.blueLine },
 });

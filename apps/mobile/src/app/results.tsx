@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
-import { formatPaise, kolkataLabel } from "@drivekhom/shared";
-import { type Href, Link, useLocalSearchParams } from "expo-router";
-import { Pressable, ScrollView, StyleSheet, Text } from "react-native";
+import { kolkataLabel } from "@drivekhom/shared";
+import { type Href, router, useLocalSearchParams } from "expo-router";
+import { StyleSheet, Text, View } from "react-native";
 import { ApiError } from "@/auth/api";
 import { searchVehicles, type Hit } from "@/customer/data";
 import { FleetMap } from "@/customer/fleet-map";
+import { VehicleRow } from "@/customer/vehicle-row";
 import { fill, t } from "@/i18n";
-import { Button, colors, Notice } from "@/ui";
+import { Button, colors, Notice, radius, Screen } from "@/ui";
 
 function one(value: string | string[] | undefined): string {
   return Array.isArray(value) ? (value[0] ?? "") : (value ?? "");
@@ -70,57 +71,62 @@ export default function ResultsScreen() {
   if (hits.length === 0) return <Notice text={t("noVehicles")} />;
 
   return (
-    <ScrollView contentContainerStyle={styles.page}>
-      <Text style={styles.meta}>
-        {kolkataLabel(pickupAt)} – {kolkataLabel(returnAt)}
-      </Text>
+    <Screen>
+      <View style={styles.summary}>
+        <View style={styles.summaryText}>
+          <Text style={styles.summaryLabel}>{t("yourTrip")}</Text>
+          <Text style={styles.summaryValue}>
+            {kolkataLabel(pickupAt)} – {kolkataLabel(returnAt)}
+          </Text>
+          <Text style={styles.summaryCount}>
+            {fill(t("vehiclesFound"), { count: String(hits.length) })}
+            {locality ? ` · ${locality}` : ""}
+          </Text>
+        </View>
+      </View>
       <Button
         label={mapOpen ? t("hideMap") : t("showMap")}
-        tone="navy"
+        tone="soft"
+        block
         onPress={() => setMapOpen((open) => !open)}
       />
       {mapOpen ? <FleetMap points={points} /> : null}
       {hits.map((hit) => (
-        <Link
+        <VehicleRow
           key={hit.id}
-          href={
-            {
+          brand={hit.brand}
+          model={hit.model}
+          type={hit.type}
+          photoUrl={hit.photoUrl}
+          pricePerDayPaise={hit.pricePerDayPaise}
+          rating={hit.rating}
+          reviewCount={hit.reviewCount}
+          meta={
+            hit.distanceKm == null
+              ? hit.partner.shopName
+              : `${hit.partner.shopName} · ${fill(t("km"), { km: String(hit.distanceKm) })}`
+          }
+          onPress={() =>
+            router.push({
               pathname: "/vehicles/[id]",
               params: { id: hit.id, pickupAt, returnAt },
-            } as Href
+            } as Href)
           }
-          asChild
-        >
-          <Pressable accessibilityRole="link" style={styles.card}>
-            <Text style={styles.title}>
-              {hit.brand} {hit.model}
-            </Text>
-            <Text style={styles.body}>{hit.partner.shopName}</Text>
-            <Text style={styles.body}>
-              {hit.distanceKm == null
-                ? ""
-                : `${fill(t("km"), { km: String(hit.distanceKm) })} · `}
-              {fill(t("aDay"), { price: formatPaise(hit.pricePerDayPaise) })}
-              {hit.reviewCount === 0 || hit.rating == null
-                ? ` · ${t("newListing")}`
-                : ` · ${hit.rating}`}
-            </Text>
-          </Pressable>
-        </Link>
+        />
       ))}
-    </ScrollView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { gap: 12, padding: 24, backgroundColor: colors.mist },
-  meta: { color: colors.muted, fontSize: 16 },
-  card: {
-    gap: 4,
-    borderRadius: 16,
-    backgroundColor: colors.white,
+  summary: {
+    flexDirection: "row",
+    borderRadius: radius.lg,
+    backgroundColor: colors.navy,
     padding: 16,
   },
-  title: { color: colors.navy, fontSize: 20, fontWeight: "700" },
-  body: { color: colors.navy, fontSize: 16 },
+  summaryText: { flex: 1, gap: 2 },
+  summaryLabel: { color: "#9db9f5", fontSize: 12, fontWeight: "800", letterSpacing: 0.8 },
+  summaryValue: { color: colors.white, fontSize: 16, fontWeight: "800" },
+  summaryCount: { color: "#d4e0fb", fontSize: 13 },
 });

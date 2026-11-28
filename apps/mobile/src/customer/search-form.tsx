@@ -6,11 +6,11 @@ import {
   kolkataIso,
 } from "@drivekhom/shared";
 import { type Href, router } from "expo-router";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { ApiError } from "@/auth/api";
 import { askPlace } from "@/customer/device";
 import { t } from "@/i18n";
-import { Button, colors } from "@/ui";
+import { Button, Chip, colors, ErrorText, Field, radius } from "@/ui";
 
 function tomorrow(): string {
   return kolkataDay(new Date(Date.now() + 24 * 60 * 60 * 1000));
@@ -48,14 +48,15 @@ export function SearchForm() {
 
   return (
     <View style={styles.form}>
-      <Field
+      <Text style={styles.title}>{t("findRide")}</Text>
+      <When
         label={t("pickup")}
         date={pickupDate}
         time={pickupTime}
         onDate={setPickupDate}
         onTime={setPickupTime}
       />
-      <Field
+      <When
         label={t("return")}
         date={returnDate}
         time={returnTime}
@@ -67,16 +68,17 @@ export function SearchForm() {
         {LAUNCH_VEHICLE_TYPES.map((type) => (
           <Chip
             key={type}
-            label={type}
+            label={type === "scooter" ? t("scooters") : type === "bike" ? t("bikes") : type}
             selected={kind === type}
             onPress={() => setKind(type)}
           />
         ))}
       </View>
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      <ErrorText text={error} />
       <Button
-        label={pending ? t("pleaseWait") : t("nearest")}
+        label={pending ? t("pleaseWait") : t("findVehicles")}
         disabled={pending}
+        block
         onPress={() => {
           setPending(true);
           setError("");
@@ -101,21 +103,23 @@ export function SearchForm() {
       {choosePlace ? (
         <View style={styles.form}>
           <Text style={styles.hint}>{t("pickLocality")}</Text>
-          {LOCALITIES.map((place) => (
-            <Button
-              key={place.name}
-              label={place.name}
-              tone="navy"
-              onPress={() => go({ locality: place.name })}
-            />
-          ))}
+          <View style={styles.row}>
+            {LOCALITIES.map((place) => (
+              <Chip
+                key={place.name}
+                label={place.name}
+                selected={false}
+                onPress={() => go({ locality: place.name })}
+              />
+            ))}
+          </View>
         </View>
       ) : null}
     </View>
   );
 }
 
-function Field({
+function When({
   label,
   date,
   time,
@@ -129,76 +133,45 @@ function Field({
   onTime: (value: string) => void;
 }) {
   return (
-    <View style={styles.form}>
-      <Text style={styles.label}>{label}</Text>
-      <TextInput
-        accessibilityLabel={`${label} ${t("date")}`}
-        value={date}
-        onChangeText={onDate}
-        autoCapitalize="none"
-        style={styles.input}
-      />
-      <TextInput
-        accessibilityLabel={`${label} ${t("time")}`}
-        value={time}
-        onChangeText={onTime}
-        autoCapitalize="none"
-        style={styles.input}
-      />
+    <View style={styles.when}>
+      <Text style={styles.whenLabel}>{label}</Text>
+      <View style={styles.whenRow}>
+        <View style={styles.date}>
+          <Field
+            accessibilityLabel={`${label} ${t("date")}`}
+            value={date}
+            onChangeText={onDate}
+            autoCapitalize="none"
+            placeholder="YYYY-MM-DD"
+          />
+        </View>
+        <View style={styles.time}>
+          <Field
+            accessibilityLabel={`${label} ${t("time")}`}
+            value={time}
+            onChangeText={onTime}
+            autoCapitalize="none"
+            placeholder="HH:MM"
+          />
+        </View>
+      </View>
     </View>
-  );
-}
-
-function Chip({
-  label,
-  selected,
-  onPress,
-}: {
-  label: string;
-  selected: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
-      onPress={onPress}
-      style={[styles.chip, selected ? styles.chipOn : null]}
-    >
-      <Text style={[styles.chipText, selected ? styles.chipTextOn : null]}>{label}</Text>
-    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   form: { gap: 12 },
-  label: { color: colors.navy, fontSize: 16, fontWeight: "700" },
-  hint: { color: colors.muted, fontSize: 16 },
-  input: {
-    minHeight: 56,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.line,
-    paddingHorizontal: 16,
-    color: colors.navy,
-    fontSize: 18,
-  },
+  title: { color: colors.navy, fontSize: 17, fontWeight: "800" },
+  hint: { color: colors.muted, fontSize: 14, fontWeight: "600" },
   row: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  chip: {
-    minHeight: 48,
-    justifyContent: "center",
-    borderRadius: 999,
-    borderWidth: 2,
-    borderColor: colors.navy,
-    paddingHorizontal: 16,
+  when: {
+    gap: 6,
+    borderRadius: radius.md,
+    backgroundColor: colors.mist,
+    padding: 10,
   },
-  chipOn: { backgroundColor: colors.blue, borderColor: colors.blue },
-  chipText: {
-    color: colors.navy,
-    fontSize: 16,
-    fontWeight: "700",
-    textTransform: "capitalize",
-  },
-  chipTextOn: { color: colors.white },
-  error: { color: colors.danger, fontSize: 16, fontWeight: "700" },
+  whenLabel: { color: colors.muted, fontSize: 12, fontWeight: "800", letterSpacing: 0.6 },
+  whenRow: { flexDirection: "row", gap: 8 },
+  date: { flex: 3 },
+  time: { flex: 2 },
 });

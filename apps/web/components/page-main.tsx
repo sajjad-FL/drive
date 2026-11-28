@@ -4,15 +4,17 @@ import type { ReactNode } from "react";
 export function PageMain({
   children,
   plain = false,
+  narrow = false,
 }: {
   children: ReactNode;
   plain?: boolean;
+  narrow?: boolean;
 }) {
   return (
     <main
       className={
         plain
-          ? "mx-auto flex w-full max-w-5xl flex-col gap-5"
+          ? `mx-auto flex w-full ${narrow ? "max-w-3xl" : "max-w-5xl"} flex-col gap-5`
           : "stage-3d mx-auto flex w-full max-w-3xl flex-col gap-5 px-5 py-6 sm:px-8 sm:py-8"
       }
     >
@@ -25,7 +27,7 @@ export function TextLink({ href, children }: { href: string; children: ReactNode
   return (
     <Link
       href={href}
-      className="inline-flex min-h-11 items-center text-sm font-medium text-blue"
+      className="inline-flex min-h-11 items-center text-sm font-semibold text-blue hover:text-ink"
     >
       {children}
     </Link>
@@ -45,8 +47,33 @@ export function TypeChip({
     <Link
       href={href}
       aria-current={current ? "page" : undefined}
-      className={`inline-flex min-h-10 items-center rounded-full px-3 text-sm font-semibold ${
-        current ? "bg-navy text-white" : "border border-line bg-white text-navy"
+      className={`inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold ${
+        current ? "bg-blue text-white" : "border border-line bg-white text-navy hover:border-sky-line"
+      }`}
+    >
+      {children}
+    </Link>
+  );
+}
+
+/** Underlined tab, as on the dealer page. */
+export function TabLink({
+  href,
+  current,
+  children,
+}: {
+  href: string;
+  current?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <Link
+      href={href}
+      aria-current={current ? "page" : undefined}
+      className={`inline-flex min-h-12 flex-1 items-center justify-center border-b-[3px] text-sm ${
+        current
+          ? "border-blue font-extrabold text-blue"
+          : "border-transparent font-semibold text-muted hover:text-navy"
       }`}
     >
       {children}
