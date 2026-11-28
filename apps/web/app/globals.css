@@ -130,34 +130,18 @@ label {
   position: relative;
   overflow: hidden;
   background:
-    radial-gradient(circle at 92% -10%, rgba(21, 87, 214, 0.55) 0, rgba(21, 87, 214, 0) 45%),
-    radial-gradient(circle at 70% 120%, rgba(255, 255, 255, 0.08) 0, rgba(255, 255, 255, 0) 35%),
+    radial-gradient(
+      circle at 92% -10%,
+      rgba(21, 87, 214, 0.55) 0,
+      rgba(21, 87, 214, 0) 45%
+    ),
+    radial-gradient(
+      circle at 70% 120%,
+      rgba(255, 255, 255, 0.08) 0,
+      rgba(255, 255, 255, 0) 35%
+    ),
     #0b1f4b;
   color: #fff;
-}
-
-/* Navy hero over the city-and-road illustration from the asset pack. */
-.hero-road {
-  position: relative;
-  overflow: hidden;
-  color: #fff;
-  background-color: #0b1f4b;
-  background-image:
-    linear-gradient(
-      180deg,
-      rgba(11, 31, 75, 0.97) 0%,
-      rgba(11, 31, 75, 0.9) 48%,
-      rgba(11, 31, 75, 0.45) 78%,
-      rgba(11, 31, 75, 0.15) 100%
-    ),
-    url("/art/road-scene.webp");
-  background-repeat: no-repeat;
-  background-position:
-    center,
-    center bottom;
-  background-size:
-    100% 100%,
-    max(100%, 760px) auto;
 }
 
 /* Light card with the road illustration along the bottom edge. */
@@ -167,4 +151,23 @@ label {
   background-repeat: no-repeat;
   background-position: center bottom;
   background-size: max(100%, 640px) auto;
+}
+
+/* Road photo under a dark wash, as on the app's home screen. Phones load the
+   square crop, wider screens the wide one. */
+.hero-photo {
+  background-color: #1d2b20;
+  background-image:
+    linear-gradient(rgba(10, 20, 40, 0.45), rgba(10, 20, 40, 0.45)),
+    url("/art/road-photo-680.webp");
+  background-position: center;
+  background-size: cover;
+}
+
+@media (min-width: 48rem) {
+  .hero-photo {
+    background-image:
+      linear-gradient(rgba(10, 20, 40, 0.45), rgba(10, 20, 40, 0.45)),
+      url("/art/road-photo-wide.webp");
+  }
 }

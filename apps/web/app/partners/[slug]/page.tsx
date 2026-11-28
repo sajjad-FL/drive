@@ -115,7 +115,7 @@ async function Shop({
         ])}
       />
       <section className="card-3d overflow-hidden rounded-[22px] border border-line bg-white">
-        <div className="hero-road relative flex h-40 items-center justify-center sm:h-52">
+        <div className="hero-photo relative flex h-40 items-center justify-center sm:h-52">
           {bannerPhoto ? (
             <Image
               src={bannerPhoto.url}
@@ -126,17 +126,15 @@ async function Shop({
               className="object-cover"
             />
           ) : null}
-          <span className="absolute inset-0 bg-navy/35" aria-hidden="true" />
-          <span className="relative text-6xl font-black text-white/90">
-            {shop.shopName.slice(0, 1)}
-          </span>
         </div>
         <div className="flex flex-col gap-2 p-5">
           <p className="inline-flex items-center gap-1 text-xs font-extrabold tracking-wide text-ok">
             <Icon name="shield" className="size-4" />
             VERIFIED DEALER
           </p>
-          <h1 className="text-3xl font-black tracking-tight text-navy">{shop.shopName}</h1>
+          <h1 className="text-3xl font-black tracking-tight text-navy">
+            {shop.shopName}
+          </h1>
           <p className="flex items-center gap-2 text-sm">
             <Rating count={shop.reviewCount} rating={shop.rating} />
           </p>

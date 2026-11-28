@@ -88,10 +88,10 @@ export async function OpenTowns() {
                       />
                     ) : (
                       <Image
-                        src="/art/home-hero-800.webp"
+                        src="/art/road-photo-680.webp"
                         alt=""
-                        width={800}
-                        height={300}
+                        width={680}
+                        height={612}
                         sizes="(min-width: 64rem) 14rem, 10rem"
                         className="h-28 w-full bg-[#e8f0fe] object-cover object-bottom"
                       />

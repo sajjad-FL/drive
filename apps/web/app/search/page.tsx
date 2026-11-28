@@ -42,6 +42,7 @@ async function Search({
   const pickupWall = text(query.pickup) || kolkataWall(fallback.pickupAt);
   const returnWall = text(query.return) || kolkataWall(fallback.returnAt);
   const type = text(query.type);
+  const q = text(query.q).trim();
   const sort = text(query.sort) || "nearest";
   const min = text(query.min);
   const max = text(query.max);
@@ -61,8 +62,17 @@ async function Search({
       })
     : null;
 
+  const needle = q.toLowerCase();
+  const shown = (loaded?.vehicles ?? []).filter(
+    (vehicle) =>
+      !needle ||
+      `${vehicle.brand} ${vehicle.model} ${vehicle.partner.shopName}`
+        .toLowerCase()
+        .includes(needle),
+  );
+
   const dates = `pickup=${encodeURIComponent(pickupWall)}&return=${encodeURIComponent(returnWall)}`;
-  const points: MapPoint[] = (loaded?.vehicles ?? []).flatMap((vehicle) => {
+  const points: MapPoint[] = shown.flatMap((vehicle) => {
     const latitude = vehicle.pickupPoint.latitude;
     const longitude = vehicle.pickupPoint.longitude;
     if (latitude == null || longitude == null) return [];
@@ -78,7 +88,7 @@ async function Search({
 
   return (
     <PageMain plain>
-      <section className="hero-road rounded-[24px] px-5 pt-6 pb-24 sm:px-8 sm:pb-28">
+      <section className="hero-photo rounded-[24px] px-5 pt-6 pb-24 sm:px-8 sm:pb-28">
         <p className="text-xs font-extrabold tracking-[0.16em] text-[#9db9f5]">
           KOKRAJHAR
         </p>
@@ -92,6 +102,16 @@ async function Search({
         className="card-3d relative -mt-12 mx-2 grid gap-4 rounded-[20px] border border-line bg-white p-4 sm:mx-4 sm:grid-cols-2 sm:p-5"
         action="/search"
       >
+        <label className="flex flex-col gap-1.5 text-sm font-bold text-muted sm:col-span-2">
+          Vehicle or dealer
+          <input
+            className="min-h-12 w-full text-base"
+            type="search"
+            name="q"
+            defaultValue={q}
+            placeholder="Search by vehicle or dealer…"
+          />
+        </label>
         <label className="flex flex-col gap-1.5 text-sm font-bold text-muted">
           Pickup
           <input
@@ -166,17 +186,17 @@ async function Search({
           {loaded.error}
         </p>
       ) : null}
-      {loaded && !loaded.error && loaded.vehicles.length === 0 ? (
+      {loaded && !loaded.error && shown.length === 0 ? (
         <p className="rounded-2xl border border-line bg-white p-4 text-base text-muted">
           Nothing is free for those dates.
         </p>
       ) : null}
-      {loaded && loaded.vehicles.length > 0 ? (
+      {loaded && shown.length > 0 ? (
         <>
-          <h2 className="text-xl font-extrabold">{loaded.vehicles.length} available</h2>
+          <h2 className="text-xl font-extrabold">{shown.length} available</h2>
           <ResultMap points={points} />
           <div className="grid gap-3 md:grid-cols-2">
-            {loaded.vehicles.map((vehicle) => (
+            {shown.map((vehicle) => (
               <VehicleCard
                 key={vehicle.id}
                 vehicle={vehicle}

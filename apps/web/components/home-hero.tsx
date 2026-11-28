@@ -2,96 +2,60 @@ import Image from "next/image";
 import Link from "next/link";
 import { connection } from "next/server";
 import { CARS_ENABLED } from "@drivekhom/shared";
+import { Icon } from "./brand";
 import { loadFleet } from "../lib/catalog";
 import { browseWindow, formatPaise, TOWNS, type Listing } from "../lib/listing";
 import { kolkataWall } from "../lib/when";
 
 const TOWN = TOWNS[0];
 
-type Kind = "scooter" | "bike" | "car";
-
-const KINDS: readonly { id: Kind; label: string }[] = [
-  { id: "scooter", label: "Scooty" },
-  { id: "bike", label: "Bike" },
-  { id: "car", label: "Car" },
-];
-
-/** Hero search: vehicle type, pickup and return, straight to /search. */
-export function HeroFinder({ pickup, ret }: { pickup?: string; ret?: string }) {
+/** Photo hero, as in the app: title, subtitle, and a search bar inside the card. */
+export function PhotoHero({ pickup, ret }: { pickup?: string; ret?: string }) {
   return (
-    <form
-      action="/search"
-      className="flex flex-col gap-3 rounded-[18px] bg-white p-3.5 text-navy shadow-xl shadow-navy-deep/20"
-    >
-      <fieldset className="grid grid-cols-3 gap-2">
-        <legend className="sr-only">Vehicle type</legend>
-        {KINDS.map((kind, index) => {
-          const off = kind.id === "car" && !CARS_ENABLED;
-          return (
-            <label
-              key={kind.id}
-              className={`flex min-h-11 items-center justify-center gap-1.5 rounded-xl border-[1.5px] px-2 text-sm font-bold ${
-                off
-                  ? "cursor-not-allowed border-line text-muted"
-                  : "cursor-pointer border-line has-checked:border-blue has-checked:bg-sky has-checked:text-blue has-focus-visible:ring-2 has-focus-visible:ring-blue/40"
-              }`}
-            >
-              <input
-                type="radio"
-                name="type"
-                value={kind.id}
-                defaultChecked={index === 0}
-                disabled={off}
-                className="sr-only"
-              />
-              {kind.label}
-              {off ? (
-                <span className="rounded-full bg-mist px-1.5 py-0.5 text-[10px] font-extrabold text-muted">
-                  Soon
-                </span>
-              ) : null}
-            </label>
-          );
-        })}
-      </fieldset>
-      <div className="grid gap-2 sm:grid-cols-2">
-        <label className="flex flex-col gap-1 rounded-xl bg-mist px-3 py-2 text-[11px] font-extrabold tracking-wide text-muted">
-          PICKUP
-          <input
-            type="datetime-local"
-            name="pickup"
-            defaultValue={pickup}
-            required
-            className="min-h-9! border-0! bg-transparent! p-0! text-sm! font-bold! shadow-none! tracking-normal text-navy"
-          />
-        </label>
-        <label className="flex flex-col gap-1 rounded-xl bg-mist px-3 py-2 text-[11px] font-extrabold tracking-wide text-muted">
-          RETURN
-          <input
-            type="datetime-local"
-            name="return"
-            defaultValue={ret}
-            required
-            className="min-h-9! border-0! bg-transparent! p-0! text-sm! font-bold! shadow-none! tracking-normal text-navy"
-          />
-        </label>
-      </div>
-      <button
-        type="submit"
-        className="inline-flex min-h-12 items-center justify-center rounded-xl bg-blue px-5 text-base font-extrabold text-white"
+    <section className="hero-photo relative flex min-h-[320px] flex-col overflow-hidden rounded-[28px] px-5 pt-8 pb-24 text-white sm:min-h-[420px] sm:px-10 sm:pt-14">
+      <h1 className="text-[32px] leading-[1.15] font-bold tracking-tight [text-shadow:0_2px_10px_rgba(0,0,0,0.35)] sm:text-5xl">
+        Book Your
+        <br />
+        {CARS_ENABLED ? "Car, Bike or Scooty" : "Bike or Scooty"}
+      </h1>
+      <p className="mt-2 text-base font-medium [text-shadow:0_1px_8px_rgba(0,0,0,0.4)] sm:text-lg">
+        from Trusted Dealers in Kokrajhar
+      </p>
+      <form
+        action="/search"
+        role="search"
+        className="absolute inset-x-4 bottom-5 flex items-center gap-2 rounded-2xl bg-white p-1.5 pl-4 text-navy shadow-xl shadow-black/20 sm:inset-x-10 sm:bottom-8 sm:max-w-2xl"
       >
-        Find vehicles
-      </button>
-    </form>
+        <Icon name="search" className="size-5 shrink-0 text-navy" />
+        <label className="sr-only" htmlFor="hero-q">
+          Search by vehicle or dealer
+        </label>
+        <input
+          id="hero-q"
+          name="q"
+          type="search"
+          placeholder="Search by vehicle or dealer…"
+          className="min-h-11! min-w-0 flex-1 border-0! bg-transparent! px-1! shadow-none! text-base"
+        />
+        {pickup ? <input type="hidden" name="pickup" value={pickup} /> : null}
+        {ret ? <input type="hidden" name="return" value={ret} /> : null}
+        <button
+          type="submit"
+          className="inline-flex min-h-11 shrink-0 items-center rounded-xl bg-blue px-5 text-sm font-extrabold text-white"
+        >
+          Find
+        </button>
+      </form>
+    </section>
   );
 }
 
-/** Hero search with tomorrow's window filled in. */
-export async function HeroFinderWithDates() {
+/** The hero with tomorrow's window, so a search shows results straight away. */
+export async function PhotoHeroWithDates() {
   const loaded = await loadFleet(TOWN.locality);
   if (loaded.status === "ok") {
     return (
-      <HeroFinder
+      <PhotoHero
         pickup={kolkataWall(loaded.data.pickupAt)}
         ret={kolkataWall(loaded.data.returnAt)}
       />
@@ -101,55 +65,7 @@ export async function HeroFinderWithDates() {
   await connection();
   const window = browseWindow();
   return (
-    <HeroFinder
-      pickup={kolkataWall(window.pickupAt)}
-      ret={kolkataWall(window.returnAt)}
-    />
-  );
-}
-
-/** Car, bike and scooty on the road, with two floating cards on wide screens. */
-export function HeroArt() {
-  return (
-    <div className="relative m-3 overflow-hidden rounded-[20px] bg-[#e8f0fe] md:m-4 md:ml-0 md:min-h-[300px]">
-      <Image
-        src="/art/home-hero-1600.webp"
-        alt="A car, a motorbike and a scooter on a city road"
-        width={1600}
-        height={600}
-        sizes="(min-width: 64rem) 34rem, (min-width: 48rem) 50vw, 100vw"
-        priority
-        className="w-full md:absolute md:inset-x-0 md:bottom-0"
-      />
-      <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-bold text-navy md:top-4 md:left-4">
-        <span className="size-2 rounded-full bg-ok" aria-hidden="true" />
-        Verified shops in Kokrajhar
-      </span>
-      <div
-        aria-hidden="true"
-        className="absolute top-16 right-4 hidden items-center gap-2.5 rounded-2xl bg-white px-3.5 py-2.5 text-[13px] shadow-xl shadow-navy/10 lg:flex"
-      >
-        <span className="flex size-8 items-center justify-center rounded-full bg-ok font-black text-white">
-          ✓
-        </span>
-        <span>
-          <b className="block">Booking confirmed</b>
-          <small className="text-xs text-muted">Show the pickup code at the shop</small>
-        </span>
-      </div>
-      <div
-        aria-hidden="true"
-        className="absolute top-36 left-4 hidden items-center gap-2.5 rounded-2xl bg-white px-3.5 py-2.5 text-[13px] shadow-xl shadow-navy/10 lg:flex"
-      >
-        <span className="flex size-8 items-center justify-center rounded-[10px] bg-sky font-black text-blue">
-          ₹
-        </span>
-        <span>
-          <b className="block">Pay the fee here</b>
-          <small className="text-xs text-muted">Rent and deposit at pickup</small>
-        </span>
-      </div>
-    </div>
+    <PhotoHero pickup={kolkataWall(window.pickupAt)} ret={kolkataWall(window.returnAt)} />
   );
 }
 
@@ -164,12 +80,12 @@ function cheapest(vehicles: readonly Listing[], type: string): number | null {
 
 const TILES = [
   {
-    type: "scooter",
-    title: "Scooty",
-    body: "Easy rides around town",
-    art: "/art/scooter-blue.webp",
-    size: [290, 224],
-    href: `/${TOWN.slug}/scooty-rental`,
+    type: "car",
+    title: "Car",
+    body: "For family and luggage",
+    art: "/art/car-blue.webp",
+    size: [494, 270],
+    href: "/search?type=car",
   },
   {
     type: "bike",
@@ -180,12 +96,12 @@ const TILES = [
     href: `/${TOWN.slug}/bike-rental`,
   },
   {
-    type: "car",
-    title: "Car",
-    body: "For family and luggage",
-    art: "/art/car-blue.webp",
-    size: [494, 270],
-    href: "/search?type=car",
+    type: "scooter",
+    title: "Scooty",
+    body: "Easy rides around town",
+    art: "/art/scooter-blue.webp",
+    size: [290, 224],
+    href: `/${TOWN.slug}/scooty-rental`,
   },
 ] as const;
 
@@ -196,7 +112,7 @@ export async function VehicleTypes() {
   return (
     <section className="flex flex-col gap-3">
       <h2 className="text-xl font-extrabold">Choose a vehicle</h2>
-      <ul className="grid gap-3 md:grid-cols-3">
+      <ul className="grid grid-cols-3 gap-2.5 md:gap-3">
         {TILES.map((tile) => {
           const off = tile.type === "car" && !CARS_ENABLED;
           const low = off ? null : cheapest(vehicles, tile.type);
@@ -208,21 +124,23 @@ export async function VehicleTypes() {
                 width={tile.size[0]}
                 height={tile.size[1]}
                 sizes="7rem"
-                className="h-20 w-28 shrink-0 object-contain"
+                className="h-12 w-full shrink-0 object-contain md:h-20 md:w-28"
               />
-              <span className="flex flex-col gap-0.5">
-                <span className="text-base font-extrabold">{tile.title}</span>
-                <span className="text-sm text-muted">{tile.body}</span>
+              <span className="flex flex-col items-center gap-0.5 md:items-start">
+                <span className="text-sm font-extrabold md:text-base">{tile.title}</span>
+                <span className="hidden text-sm text-muted md:block">{tile.body}</span>
                 {off ? (
-                  <span className="mt-1 self-start rounded-full bg-sky px-2 py-0.5 text-[11px] font-extrabold text-blue">
+                  <span className="mt-1 rounded-full md:self-start bg-sky px-2 py-0.5 text-[11px] font-extrabold text-blue">
                     Coming soon
                   </span>
                 ) : low != null ? (
-                  <span className="mt-1 text-sm font-extrabold">
+                  <span className="mt-1 hidden text-sm font-extrabold md:block">
                     From {formatPaise(low)} / day
                   </span>
                 ) : (
-                  <span className="mt-1 text-sm text-muted">None free tomorrow</span>
+                  <span className="mt-1 hidden text-sm text-muted md:block">
+                    None free tomorrow
+                  </span>
                 )}
               </span>
             </>
@@ -233,12 +151,12 @@ export async function VehicleTypes() {
               {href ? (
                 <Link
                   href={href}
-                  className="card-3d flex h-full items-center gap-4 rounded-[20px] border border-line bg-white p-4 hover:border-sky-line"
+                  className="card-3d flex h-full flex-col items-center gap-2 rounded-[18px] border border-line bg-white px-2 py-3 text-center hover:border-sky-line md:flex-row md:gap-4 md:p-4 md:text-left"
                 >
                   {inner}
                 </Link>
               ) : (
-                <div className="flex h-full items-center gap-4 rounded-[20px] border border-line bg-white p-4">
+                <div className="flex h-full flex-col items-center gap-2 rounded-[18px] border border-line bg-white px-2 py-3 text-center md:flex-row md:gap-4 md:p-4 md:text-left">
                   {inner}
                 </div>
               )}

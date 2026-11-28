@@ -1,13 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { CARS_ENABLED } from "@drivekhom/shared";
 import Image from "next/image";
-import {
-  HeroArt,
-  HeroFinder,
-  HeroFinderWithDates,
-  VehicleTypes,
-} from "../components/home-hero";
+import { PhotoHero, PhotoHeroWithDates, VehicleTypes } from "../components/home-hero";
 import { OpenTowns } from "../components/open-towns";
 import { PageMain, TextLink } from "../components/page-main";
 import { pageMeta } from "../lib/seo";
@@ -47,26 +41,9 @@ const TRUST = [
 export default function Home() {
   return (
     <PageMain plain>
-      <section className="grid overflow-hidden rounded-[28px] bg-navy md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-        <div className="flex flex-col gap-3.5 px-5 pt-7 pb-2 text-white sm:px-8 md:py-10">
-          <p className="text-xs font-extrabold tracking-[0.16em] text-[#9db9f5]">
-            KOKRAJHAR
-          </p>
-          <h1 className="text-3xl font-black sm:text-4xl">
-            {CARS_ENABLED
-              ? "Rent a scooty, bike or car from trusted dealers"
-              : "Rent a scooty or bike from trusted dealers"}
-          </h1>
-          <p className="text-[15px] leading-7 text-[#d4e0fb]">
-            One app, the town&apos;s verified rental shops. Pay the booking fee here and
-            the rest, with the refundable deposit, at pickup.
-          </p>
-          <Suspense fallback={<HeroFinder />}>
-            <HeroFinderWithDates />
-          </Suspense>
-        </div>
-        <HeroArt />
-      </section>
+      <Suspense fallback={<PhotoHero />}>
+        <PhotoHeroWithDates />
+      </Suspense>
 
       <Suspense fallback={null}>
         <VehicleTypes />

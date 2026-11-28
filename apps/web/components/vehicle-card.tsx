@@ -97,6 +97,27 @@ export function VehiclePhoto({
   compact?: boolean;
 }) {
   const photo = vehicle.photos[0];
+  if (!photo && !compact) {
+    const art =
+      vehicle.type === "car"
+        ? { src: "/art/car-blue.webp", width: 494, height: 270 }
+        : vehicle.type === "bike"
+          ? { src: "/art/bike-classic.webp", width: 336, height: 224 }
+          : { src: "/art/scooter-blue.webp", width: 290, height: 224 };
+    return (
+      <span className="flex aspect-[3/2] w-full items-center justify-center rounded-2xl bg-white">
+        <Image
+          src={art.src}
+          alt={`${vehicle.brand} ${vehicle.model}`}
+          width={art.width}
+          height={art.height}
+          sizes="(max-width: 32rem) 80vw, 26rem"
+          priority={eager}
+          className="h-4/5 w-auto object-contain"
+        />
+      </span>
+    );
+  }
   if (!photo) {
     return (
       <p
