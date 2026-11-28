@@ -1,0 +1,114 @@
+import type { Role } from "@drivekhom/shared";
+
+export type Account = {
+  id: string;
+  phone: string;
+  name: string;
+  role: Role;
+  status: "active" | "suspended";
+};
+
+export type OtpRecord = {
+  id: string;
+  phone: string;
+  codeHash: string;
+  salt: string;
+  expiresAt: Date;
+  attempts: number;
+  totpAttempts: number;
+  consumedAt: Date | null;
+  mfaJti: string | null;
+  mfaExpiresAt: Date | null;
+  mfaUsedAt: Date | null;
+  createdAt: Date;
+};
+
+export type SessionRecord = {
+  id: string;
+  userId: string;
+  familyId: string;
+  tokenHash: string;
+  expiresAt: Date;
+  revokedAt: Date | null;
+  createdAt: Date;
+};
+
+export type AdminFactorRecord = {
+  userId: string;
+  iv: string;
+  tag: string;
+  ciphertext: string;
+};
+
+export interface UserStore {
+  findById(id: string): Promise<Account | null>;
+  findByPhone(phone: string): Promise<Account | null>;
+  createCustomer(phone: string): Promise<Account>;
+  createAdmin(phone: string, name: string): Promise<Account>;
+  deleteById(id: string): Promise<void>;
+  erase(id: string, phone: string): Promise<void>;
+}
+
+export interface OtpStore {
+  insert(record: OtpRecord): Promise<void>;
+  save(record: OtpRecord): Promise<void>;
+  latest(phone: string): Promise<OtpRecord | null>;
+  findByMfaJti(jti: string): Promise<OtpRecord | null>;
+  countSince(phone: string, since: Date): Promise<number>;
+  /** Increments attempts only while the code is unused and still under the cap. */
+  takeAttempt(id: string, max: number): Promise<OtpRecord | null>;
+  /**
+   * Claims the code or the authenticator step. A session is issued only when this wins.
+   * ponytail: one claim for both flags; split if OTP and TOTP ever expire apart.
+   */
+  consume(id: string, at: Date, kind?: "otp" | "mfa"): Promise<boolean>;
+  takeTotpAttempt(id: string, max: number): Promise<OtpRecord | null>;
+  deletePhone(phone: string): Promise<void>;
+}
+
+export interface SessionStore {
+  insert(record: SessionRecord): Promise<void>;
+  findByHash(tokenHash: string): Promise<SessionRecord | null>;
+  revokeIfActive(id: string, at: Date): Promise<boolean>;
+  revokeFamily(familyId: string, at: Date): Promise<void>;
+  revokeUser(userId: string, at: Date): Promise<void>;
+}
+
+export interface AdminFactorStore {
+  insert(record: AdminFactorRecord): Promise<void>;
+  findByUserId(userId: string): Promise<AdminFactorRecord | null>;
+}
+
+export type AuthStores = {
+  users: UserStore;
+  otp: OtpStore;
+  sessions: SessionStore;
+  factors: AdminFactorStore;
+};
+
+export type AuthPolicy = {
+  otpTtlMs: number;
+  maxAttempts: number;
+  maxSends: number;
+  resendIntervalMs: number;
+  sendWindowMs: number;
+  accessTtlSeconds: number;
+  refreshTtlSeconds: number;
+  mfaTtlSeconds: number;
+};
+
+export type AuthSecrets = {
+  accessKey: Uint8Array;
+  otpPepper: string;
+  refreshPepper: string;
+  encryptionKey: Buffer;
+};
+
+export type ClientKind = "web" | "mobile";
+
+export type SessionTokens = {
+  accessToken: string;
+  refreshToken: string;
+  accessExpiresIn: number;
+  refreshExpiresIn: number;
+};

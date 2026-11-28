@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.34.9
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Build shared package
+        run: pnpm --filter @drivekhom/shared build
+
+      - name: Unit tests
+        run: pnpm --filter @drivekhom/api exec vitest run --exclude test/roles.test.ts
+
+      - name: API role tests
+        run: pnpm --filter @drivekhom/api exec vitest run test/roles.test.ts
+
+      - name: Install Chromium
+        run: pnpm --filter @drivekhom/web exec playwright install --with-deps chromium
+
+      - name: Web end-to-end tests
+        run: pnpm --filter @drivekhom/web exec playwright test

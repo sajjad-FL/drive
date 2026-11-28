@@ -1,0 +1,33 @@
+---
+description: Application UI/UX design standards
+alwaysApply: true
+---
+
+# UI/UX Design Guidelines
+
+## Design principles
+
+- Build premium, modern SaaS interfaces.
+- Keep layouts clean and minimal.
+- Maintain consistent spacing and typography.
+- Prioritize usability and accessibility.
+
+## Components
+
+- Use reusable components.
+- Maintain consistent buttons, inputs and modals.
+- Avoid duplicate UI implementations.
+
+## Responsive design
+
+- Support mobile, tablet and desktop.
+- Avoid horizontal overflow.
+- Use consistent breakpoints.
+
+## Development rules
+
+- Follow the existing project architecture.
+- Reuse existing components and themes.
+- Do not modify business logic during UI redesign.
+- Do not remove existing functionality.
+- Verify every redesign in the browser.

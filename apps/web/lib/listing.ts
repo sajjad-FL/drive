@@ -1,0 +1,397 @@
+import { DISPLAY_TIME_ZONE } from "@drivekhom/shared";
+import assert from "node:assert/strict";
+
+/** Towns the site knows how to ask the API about. A page exists only when that town has vehicles. */
+export const TOWNS = [
+  { slug: "kokrajhar", name: "Kokrajhar", locality: "Kokrajhar" },
+] as const;
+
+export type Town = (typeof TOWNS)[number];
+
+const IST_OFFSET_MS = (5 * 60 + 30) * 60 * 1000;
+
+export type Photo = { url: string; thumbnails: { width: number; url: string }[] };
+
+export type OpeningHour = {
+  day: number;
+  closed: boolean;
+  opens: string | null;
+  closes: string | null;
+};
+
+export type Listing = {
+  id: string;
+  type: string;
+  brand: string;
+  model: string;
+  registrationNumber: string;
+  pricePerHourPaise: number;
+  pricePerDayPaise: number;
+  pricePerWeekPaise: number;
+  depositPaise: number;
+  includedKmPerDay: number;
+  extraKmRatePaise: number;
+  lateFeePerHourPaise: number;
+  fuelRule: string;
+  photos: Photo[];
+  rating: number | null;
+  reviewCount: number;
+  partner: { id: string; shopName: string };
+  pickupPoint: {
+    id: string;
+    name: string;
+    address: string;
+    latitude?: number;
+    longitude?: number;
+    openingHours: OpeningHour[];
+  };
+  distanceKm?: number;
+};
+
+export type Shop = {
+  id: string;
+  shopName: string;
+  rating: number | null;
+  reviewCount: number;
+  pickupPoints: Listing["pickupPoint"][];
+  vehicles: Listing[];
+};
+
+export function townBySlug(slug: string): Town | null {
+  return TOWNS.find((town) => town.slug === slug) ?? null;
+}
+
+export function townInAddress(address: string): Town | null {
+  const hay = address.toLowerCase();
+  return TOWNS.find((town) => hay.includes(town.name.toLowerCase())) ?? null;
+}
+
+export function rentalKind(type: string): "bike-rental" | "scooty-rental" | null {
+  if (type === "bike") return "bike-rental";
+  if (type === "scooter") return "scooty-rental";
+  return null;
+}
+
+/** Tomorrow 09:00 Asia/Kolkata, for one day. India has no daylight saving. */
+export function browseWindow(now = new Date()): { pickupAt: string; returnAt: string } {
+  const wall = new Date(now.getTime() + IST_OFFSET_MS);
+  const pickupUtc =
+    Date.UTC(wall.getUTCFullYear(), wall.getUTCMonth(), wall.getUTCDate() + 1, 9, 0, 0) -
+    IST_OFFSET_MS;
+  return {
+    pickupAt: new Date(pickupUtc).toISOString(),
+    returnAt: new Date(pickupUtc + 24 * 60 * 60 * 1000).toISOString(),
+  };
+}
+
+export function formatWhen(iso: string): string {
+  return new Intl.DateTimeFormat("en-IN", {
+    timeZone: DISPLAY_TIME_ZONE,
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(new Date(iso));
+}
+
+export function formatPaise(paise: number): string {
+  const whole = Math.trunc(paise / 100);
+  const frac = Math.abs(paise % 100);
+  const grouped = new Intl.NumberFormat("en-IN").format(whole);
+  if (frac === 0) return `₹${grouped}`;
+  return `₹${grouped}.${String(frac).padStart(2, "0")}`;
+}
+
+/** No number until the API reports at least one review. */
+export function reviewLabel(reviewCount: number, rating: number | null): string {
+  if (reviewCount < 1 || rating == null) return "New";
+  const noun = reviewCount === 1 ? "review" : "reviews";
+  return `${rating} from ${reviewCount} ${noun}`;
+}
+
+/** Schema.org aggregate rating. Omitted unless real reviews exist. */
+export function ratingNode(
+  reviewCount: number,
+  rating: number | null,
+): { "@type": "AggregateRating"; ratingValue: number; reviewCount: number } | undefined {
+  if (reviewCount < 1 || rating == null) return undefined;
+  return { "@type": "AggregateRating", ratingValue: rating, reviewCount };
+}
+
+export function offerPrice(paise: number): string {
+  const whole = Math.trunc(paise / 100);
+  const frac = Math.abs(paise % 100);
+  return `${whole}.${String(frac).padStart(2, "0")}`;
+}
+
+export function fuelLabel(rule: string): string {
+  if (rule === "full_to_full") return "Return it with a full tank.";
+  if (rule === "same_level") return "Return it with the same fuel level.";
+  return rule;
+}
+
+export function vehiclePath(vehicle: {
+  brand: string;
+  model: string;
+  id: string;
+}): string {
+  return `/vehicles/${slugPart(vehicle.brand)}-${slugPart(vehicle.model)}-${vehicle.id}`;
+}
+
+export function partnerPath(partner: { shopName: string; id: string }): string {
+  return `/partners/${slugPart(partner.shopName)}-${partner.id}`;
+}
+
+export function idFromSlug(slug: string): string | null {
+  const match = /-([a-f0-9]{24})$/i.exec(slug);
+  const id = match?.[1];
+  return id ? id.toLowerCase() : null;
+}
+
+export function partnersOf(vehicles: readonly Listing[]): Listing["partner"][] {
+  const seen = new Set<string>();
+  const partners: Listing["partner"][] = [];
+  for (const vehicle of vehicles) {
+    if (seen.has(vehicle.partner.id)) continue;
+    seen.add(vehicle.partner.id);
+    partners.push(vehicle.partner);
+  }
+  return partners;
+}
+
+export function readListings(body: unknown): Listing[] | null {
+  if (!isRecord(body) || !Array.isArray(body.vehicles)) return null;
+  const vehicles: Listing[] = [];
+  for (const row of body.vehicles) {
+    const card = readListing(row);
+    if (!card) return null;
+    vehicles.push(card);
+  }
+  return vehicles;
+}
+
+export function readListing(value: unknown): Listing | null {
+  if (!isRecord(value)) return null;
+  const prices = [
+    paise(value.pricePerHourPaise),
+    paise(value.pricePerDayPaise),
+    paise(value.pricePerWeekPaise),
+    paise(value.depositPaise),
+    paise(value.extraKmRatePaise),
+    paise(value.lateFeePerHourPaise),
+  ];
+  if (prices.some((amount) => amount == null)) return null;
+  if (
+    typeof value.id !== "string" ||
+    typeof value.type !== "string" ||
+    typeof value.brand !== "string" ||
+    typeof value.model !== "string" ||
+    typeof value.registrationNumber !== "string" ||
+    typeof value.fuelRule !== "string" ||
+    typeof value.includedKmPerDay !== "number"
+  ) {
+    return null;
+  }
+  const partner = readPartner(value.partner);
+  const pickupPoint = readPoint(value.pickupPoint);
+  if (!partner || !pickupPoint) return null;
+  const reviewCount = typeof value.reviewCount === "number" ? value.reviewCount : 0;
+  const rating = typeof value.rating === "number" ? value.rating : null;
+  const listing: Listing = {
+    id: value.id,
+    type: value.type,
+    brand: value.brand,
+    model: value.model,
+    registrationNumber: value.registrationNumber,
+    pricePerHourPaise: prices[0]!,
+    pricePerDayPaise: prices[1]!,
+    pricePerWeekPaise: prices[2]!,
+    depositPaise: prices[3]!,
+    includedKmPerDay: value.includedKmPerDay,
+    extraKmRatePaise: prices[4]!,
+    lateFeePerHourPaise: prices[5]!,
+    fuelRule: value.fuelRule,
+    photos: Array.isArray(value.photos)
+      ? value.photos.flatMap((photo) => {
+          const parsed = readPhoto(photo);
+          return parsed ? [parsed] : [];
+        })
+      : [],
+    rating: reviewCount < 1 ? null : rating,
+    reviewCount,
+    partner,
+    pickupPoint,
+  };
+  if (typeof value.distanceKm === "number") listing.distanceKm = value.distanceKm;
+  return listing;
+}
+
+export function readShop(body: unknown): Shop | null {
+  if (
+    !isRecord(body) ||
+    typeof body.id !== "string" ||
+    typeof body.shopName !== "string"
+  ) {
+    return null;
+  }
+  const vehicles = Array.isArray(body.vehicles)
+    ? body.vehicles.flatMap((row) => {
+        const card = readListing(row);
+        return card ? [card] : [];
+      })
+    : null;
+  if (!vehicles) return null;
+  const pickupPoints = Array.isArray(body.pickupPoints)
+    ? body.pickupPoints.flatMap((row) => {
+        const point = readPoint(row);
+        return point ? [point] : [];
+      })
+    : [];
+  const reviewCount = typeof body.reviewCount === "number" ? body.reviewCount : 0;
+  return {
+    id: body.id,
+    shopName: body.shopName,
+    rating: reviewCount < 1 || typeof body.rating !== "number" ? null : body.rating,
+    reviewCount,
+    pickupPoints,
+    vehicles,
+  };
+}
+
+const DAYS = [
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+];
+
+export function hourLines(hours: readonly OpeningHour[]): string[] {
+  return hours.flatMap((hour) => {
+    const name = DAYS[hour.day];
+    if (!name) return [];
+    if (hour.closed) return [`${name}: closed`];
+    if (!hour.opens || !hour.closes) return [];
+    return [`${name}: ${hour.opens}–${hour.closes}`];
+  });
+}
+
+function slugPart(value: string): string {
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+function readPartner(value: unknown): Listing["partner"] | null {
+  if (
+    !isRecord(value) ||
+    typeof value.id !== "string" ||
+    typeof value.shopName !== "string"
+  ) {
+    return null;
+  }
+  return { id: value.id, shopName: value.shopName };
+}
+
+function readPoint(value: unknown): Listing["pickupPoint"] | null {
+  if (
+    !isRecord(value) ||
+    typeof value.id !== "string" ||
+    typeof value.name !== "string" ||
+    typeof value.address !== "string"
+  ) {
+    return null;
+  }
+  const openingHours = Array.isArray(value.openingHours)
+    ? value.openingHours.flatMap((hour) => {
+        if (
+          !isRecord(hour) ||
+          typeof hour.day !== "number" ||
+          typeof hour.closed !== "boolean"
+        ) {
+          return [];
+        }
+        return [
+          {
+            day: hour.day,
+            closed: hour.closed,
+            opens: typeof hour.opens === "string" ? hour.opens : null,
+            closes: typeof hour.closes === "string" ? hour.closes : null,
+          },
+        ];
+      })
+    : [];
+  const latitude = typeof value.latitude === "number" ? value.latitude : undefined;
+  const longitude = typeof value.longitude === "number" ? value.longitude : undefined;
+  return {
+    id: value.id,
+    name: value.name,
+    address: value.address,
+    latitude,
+    longitude,
+    openingHours,
+  };
+}
+
+function readPhoto(value: unknown): Photo | null {
+  if (!isRecord(value) || typeof value.url !== "string" || value.url.length === 0)
+    return null;
+  const thumbnails = Array.isArray(value.thumbnails)
+    ? value.thumbnails.flatMap((thumb) => {
+        if (
+          !isRecord(thumb) ||
+          typeof thumb.url !== "string" ||
+          typeof thumb.width !== "number"
+        ) {
+          return [];
+        }
+        return [{ width: thumb.width, url: thumb.url }];
+      })
+    : [];
+  return { url: value.url, thumbnails };
+}
+
+function paise(value: unknown): number | null {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0
+    ? value
+    : null;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function selfCheck(): void {
+  const window = browseWindow(new Date("2026-11-27T02:00:00.000Z"));
+  assert.equal(window.pickupAt, "2026-11-28T03:30:00.000Z");
+  assert.equal(window.returnAt, "2026-11-29T03:30:00.000Z");
+  assert.equal(formatPaise(50000), "₹500");
+  assert.equal(formatPaise(123456), "₹1,234.56");
+  assert.equal(reviewLabel(0, 5), "New");
+  assert.equal(reviewLabel(2, null), "New");
+  assert.equal(reviewLabel(1, 4.5), "4.5 from 1 review");
+  assert.equal(ratingNode(0, 5), undefined);
+  assert.equal(ratingNode(3, null), undefined);
+  assert.deepEqual(ratingNode(3, 4.5), {
+    "@type": "AggregateRating",
+    ratingValue: 4.5,
+    reviewCount: 3,
+  });
+  assert.equal(offerPrice(50000), "500.00");
+  assert.equal(offerPrice(123456), "1234.56");
+  const id = "a".repeat(24);
+  const path = vehiclePath({ brand: "Honda", model: "Pulsar 150", id });
+  assert.equal(path, `/vehicles/honda-pulsar-150-${id}`);
+  assert.equal(idFromSlug(path.slice("/vehicles/".length)), id);
+  assert.equal(idFromSlug("honda-activa"), null);
+  assert.equal(townBySlug("kokrajhar")?.locality, "Kokrajhar");
+  assert.equal(townBySlug("guwahati"), null);
+  assert.equal(readListing({ id: "x", brand: "Honda" }), null);
+}
+
+if (process.argv[1]?.endsWith("listing.ts")) selfCheck();

@@ -1,0 +1,35 @@
+---
+description: DriveKhom product, roles, and stack. Follow on every task.
+alwaysApply: true
+---
+
+# DriveKhom product
+
+Vehicle rental booking for Kokrajhar, Assam. Customers rent from verified local Rental Partners.
+
+Launch vehicles: scooters and bikes. Cars exist in the data model and stay off behind a feature flag.
+
+## Roles
+
+- customer: search, book, pay, ride, rate
+- partner: manage shop and vehicles, accept bookings, hand over, check returns
+- admin: verify users, partners and vehicles; handle disputes, refunds, reports
+
+## Stack
+
+Monorepo: pnpm workspaces + Turborepo.
+
+- `apps/api`: Node.js 24 LTS, Express 5, TypeScript, Mongoose, Zod
+- `apps/web`: Next.js 16 App Router, TypeScript, Tailwind CSS
+- `apps/mobile`: React Native, Expo SDK 58, Expo Router. One app, customer and partner modes
+- `packages/shared`: shared types and constants
+- Database: MongoDB Atlas replica set (transactions required)
+- Payments: Razorpay. Files: private S3-compatible storage. Push: Expo notifications
+
+## Money and time
+
+- Store money as integer paise. Never floats.
+- Store times in UTC. Display in Asia/Kolkata.
+- Price is locked at booking time.
+
+Where the concept mockup conflicts with this brief (full rent paid in-app, cars bookable at launch), follow this brief.

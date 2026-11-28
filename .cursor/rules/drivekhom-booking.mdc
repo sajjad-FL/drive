@@ -1,0 +1,31 @@
+---
+description: DriveKhom booking statuses, state machine, and admin-editable business rules.
+alwaysApply: true
+---
+
+# Booking statuses
+
+Use these exact names. Happy path:
+
+`PAYMENT_PENDING` → `REQUESTED` → `CONFIRMED` → `ON_TRIP` → `RETURNED` → `COMPLETED`
+
+Other: `EXPIRED`, `REJECTED`, `CANCELLED`, `NO_SHOW`, `INCIDENT`, `DISPUTED`
+
+Only the server changes status, through one state-machine function. Every transition records who, when, and why.
+
+## Business rules
+
+Store these as admin-editable settings. Never hard-code the numbers.
+
+- Online booking fee = DriveKhom commission = 15% of rent, including extensions. Customer pays the rest of the rent and the refundable deposit to the partner at pickup.
+- Vehicle is held for 10 minutes during payment.
+- Partner accepts within 30 minutes. If the shop is closed, the timer starts at opening. Reject or timeout = full refund of the booking fee.
+- 2 hour gap between bookings of the same vehicle.
+- Customer cancels 24+ hours before pickup = full refund. Later = keep 50% of the fee.
+- No handover 2 hours after pickup time = `NO_SHOW`. Fee kept.
+- Partner cancels after confirming = full refund, coupon for the customer, warning for the partner.
+- One free date change, 24+ hours before pickup, only if the vehicle is available.
+- Breakdown: partner calls within 15 minutes. If not fixed in 2 hours, offer a replacement or a refund for unused time.
+- Late fees, extra km, and damage are paid to the partner and recorded in the app.
+
+Write tests for these rules. Read settings from the database in those tests; do not duplicate the numbers in code.

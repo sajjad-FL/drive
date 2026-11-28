@@ -1,0 +1,30 @@
+---
+description: DriveKhom safety, documents, and how to implement each task.
+alwaysApply: true
+---
+
+# Safety and documents
+
+A vehicle is bookable only if the partner and the vehicle are approved, and the rental licence, RC, permit, insurance, fitness, and pollution certificate stay valid until the booking return date.
+
+The customer needs an approved driving licence, valid until return, for that vehicle type.
+
+ID documents are private. Serve them with short-lived signed URLs. Log every access. Record consent.
+
+## Way of working
+
+- Before coding, show a short plan. Check current official docs before using a library API.
+- Validate every input with Zod.
+- Check role and ownership on every endpoint. Admin is not a bypass for missing ownership checks on partner or customer resources unless the action is an admin action.
+- Write tests for business rules.
+- Never put secrets in code. Use environment variables.
+- Finish each task by running type check, lint, and tests, and say how to try the change.
+
+```typescript
+// Status changes go through the state machine only.
+await transitionBooking(booking, {
+  to: "CONFIRMED",
+  actorId,
+  reason: "Partner accepted",
+});
+```
