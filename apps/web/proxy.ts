@@ -1,8 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { accessSecret, allows, homeFor, readAccessToken } from "./lib/access";
 import { idFromSlug } from "./lib/listing";
+import { API_URL } from "./lib/api-url";
 
-const API_URL = process.env.API_URL ?? "http://localhost:4000";
 const AREAS = ["account", "partner", "admin"] as const;
 
 export async function proxy(request: NextRequest) {

@@ -52,6 +52,8 @@ curl http://localhost:4000/health
 
 A healthy process responds with `status: "ok"` and `db: "connected"`. Tests do not need a database: they call the Express app in process.
 
+The API listens on `PORT` from `.env` (4000 in the example). If another app already uses that port, change `PORT`, `API_URL`, and `EXPO_PUBLIC_API_URL` together, add the web and Expo origins to `CORS_ORIGINS`, and use the new port in the `curl` examples below.
+
 ## Sign in
 
 Customers and partners sign in with a phone number. The API texts a 6-digit code that expires after 5 minutes. Development prints that code in the API terminal. Production does not, until a real SMS provider implements `SmsSender`. A new phone becomes a customer. An existing partner phone stays a partner. Nothing in the HTTP API can create an admin.

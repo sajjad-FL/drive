@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { connection } from "next/server";
 import { CARS_ENABLED } from "@drivekhom/shared";
 import { loadFleet } from "../lib/catalog";
 import { browseWindow, formatPaise, TOWNS, type Listing } from "../lib/listing";
@@ -88,7 +89,17 @@ export function HeroFinder({ pickup, ret }: { pickup?: string; ret?: string }) {
 /** Hero search with tomorrow's window filled in. */
 export async function HeroFinderWithDates() {
   const loaded = await loadFleet(TOWN.locality);
-  const window = loaded.status === "ok" ? loaded.data : browseWindow();
+  if (loaded.status === "ok") {
+    return (
+      <HeroFinder
+        pickup={kolkataWall(loaded.data.pickupAt)}
+        ret={kolkataWall(loaded.data.returnAt)}
+      />
+    );
+  }
+  // The API is down, so there is no cached window: work out tomorrow per request.
+  await connection();
+  const window = browseWindow();
   return (
     <HeroFinder
       pickup={kolkataWall(window.pickupAt)}

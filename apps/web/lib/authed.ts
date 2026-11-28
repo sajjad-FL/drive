@@ -1,6 +1,5 @@
 import { cookies } from "next/headers";
-
-const API_URL = process.env.API_URL ?? "http://localhost:4000";
+import { API_URL } from "./api-url";
 
 export async function authed(
   path: string,

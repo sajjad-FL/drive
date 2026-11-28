@@ -8,8 +8,7 @@ import { VehicleCard } from "../../components/vehicle-card";
 import { browseWindow, readListings, vehiclePath, type Listing } from "../../lib/listing";
 import { pageMeta } from "../../lib/seo";
 import { kolkataIso, kolkataWall, rupeesToPaise } from "../../lib/when";
-
-const API_URL = process.env.API_URL ?? "http://localhost:4000";
+import { API_URL } from "../../lib/api-url";
 
 export const metadata: Metadata = pageMeta({
   title: "Find a vehicle",
@@ -80,7 +79,9 @@ async function Search({
   return (
     <PageMain plain>
       <section className="hero-road rounded-[24px] px-5 pt-6 pb-24 sm:px-8 sm:pb-28">
-        <p className="text-xs font-extrabold tracking-[0.16em] text-[#9db9f5]">KOKRAJHAR</p>
+        <p className="text-xs font-extrabold tracking-[0.16em] text-[#9db9f5]">
+          KOKRAJHAR
+        </p>
         <h1 className="mt-1 text-3xl font-black text-white">Find a vehicle</h1>
         <p className="mt-2 max-w-xl text-sm leading-6 text-[#d4e0fb]">
           Choose the pickup and return first. Times are India time. Distance is from
@@ -113,11 +114,7 @@ async function Search({
         </label>
         <label className="flex flex-col gap-1.5 text-sm font-bold text-muted">
           Vehicle
-          <select
-            className="min-h-12 w-full text-base"
-            name="type"
-            defaultValue={type}
-          >
+          <select className="min-h-12 w-full text-base" name="type" defaultValue={type}>
             <option value="">Scooters and bikes</option>
             <option value="scooter">Scooty</option>
             <option value="bike">Bike</option>
@@ -126,11 +123,7 @@ async function Search({
         </label>
         <label className="flex flex-col gap-1.5 text-sm font-bold text-muted">
           Sort
-          <select
-            className="min-h-12 w-full text-base"
-            name="sort"
-            defaultValue={sort}
-          >
+          <select className="min-h-12 w-full text-base" name="sort" defaultValue={sort}>
             <option value="nearest">Nearest</option>
             <option value="price">Lowest daily price</option>
             <option value="rating">Rating</option>
@@ -169,7 +162,9 @@ async function Search({
       </form>
       <LocateButton />
       {loaded?.error ? (
-        <p className="rounded-2xl border border-line bg-white p-4 text-base">{loaded.error}</p>
+        <p className="rounded-2xl border border-line bg-white p-4 text-base">
+          {loaded.error}
+        </p>
       ) : null}
       {loaded && !loaded.error && loaded.vehicles.length === 0 ? (
         <p className="rounded-2xl border border-line bg-white p-4 text-base text-muted">
@@ -178,9 +173,7 @@ async function Search({
       ) : null}
       {loaded && loaded.vehicles.length > 0 ? (
         <>
-          <h2 className="text-xl font-extrabold">
-            {loaded.vehicles.length} available
-          </h2>
+          <h2 className="text-xl font-extrabold">{loaded.vehicles.length} available</h2>
           <ResultMap points={points} />
           <div className="grid gap-3 md:grid-cols-2">
             {loaded.vehicles.map((vehicle) => (

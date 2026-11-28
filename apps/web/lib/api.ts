@@ -1,4 +1,5 @@
 import { roleSchema, type Role } from "@drivekhom/shared";
+import { API_URL } from "./api-url";
 
 export type ApiUser = {
   id: string;
@@ -19,8 +20,6 @@ export type LoginResult =
   { kind: "mfa"; mfaToken: string } | ({ kind: "session" } & SessionTokens);
 
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: string };
-
-const API_URL = process.env.API_URL ?? "http://localhost:4000";
 
 export async function requestOtp(
   phone: string,

@@ -7,8 +7,7 @@ import {
   type Listing,
   type Shop,
 } from "./listing";
-
-const API_URL = process.env.API_URL ?? "http://localhost:4000";
+import { API_URL } from "./api-url";
 
 export type Fleet = { vehicles: Listing[]; pickupAt: string; returnAt: string };
 
