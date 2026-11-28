@@ -21,6 +21,7 @@ export default function ResultsScreen() {
     latitude?: string;
     longitude?: string;
     locality?: string;
+    q?: string;
   }>();
   const pickupAt = one(params.pickupAt);
   const returnAt = one(params.returnAt);
@@ -28,6 +29,7 @@ export default function ResultsScreen() {
   const latitude = one(params.latitude);
   const longitude = one(params.longitude);
   const locality = one(params.locality);
+  const query = one(params.q).trim().toLowerCase();
   const [hits, setHits] = useState<Hit[] | null>(null);
   const [error, setError] = useState("");
   const [mapOpen, setMapOpen] = useState(false);
@@ -68,7 +70,12 @@ export default function ResultsScreen() {
   );
   if (error) return <Notice text={error} />;
   if (!hits) return <Notice text={t("loading")} />;
-  if (hits.length === 0) return <Notice text={t("noVehicles")} />;
+  const shown = query
+    ? hits.filter((hit) =>
+        `${hit.brand} ${hit.model} ${hit.partner.shopName}`.toLowerCase().includes(query),
+      )
+    : hits;
+  if (shown.length === 0) return <Notice text={t("noVehicles")} />;
 
   return (
     <Screen>
@@ -79,7 +86,7 @@ export default function ResultsScreen() {
             {kolkataLabel(pickupAt)} – {kolkataLabel(returnAt)}
           </Text>
           <Text style={styles.summaryCount}>
-            {fill(t("vehiclesFound"), { count: String(hits.length) })}
+            {fill(t("vehiclesFound"), { count: String(shown.length) })}
             {locality ? ` · ${locality}` : ""}
           </Text>
         </View>
@@ -91,7 +98,7 @@ export default function ResultsScreen() {
         onPress={() => setMapOpen((open) => !open)}
       />
       {mapOpen ? <FleetMap points={points} /> : null}
-      {hits.map((hit) => (
+      {shown.map((hit) => (
         <VehicleRow
           key={hit.id}
           brand={hit.brand}

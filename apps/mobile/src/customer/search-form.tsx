@@ -16,12 +16,19 @@ function tomorrow(): string {
   return kolkataDay(new Date(Date.now() + 24 * 60 * 60 * 1000));
 }
 
-export function SearchForm() {
+export function SearchForm({
+  initialType = "",
+  title = true,
+}: {
+  initialType?: string;
+  title?: boolean;
+}) {
   const [pickupDate, setPickupDate] = useState(tomorrow);
   const [pickupTime, setPickupTime] = useState("09:00");
   const [returnDate, setReturnDate] = useState(tomorrow);
   const [returnTime, setReturnTime] = useState("18:00");
-  const [kind, setKind] = useState("");
+  const [kind, setKind] = useState(initialType);
+  const [query, setQuery] = useState("");
   const [choosePlace, setChoosePlace] = useState(false);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
@@ -39,6 +46,7 @@ export function SearchForm() {
         pickupAt,
         returnAt,
         type: kind,
+        q: query.trim(),
         latitude: place.latitude == null ? "" : String(place.latitude),
         longitude: place.longitude == null ? "" : String(place.longitude),
         locality: place.locality ?? "",
@@ -48,7 +56,15 @@ export function SearchForm() {
 
   return (
     <View style={styles.form}>
-      <Text style={styles.title}>{t("findRide")}</Text>
+      {title ? <Text style={styles.title}>{t("findRide")}</Text> : null}
+      <Field
+        accessibilityLabel={t("searchDealers")}
+        placeholder={t("searchPlaceholder")}
+        value={query}
+        onChangeText={setQuery}
+        autoCapitalize="none"
+        returnKeyType="search"
+      />
       <When
         label={t("pickup")}
         date={pickupDate}

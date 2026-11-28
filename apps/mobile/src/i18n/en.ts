@@ -238,7 +238,8 @@ export const en = {
   findingYou: "Finding your location…",
   deliveryNote:
     "The shop brings it to where you are now. The delivery fee is per kilometre and shown below.",
-  pickupNote: "Collect it at {place}. The rest of the rent and the deposit are paid there.",
+  pickupNote:
+    "Collect it at {place}. The rest of the rent and the deposit are paid there.",
   priceDetails: "Price details",
   rideRules: "Ride rules",
   depositLine: "Refundable deposit {amount}, paid at pickup",
@@ -271,14 +272,36 @@ export const en = {
   loginBody: "Enter your phone number. We text you a 6-digit code.",
   loginFine: "By signing in you agree to the DriveKhom terms and privacy policy.",
   manageShop: "Manage shop",
-  licenceIntro:
-    "Upload your driving licence once. Shops check the original at pickup.",
+  licenceIntro: "Upload your driving licence once. Shops check the original at pickup.",
   licenceConsent: "Agree to share it",
   retakePhoto: "Take another photo",
   licenceDetails: "Licence details",
   licenceCovers: "It covers",
   signInToBook: "Sign in to book",
-  signInForPrice: "Sign in to see the booking fee, what you pay the shop, and the deposit.",
+  heroLine1: "Book Your",
+  heroLine2: "Car, Bike or Scooty",
+  heroLine2NoCar: "Bike or Scooty",
+  heroSub: "from Trusted Dealers in Kokrajhar",
+  searchPlaceholder: "Search by vehicle or dealer…",
+  searchIntro:
+    "Pick your times and a vehicle type. Add a vehicle or shop name to narrow the list.",
+  findVehicleTitle: "Find a vehicle",
+  chooseVehicle: "Choose a vehicle",
+  openLabel: "Open",
+  closedLabel: "Closed",
+  closesAt: "Closes {time}",
+  opensAt: "Opens {time}",
+  opensTomorrow: "Opens tomorrow {time}",
+  opensOn: "Opens {day} {time}",
+  reviewsCount: "({count} reviews)",
+  oneReview: "(1 review)",
+  share: "Share",
+  shareShop: "{shop} on DriveKhom · {place}",
+  totalAmount: "Total amount",
+  feeSplit: "Pay {fee} booking fee now · {rest} + {deposit} deposit at pickup",
+  changeDates: "Change dates",
+  signInForPrice:
+    "Sign in to see the booking fee, what you pay the shop, and the deposit.",
 } as const;
 
 export type MessageKey = keyof typeof en;

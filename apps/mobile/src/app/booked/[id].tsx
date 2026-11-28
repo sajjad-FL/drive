@@ -82,8 +82,15 @@ export default function BookedScreen() {
 
       <Card>
         <MoneyRow label={t("dates")} value={dates} />
-        <MoneyRow label={t("paidNow")} value={formatPaise(trip.price.payNowPaise)} strong />
-        <MoneyRow label={t("payPickup")} value={formatPaise(trip.price.payAtPickupPaise)} />
+        <MoneyRow
+          label={t("paidNow")}
+          value={formatPaise(trip.price.payNowPaise)}
+          strong
+        />
+        <MoneyRow
+          label={t("payPickup")}
+          value={formatPaise(trip.price.payAtPickupPaise)}
+        />
       </Card>
 
       <View style={styles.buttons}>

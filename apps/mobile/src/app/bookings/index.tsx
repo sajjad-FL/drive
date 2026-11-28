@@ -67,7 +67,10 @@ export default function BookingsScreen() {
               key={row.id}
               accessibilityRole="link"
               onPress={() =>
-                router.push({ pathname: "/bookings/[id]", params: { id: row.id } } as Href)
+                router.push({
+                  pathname: "/bookings/[id]",
+                  params: { id: row.id },
+                } as Href)
               }
               style={({ pressed }) => [styles.card, pressed ? styles.pressed : null]}
             >
@@ -131,7 +134,11 @@ const styles = StyleSheet.create({
     ...shadow,
   },
   pressed: { opacity: 0.85 },
-  cardTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  cardTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
   chevron: { color: colors.muted, fontSize: 26, fontWeight: "300" },
   when: { color: colors.navy, fontSize: 17, fontWeight: "800", marginTop: 4 },
   cardFoot: {

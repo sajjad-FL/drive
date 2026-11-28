@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { formatPaise, kolkataLabel } from "@drivekhom/shared";
 import { type Href, router, useLocalSearchParams } from "expo-router";
-import { Image, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { art } from "@/art";
 import { ApiError } from "@/auth/api";
 import {
   createTrip,
@@ -175,14 +176,22 @@ export default function VehicleScreen() {
       footer={
         <ActionBar>
           {quote ? (
-            <View style={styles.totalRow}>
-              <View>
-                <Text style={styles.totalLabel}>{t("payNow")}</Text>
-                <Text style={styles.totalHint}>
-                  {fill(t("restAtPickup"), { amount: formatPaise(quote.payAtPickupPaise) })}
+            <View>
+              <View style={styles.totalRow}>
+                <Text style={styles.totalLabel}>{t("totalAmount")}</Text>
+                <Text style={styles.total}>
+                  {formatPaise(
+                    quote.payNowPaise + quote.payAtPickupPaise - vehicle.depositPaise,
+                  )}
                 </Text>
               </View>
-              <Text style={styles.total}>{formatPaise(quote.payNowPaise)}</Text>
+              <Text style={styles.totalHint}>
+                {fill(t("feeSplit"), {
+                  fee: formatPaise(quote.payNowPaise),
+                  rest: formatPaise(quote.payAtPickupPaise - vehicle.depositPaise),
+                  deposit: formatPaise(vehicle.depositPaise),
+                })}
+              </Text>
             </View>
           ) : null}
           {signedIn ? (
@@ -199,33 +208,35 @@ export default function VehicleScreen() {
       }
     >
       <View style={styles.photoWrap}>
-        {vehicle.photoUrl ? (
-          <Image
-            source={{ uri: vehicle.photoUrl }}
-            style={styles.photo}
-            resizeMode="cover"
-            accessibilityIgnoresInvertColors
-          />
-        ) : (
-          <View style={[styles.photo, styles.noPhoto]}>
-            <Text style={type.muted}>{t("noPhoto")}</Text>
-          </View>
-        )}
+        <Image
+          source={
+            vehicle.photoUrl
+              ? { uri: vehicle.photoUrl }
+              : vehicle.type === "car"
+                ? art.carBlue
+                : vehicle.type === "bike"
+                  ? art.bikeClassic
+                  : art.scooterBlue
+          }
+          style={styles.photo}
+          resizeMode="contain"
+          accessibilityIgnoresInvertColors
+        />
       </View>
       <View style={styles.body}>
         <View style={styles.titleBlock}>
           <Text style={type.h1}>
             {vehicle.brand} {vehicle.model}
           </Text>
+          <Text style={styles.price}>
+            {formatPaise(vehicle.pricePerDayPaise)}
+            <Text style={type.unit}> / {t("day")}</Text>
+          </Text>
           <RatingBadge
             rating={vehicle.rating}
             count={vehicle.reviewCount}
             newLabel={t("newListing")}
           />
-          <Text style={styles.price}>
-            {formatPaise(vehicle.pricePerDayPaise)}
-            <Text style={type.unit}> / {t("day")}</Text>
-          </Text>
         </View>
 
         <Card>
@@ -244,31 +255,22 @@ export default function VehicleScreen() {
 
         <Card>
           <Text style={type.h3}>▦ {t("selectDates")}</Text>
-          {hasDates ? (
-            <View style={styles.dates}>
-              <View style={styles.dateCol}>
-                <Text style={styles.dateLabel}>{t("pickup")}</Text>
-                <Text style={styles.dateValue}>{kolkataLabel(pickupAt)}</Text>
-              </View>
-              <Text style={styles.dateArrow}>→</Text>
-              <View style={styles.dateCol}>
-                <Text style={styles.dateLabel}>{t("return")}</Text>
-                <Text style={styles.dateValue}>{kolkataLabel(returnAt)}</Text>
-              </View>
-            </View>
-          ) : (
-            <>
-              <Text style={type.muted}>{t("chooseDatesHint")}</Text>
-              <Button
-                label={t("chooseDates")}
-                tone="outline"
-                block
-                onPress={() => {
-                  if (router.canDismiss()) router.dismissAll();
-                }}
-              />
-            </>
-          )}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("changeDates")}
+            onPress={() =>
+              router.push({ pathname: "/search", params: { type: vehicle.type } } as Href)
+            }
+            style={({ pressed }) => [styles.dateRow, pressed ? styles.pressed : null]}
+          >
+            <Text style={styles.dateGlyph}>▤</Text>
+            <Text style={styles.dateText}>
+              {hasDates
+                ? `${kolkataLabel(pickupAt)} – ${kolkataLabel(returnAt)}`
+                : t("chooseDatesHint")}
+            </Text>
+            <Text style={styles.chevron}>›</Text>
+          </Pressable>
         </Card>
 
         <Card>
@@ -306,7 +308,11 @@ export default function VehicleScreen() {
                   />
                 ))}
                 <View style={styles.divider} />
-                <MoneyRow label={t("payNow")} value={formatPaise(quote.payNowPaise)} strong />
+                <MoneyRow
+                  label={t("payNow")}
+                  value={formatPaise(quote.payNowPaise)}
+                  strong
+                />
                 <MoneyRow
                   label={t("payPickup")}
                   value={formatPaise(quote.payAtPickupPaise)}
@@ -321,7 +327,9 @@ export default function VehicleScreen() {
         <Card>
           <Text style={type.h3}>{t("rideRules")}</Text>
           <Rule text={fill(t("included"), { km: String(vehicle.includedKmPerDay) })} />
-          <Rule text={fill(t("extraKm"), { price: formatPaise(vehicle.extraKmRatePaise) })} />
+          <Rule
+            text={fill(t("extraKm"), { price: formatPaise(vehicle.extraKmRatePaise) })}
+          />
           <Rule
             text={fill(t("lateFee"), { price: formatPaise(vehicle.lateFeePerHourPaise) })}
           />
@@ -360,13 +368,7 @@ function Rule({ text }: { text: string }) {
 
 const styles = StyleSheet.create({
   photoWrap: { backgroundColor: colors.white, padding: 16, paddingBottom: 0 },
-  photo: {
-    width: "100%",
-    height: 220,
-    borderRadius: radius.lg,
-    backgroundColor: colors.mist,
-  },
-  noPhoto: { alignItems: "center", justifyContent: "center" },
+  photo: { width: "100%", height: 210, backgroundColor: colors.white },
   body: { gap: 14, paddingHorizontal: 16 },
   titleBlock: {
     gap: 6,
@@ -379,17 +381,19 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: radius.xl,
   },
   price: { color: colors.navy, fontSize: 22, fontWeight: "900" },
-  dates: { flexDirection: "row", alignItems: "center", gap: 10 },
-  dateCol: {
-    flex: 1,
-    gap: 2,
-    borderRadius: radius.md,
-    backgroundColor: colors.mist,
-    padding: 10,
+  dateRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    minHeight: 48,
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+    paddingTop: 10,
   },
-  dateLabel: { color: colors.muted, fontSize: 12, fontWeight: "700" },
-  dateValue: { color: colors.navy, fontSize: 14, fontWeight: "700" },
-  dateArrow: { color: colors.muted, fontSize: 18 },
+  dateGlyph: { color: colors.navy, fontSize: 18 },
+  dateText: { flex: 1, color: colors.navy, fontSize: 15, fontWeight: "600" },
+  chevron: { color: colors.muted, fontSize: 26, fontWeight: "300" },
+  pressed: { opacity: 0.7 },
   divider: { height: 1, backgroundColor: colors.line, marginVertical: 4 },
   rule: { flexDirection: "row", gap: 8 },
   ruleDot: { color: colors.blue, fontSize: 15, fontWeight: "900" },
@@ -399,7 +403,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  totalLabel: { color: colors.navy, fontSize: 15, fontWeight: "800" },
-  totalHint: { color: colors.muted, fontSize: 12 },
-  total: { color: colors.navy, fontSize: 22, fontWeight: "900" },
+  totalLabel: { color: colors.navy, fontSize: 16, fontWeight: "800" },
+  totalHint: { color: colors.muted, fontSize: 12, marginTop: 2 },
+  total: { color: colors.navy, fontSize: 20, fontWeight: "900" },
 });

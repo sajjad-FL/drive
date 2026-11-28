@@ -113,9 +113,7 @@ export function Notice({
     <View style={fill ? styles.notice : styles.block}>
       <View style={styles.noticeCard}>
         <Text style={styles.body}>{text}</Text>
-        {action && onAction ? (
-          <Button label={action} onPress={onAction} block />
-        ) : null}
+        {action && onAction ? <Button label={action} onPress={onAction} block /> : null}
       </View>
     </View>
   );
@@ -347,10 +345,7 @@ export function Pill({
   );
 }
 
-export function Field({
-  label,
-  ...props
-}: TextInputProps & { label?: string }) {
+export function Field({ label, ...props }: TextInputProps & { label?: string }) {
   return (
     <View style={styles.field}>
       {label ? <Text style={styles.fieldLabel}>{label}</Text> : null}
@@ -378,7 +373,9 @@ export function MoneyRow({
   return (
     <View style={styles.money}>
       <View style={styles.moneyLabel}>
-        <Text style={[styles.moneyText, strong ? styles.moneyStrong : null]}>{label}</Text>
+        <Text style={[styles.moneyText, strong ? styles.moneyStrong : null]}>
+          {label}
+        </Text>
         {detail ? <Text style={styles.moneyDetail}>{detail}</Text> : null}
       </View>
       <Text style={[styles.moneyValue, strong ? styles.moneyStrong : null]}>{value}</Text>
@@ -519,7 +516,12 @@ const styles = StyleSheet.create({
   },
   segmentOn: { borderColor: colors.blue, backgroundColor: colors.blueSoft },
   segmentGlyph: { color: colors.muted, fontSize: 20 },
-  segmentText: { color: colors.navy, fontSize: 13, fontWeight: "600", textAlign: "center" },
+  segmentText: {
+    color: colors.navy,
+    fontSize: 13,
+    fontWeight: "600",
+    textAlign: "center",
+  },
   segmentTextOn: { color: colors.blue, fontWeight: "800" },
   row: {
     flexDirection: "row",

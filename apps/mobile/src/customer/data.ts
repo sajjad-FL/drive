@@ -23,7 +23,21 @@ export type Hit = {
   reviewCount: number;
   distanceKm: number | null;
   partner: { id: string; shopName: string };
-  pickup: { name: string; address: string; latitude: number; longitude: number };
+  pickup: {
+    name: string;
+    address: string;
+    latitude: number;
+    longitude: number;
+    openingHours: OpeningHour[];
+  };
+};
+
+/** day: 0 is Sunday. Times are Asia/Kolkata wall clock, "HH:MM". */
+export type OpeningHour = {
+  day: number;
+  closed: boolean;
+  opens?: string;
+  closes?: string;
 };
 
 export type Shop = {
@@ -33,7 +47,7 @@ export type Shop = {
   rating: number | null;
   reviewCount: number;
   vehicles: Hit[];
-  pickups: { name: string; address: string; latitude: number; longitude: number }[];
+  pickups: Hit["pickup"][];
 };
 
 export type PriceLine = { label: string; detail: string; paise: number };
@@ -336,7 +350,85 @@ function readPickup(value: unknown): Hit["pickup"] {
     address: typeof row.address === "string" ? row.address : "",
     latitude: row.latitude,
     longitude: row.longitude,
+    openingHours: readHours(row.openingHours),
   };
+}
+
+function readHours(value: unknown): OpeningHour[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item) => {
+    const hour = record(item);
+    if (!hour || typeof hour.day !== "number" || typeof hour.closed !== "boolean")
+      return [];
+    return [
+      {
+        day: hour.day,
+        closed: hour.closed,
+        opens: typeof hour.opens === "string" ? hour.opens : undefined,
+        closes: typeof hour.closes === "string" ? hour.closes : undefined,
+      },
+    ];
+  });
+}
+
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+/** "Open · Closes 8 PM", "Closed · Opens 9 AM", or null when hours are unknown. */
+export function openNow(
+  hours: readonly OpeningHour[],
+  now = new Date(),
+): { open: boolean; text: string } | null {
+  if (hours.length === 0) return null;
+  const wall = new Date(now.getTime() + 330 * 60 * 1000);
+  const day = wall.getUTCDay();
+  const minutes = wall.getUTCHours() * 60 + wall.getUTCMinutes();
+  const toMinutes = (hhmm?: string) => {
+    const match = /^(\d{1,2}):(\d{2})$/.exec(hhmm ?? "");
+    return match ? Number(match[1]) * 60 + Number(match[2]) : null;
+  };
+  const label = (hhmm: string) => {
+    const total = toMinutes(hhmm) ?? 0;
+    const h = Math.floor(total / 60);
+    const m = total % 60;
+    const suffix = h < 12 ? "AM" : "PM";
+    const h12 = h % 12 === 0 ? 12 : h % 12;
+    return m === 0
+      ? `${h12} ${suffix}`
+      : `${h12}:${String(m).padStart(2, "0")} ${suffix}`;
+  };
+  const today = hours.find((hour) => hour.day === day);
+  const opens = toMinutes(today?.opens);
+  const closes = toMinutes(today?.closes);
+  if (today && !today.closed && opens != null && closes != null) {
+    if (minutes >= opens && minutes < closes) {
+      return {
+        open: true,
+        text: fill(t("closesAt"), { time: label(today.closes ?? "") }),
+      };
+    }
+    if (minutes < opens) {
+      return {
+        open: false,
+        text: fill(t("opensAt"), { time: label(today.opens ?? "") }),
+      };
+    }
+  }
+  for (let step = 1; step <= 7; step += 1) {
+    const next = hours.find((hour) => hour.day === (day + step) % 7);
+    if (next && !next.closed && next.opens) {
+      return {
+        open: false,
+        text:
+          step === 1
+            ? fill(t("opensTomorrow"), { time: label(next.opens) })
+            : fill(t("opensOn"), {
+                day: WEEKDAYS[next.day] ?? "",
+                time: label(next.opens),
+              }),
+      };
+    }
+  }
+  return { open: false, text: "" };
 }
 
 function readTrip(value: unknown): Trip {
@@ -447,8 +539,11 @@ export function statusText(status: BookingStatus): string {
 
 /** Colour of the status pill: green when going ahead, red when stopped. */
 export function statusTone(status: BookingStatus): "blue" | "ok" | "danger" | "muted" {
-  if (status === "CONFIRMED" || status === "ON_TRIP" || status === "COMPLETED") return "ok";
-  if (status === "INCIDENT" || status === "DISPUTED" || status === "NO_SHOW") return "danger";
-  if (status === "CANCELLED" || status === "EXPIRED" || status === "REJECTED") return "muted";
+  if (status === "CONFIRMED" || status === "ON_TRIP" || status === "COMPLETED")
+    return "ok";
+  if (status === "INCIDENT" || status === "DISPUTED" || status === "NO_SHOW")
+    return "danger";
+  if (status === "CANCELLED" || status === "EXPIRED" || status === "REJECTED")
+    return "muted";
   return "blue";
 }

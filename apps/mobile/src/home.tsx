@@ -6,12 +6,19 @@ import {
   type SessionUser,
 } from "@drivekhom/shared";
 import { type Href, Link, router } from "expo-router";
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  Image,
+  ImageBackground,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { art, ratio } from "@/art";
 import { signOut } from "@/auth/api";
 import { searchVehicles, type Hit } from "@/customer/data";
-import { SearchForm } from "@/customer/search-form";
 import { fill, t } from "@/i18n";
 import { ShopDesk } from "@/partner/shop";
 import { PushPrompt } from "@/push";
@@ -110,42 +117,33 @@ export function CustomerHome({
         contentContainerStyle={styles.screen}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={styles.hero}>
-          <Image
-            source={art.roadScene}
-            style={styles.heroScene}
-            resizeMode="cover"
-            accessibilityIgnoresInvertColors
-          />
-          {FADE.map((opacity, index) => (
-            <View
-              key={opacity}
-              style={[
-                styles.heroFade,
-                { bottom: 150 - (index + 1) * FADE_BAND, opacity },
-              ]}
-            />
-          ))}
-          <Image
-            source={art.scooterBlue}
-            style={styles.heroScooter}
-            resizeMode="contain"
-            accessibilityIgnoresInvertColors
-          />
-          <Text style={styles.heroKicker}>{t("town")}</Text>
-          <Text style={styles.heroTitle}>{t("heroTitle")}</Text>
-          <Text style={styles.heroBody}>
-            {fill(t("heroBody"), {
-              kinds: CARS_ENABLED ? "scooty, bike or car" : "scooty or bike",
-            })}
+        <ImageBackground
+          source={art.roadPhoto}
+          style={styles.hero}
+          imageStyle={styles.heroImage}
+          resizeMode="cover"
+          accessibilityIgnoresInvertColors
+        >
+          <View style={styles.heroShade} />
+          <Text accessibilityRole="header" style={styles.heroTitle}>
+            {t("heroLine1")}
+            {"\n"}
+            {CARS_ENABLED ? t("heroLine2") : t("heroLine2NoCar")}
           </Text>
-        </View>
-        <View style={styles.searchCard}>
-          <SearchForm />
-        </View>
+          <Text style={styles.heroBody}>{t("heroSub")}</Text>
+          <Pressable
+            accessibilityRole="search"
+            accessibilityLabel={t("searchDealers")}
+            onPress={() => router.push("/search" as Href)}
+            style={({ pressed }) => [styles.searchBar, pressed ? styles.pressed : null]}
+          >
+            <Text style={styles.searchIcon}>⌕</Text>
+            <Text style={styles.searchText}>{t("searchPlaceholder")}</Text>
+          </Pressable>
+        </ImageBackground>
+        <VehicleKinds />
         {user ? <PushPrompt /> : null}
         <TopDealers />
-        <HowItWorks />
         {user ? null : (
           <Card style={styles.signInCard}>
             <Text style={type.h3}>{t("signInTitle")}</Text>
@@ -233,11 +231,12 @@ function TopDealers() {
                     accessibilityIgnoresInvertColors
                   />
                 ) : (
-                  <View style={[styles.dealerPhoto, styles.dealerMark]}>
-                    <Text style={styles.dealerMarkText}>
-                      {dealer.shopName.slice(0, 1)}
-                    </Text>
-                  </View>
+                  <Image
+                    source={art.roadPhoto}
+                    style={styles.dealerPhoto}
+                    resizeMode="cover"
+                    accessibilityIgnoresInvertColors
+                  />
                 )}
                 <View style={styles.dealerBody}>
                   <Text style={styles.dealerName} numberOfLines={1}>
@@ -263,42 +262,39 @@ function TopDealers() {
   );
 }
 
-// Thin bands that blend the top of the road scene into the navy hero.
-const FADE_STEPS = 30;
-const FADE_BAND = 2;
-const FADE = Array.from(
-  { length: FADE_STEPS },
-  (_, index) => 1 - (index + 1) / (FADE_STEPS + 1),
-);
+const KINDS = [
+  { type: "car", label: "car", image: art.carBlue, ratio: ratio.car },
+  { type: "bike", label: "bike", image: art.bikeClassic, ratio: ratio.bike },
+  { type: "scooter", label: "scooty", image: art.scooterBlue, ratio: ratio.scooter },
+] as const;
 
-const STEPS = ["stepBrowse", "stepBook", "stepPay", "stepRide"] as const;
-const STEP_ART = [
-  art.featureBrowse,
-  art.featureBook,
-  art.featurePay,
-  art.featureConfirmed,
-];
-
-function HowItWorks() {
+/** Car, bike and scooty shortcuts into the search screen. */
+function VehicleKinds() {
+  const kinds = KINDS.filter((kind) => CARS_ENABLED || kind.type !== "car");
   return (
     <View style={styles.section}>
-      <SectionHeader title={t("howItWorks")} />
-      <Card>
-        {STEPS.map((key, index) => (
-          <View key={key} style={styles.step}>
+      <SectionHeader title={t("chooseVehicle")} />
+      <View style={styles.kinds}>
+        {kinds.map((kind) => (
+          <Pressable
+            key={kind.type}
+            accessibilityRole="button"
+            accessibilityLabel={t(kind.label)}
+            onPress={() =>
+              router.push({ pathname: "/search", params: { type: kind.type } } as Href)
+            }
+            style={({ pressed }) => [styles.kind, pressed ? styles.pressed : null]}
+          >
             <Image
-              source={STEP_ART[index]}
-              style={styles.stepArt}
+              source={kind.image}
+              style={[styles.kindImage, { aspectRatio: kind.ratio }]}
               resizeMode="contain"
               accessibilityIgnoresInvertColors
             />
-            <View style={styles.stepDot}>
-              <Text style={styles.stepNumber}>{index + 1}</Text>
-            </View>
-            <Text style={styles.stepText}>{t(key)}</Text>
-          </View>
+            <Text style={styles.kindText}>{t(kind.label)}</Text>
+          </Pressable>
         ))}
-      </Card>
+      </View>
     </View>
   );
 }
@@ -366,36 +362,55 @@ const styles = StyleSheet.create({
   townText: { color: colors.navy, fontSize: 13, fontWeight: "700" },
   screen: { flexGrow: 1, gap: 16, padding: 16, paddingBottom: 32 },
   hero: {
+    minHeight: 300,
     overflow: "hidden",
-    gap: 6,
+    justifyContent: "flex-start",
     borderRadius: radius.xl,
     backgroundColor: colors.navy,
     paddingHorizontal: 20,
-    paddingTop: 22,
-    paddingBottom: 150,
+    paddingTop: 28,
+    paddingBottom: 92,
   },
-  heroScene: {
+  heroImage: { borderRadius: radius.xl },
+  heroShade: {
     position: "absolute",
     left: 0,
     right: 0,
+    top: 0,
     bottom: 0,
-    width: "100%",
-    height: 150,
+    backgroundColor: "rgba(10, 20, 40, 0.45)",
   },
-  heroFade: {
+  searchBar: {
     position: "absolute",
-    left: 0,
-    right: 0,
-    height: FADE_BAND,
-    backgroundColor: colors.navy,
-  },
-  heroScooter: {
-    position: "absolute",
+    left: 14,
     right: 14,
-    bottom: 52,
-    width: 112,
-    height: 112 / ratio.scooter,
+    bottom: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    minHeight: 52,
+    borderRadius: radius.md,
+    backgroundColor: colors.white,
+    paddingHorizontal: 16,
+    ...shadow,
   },
+  searchIcon: { color: colors.navy, fontSize: 22, fontWeight: "700", lineHeight: 26 },
+  searchText: { color: colors.muted, fontSize: 15 },
+  pressed: { opacity: 0.85 },
+  kinds: { flexDirection: "row", gap: 10 },
+  kind: {
+    flex: 1,
+    alignItems: "center",
+    gap: 4,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.white,
+    paddingVertical: 10,
+    paddingHorizontal: 6,
+  },
+  kindImage: { width: "90%", height: undefined, maxHeight: 52 },
+  kindText: { color: colors.navy, fontSize: 13, fontWeight: "700" },
   deskHero: {
     overflow: "hidden",
     gap: 6,
@@ -409,15 +424,23 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     letterSpacing: 1.4,
   },
-  heroTitle: { color: colors.white, fontSize: 27, fontWeight: "900", lineHeight: 33 },
-  heroBody: { color: "#d4e0fb", fontSize: 15, lineHeight: 21, maxWidth: 320 },
-  searchCard: {
-    marginTop: -40,
-    marginHorizontal: 8,
-    borderRadius: radius.lg,
-    backgroundColor: colors.white,
-    padding: 16,
-    ...shadow,
+  heroTitle: {
+    color: colors.white,
+    fontSize: 30,
+    fontWeight: "700",
+    lineHeight: 36,
+    textShadowColor: "rgba(0, 0, 0, 0.35)",
+    textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 10,
+  },
+  heroBody: {
+    color: colors.white,
+    fontSize: 16,
+    fontWeight: "500",
+    marginTop: 6,
+    textShadowColor: "rgba(0, 0, 0, 0.4)",
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 8,
   },
   section: { gap: 10 },
   dealerRow: { gap: 12, paddingRight: 8, paddingBottom: 6 },
@@ -430,12 +453,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
   },
   dealerPhoto: { height: 96, width: "100%", backgroundColor: colors.line },
-  dealerMark: {
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.navy,
-  },
-  dealerMarkText: { color: colors.white, fontSize: 32, fontWeight: "900" },
   dealerBody: { gap: 3, padding: 12 },
   dealerName: { color: colors.navy, fontSize: 15, fontWeight: "800" },
   dealerMeta: { color: colors.muted, fontSize: 12 },
@@ -448,17 +465,5 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   newBadgeText: { color: colors.blue, fontSize: 11, fontWeight: "800" },
-  step: { flexDirection: "row", alignItems: "center", gap: 10 },
-  stepArt: { width: 48, height: 48 / ratio.feature },
-  stepDot: {
-    width: 22,
-    height: 22,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 11,
-    backgroundColor: colors.navy,
-  },
-  stepNumber: { color: colors.white, fontSize: 13, fontWeight: "800" },
-  stepText: { flex: 1, color: colors.navy, fontSize: 15, lineHeight: 21 },
   signInCard: { backgroundColor: colors.blueSoft, borderColor: colors.blueLine },
 });

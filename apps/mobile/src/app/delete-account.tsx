@@ -52,7 +52,9 @@ export default function DeleteAccountScreen() {
                 else router.replace("/");
               })
               .catch((caught: unknown) => {
-                setError(caught instanceof ApiError ? caught.message : t("somethingWrong"));
+                setError(
+                  caught instanceof ApiError ? caught.message : t("somethingWrong"),
+                );
                 setPending(false);
               });
           }}

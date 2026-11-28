@@ -11,7 +11,9 @@ let webRefresh: string | null = null;
 const listeners = new Set<(user: SessionUser | null) => void>();
 
 /** Called when someone signs in or out, so tab screens can follow the session. */
-export function onSessionChange(listener: (user: SessionUser | null) => void): () => void {
+export function onSessionChange(
+  listener: (user: SessionUser | null) => void,
+): () => void {
   listeners.add(listener);
   return () => {
     listeners.delete(listener);

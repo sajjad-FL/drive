@@ -22,13 +22,24 @@ export default function RootLayout() {
           contentStyle: { backgroundColor: colors.mist },
         }}
       >
-        <Stack.Screen name="index" options={{ headerShown: false, title: t("appName") }} />
+        <Stack.Screen
+          name="index"
+          options={{ headerShown: false, title: t("appName") }}
+        />
+        <Stack.Screen name="search" options={{ title: t("findVehicleTitle") }} />
         <Stack.Screen name="results" options={{ title: t("resultsTitle") }} />
-        <Stack.Screen name="partners/[id]" options={{ title: t("dealer") }} />
+        <Stack.Screen
+          name="partners/[id]"
+          options={{ headerShown: false, title: t("dealer") }}
+        />
         <Stack.Screen name="vehicles/[id]" options={{ title: t("bookingTitle") }} />
         <Stack.Screen
           name="booked/[id]"
-          options={{ headerShown: false, gestureEnabled: false, title: t("bookingConfirmed") }}
+          options={{
+            headerShown: false,
+            gestureEnabled: false,
+            title: t("bookingConfirmed"),
+          }}
         />
         <Stack.Screen name="licence" options={{ title: t("licenceTitle") }} />
         <Stack.Screen name="delete-account" options={{ title: t("deleteAccount") }} />
@@ -44,7 +55,10 @@ export default function RootLayout() {
         <Stack.Screen name="partner/calendar" options={{ title: t("calendar") }} />
         <Stack.Screen name="partner/vehicle" options={{ title: t("vehicles") }} />
         <Stack.Screen name="partner/handover/[id]" options={{ title: t("handover") }} />
-        <Stack.Screen name="partner/return/[id]" options={{ title: t("returnVehicle") }} />
+        <Stack.Screen
+          name="partner/return/[id]"
+          options={{ title: t("returnVehicle") }}
+        />
         <Stack.Screen name="sos" options={{ title: t("sos") }} />
         <Stack.Screen name="map" options={{ title: t("map") }} />
       </Stack>

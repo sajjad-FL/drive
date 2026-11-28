@@ -248,7 +248,11 @@ export default function BookingScreen() {
           />
         ))}
         <View style={styles.divider} />
-        <MoneyRow label={t("payNow")} value={formatPaise(trip.price.payNowPaise)} strong />
+        <MoneyRow
+          label={t("payNow")}
+          value={formatPaise(trip.price.payNowPaise)}
+          strong
+        />
         <MoneyRow
           label={t("payPickup")}
           value={formatPaise(trip.price.payAtPickupPaise)}
@@ -336,7 +340,11 @@ export default function BookingScreen() {
         <Card>
           <Text style={type.h3}>{t("finalBill")}</Text>
           {bill.map((line) => (
-            <MoneyRow key={line.label} label={line.label} value={formatPaise(line.paise)} />
+            <MoneyRow
+              key={line.label}
+              label={line.label}
+              value={formatPaise(line.paise)}
+            />
           ))}
           {trip.status === "RETURNED" ? (
             <>
