@@ -87,9 +87,14 @@ export async function OpenTowns() {
                         className="h-28 w-full object-cover"
                       />
                     ) : (
-                      <span className="hero-road flex h-28 items-center justify-center text-4xl font-black">
-                        {dealer.shopName.slice(0, 1)}
-                      </span>
+                      <Image
+                        src="/art/home-hero-800.webp"
+                        alt=""
+                        width={800}
+                        height={300}
+                        sizes="(min-width: 64rem) 14rem, 10rem"
+                        className="h-28 w-full bg-[#e8f0fe] object-cover object-bottom"
+                      />
                     )}
                     <span className="flex flex-col gap-1 px-3 py-3">
                       <span className="truncate font-bold">{dealer.shopName}</span>

@@ -150,7 +150,7 @@ label {
       rgba(11, 31, 75, 0.45) 78%,
       rgba(11, 31, 75, 0.15) 100%
     ),
-    url("/art/road-scene.png");
+    url("/art/road-scene.webp");
   background-repeat: no-repeat;
   background-position:
     center,
@@ -163,7 +163,7 @@ label {
 /* Light card with the road illustration along the bottom edge. */
 .scene-road {
   background-color: #fff;
-  background-image: url("/art/road-scene.png");
+  background-image: url("/art/road-scene.webp");
   background-repeat: no-repeat;
   background-position: center bottom;
   background-size: max(100%, 640px) auto;
