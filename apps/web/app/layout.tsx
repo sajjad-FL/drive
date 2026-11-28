@@ -1,8 +1,14 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import Link from "next/link";
-import { cookies } from "next/headers";
+import { Suspense } from "react";
 import { AnalyticsConsent } from "../components/analytics-consent";
+import {
+  HeaderAccountFallback,
+  HeaderAccountLink,
+  TabAccountFallback,
+  TabAccountLink,
+} from "../components/account-entry";
 import { Brand, Icon } from "../components/brand";
 import { gaMeasurementId, googleSiteVerification, siteUrl } from "../lib/seo";
 import "./globals.css";
@@ -26,16 +32,17 @@ export const metadata: Metadata = {
   ...(google ? { verification: { google } } : {}),
 };
 
-export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const signedIn = Boolean((await cookies()).get("dk_access")?.value);
-  const accountHref = signedIn ? "/account" : "/login";
-  const accountLabel = signedIn ? "Account" : "Sign in";
+export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${sans.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col bg-mist pb-16 text-navy md:pb-0">
         <header className="sticky top-0 z-20 border-b border-line bg-white/95 backdrop-blur">
           <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-4 py-2.5 sm:px-6">
-            <Link href="/" aria-label="DriveKhom home" className="inline-flex min-h-11 items-center">
+            <Link
+              href="/"
+              aria-label="DriveKhom home"
+              className="inline-flex min-h-11 items-center"
+            >
               <Brand />
             </Link>
             <nav aria-label="App" className="hidden items-center gap-1 md:flex">
@@ -57,12 +64,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
               >
                 Bookings
               </Link>
-              <Link
-                href={accountHref}
-                className="ml-1 inline-flex min-h-10 items-center rounded-xl bg-blue px-4 text-sm font-semibold text-white"
-              >
-                {accountLabel}
-              </Link>
+              <Suspense fallback={<HeaderAccountFallback />}>
+                <HeaderAccountLink />
+              </Suspense>
             </nav>
             <span className="inline-flex items-center gap-1 rounded-full bg-sky px-3 py-1.5 text-xs font-bold text-navy md:hidden">
               <Icon name="pin" className="size-3.5 text-blue" />
@@ -142,13 +146,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
               <Icon name="bookings" />
               Bookings
             </Link>
-            <Link
-              href={accountHref}
-              className="inline-flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-semibold text-muted"
-            >
-              <Icon name="profile" />
-              {signedIn ? "Profile" : "Sign in"}
-            </Link>
+            <Suspense fallback={<TabAccountFallback />}>
+              <TabAccountLink />
+            </Suspense>
           </div>
         </nav>
         <AnalyticsConsent measurementId={gaMeasurementId()} />
