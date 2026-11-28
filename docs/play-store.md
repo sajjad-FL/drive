@@ -25,9 +25,9 @@ Expo’s build setup page says you can build and sign with Expo Build, and you c
 
 `app-bundle` runs `:app:bundleRelease` and produces an `.aab`. That is the artifact Play accepts. Source: [EAS Build schema](https://docs.expo.dev/eas/json/).
 
-`EXPO_PUBLIC_EAS_PROJECT_ID` must be set before a cloud build. `app.config.js` reads it from the environment or the repo-root `.env`, and push tokens need the same id. Leave it empty until the Expo project exists. Do not invent one.
+`EXPO_PUBLIC_EAS_PROJECT_ID` must be set before a cloud build. `app.config.js` reads it from the environment or `apps/mobile/.env`, and push tokens need the same id. Leave it empty until the Expo project exists. Do not invent one.
 
-The repo-root `.env` is not uploaded. A cloud build only sees variables stored in Expo for that profile’s environment (`preview` or `production`). Source: [Environment variables in Expo Services](https://docs.expo.dev/eas/environment-variables/).
+`apps/mobile/.env` is not uploaded. A cloud build only sees variables stored in Expo for that profile’s environment (`preview` or `production`). Source: [Environment variables in Expo Services](https://docs.expo.dev/eas/environment-variables/).
 
 `EXPO_PUBLIC_API_URL` still defaults to `http://localhost:4000`. Set it, the same way, to an API the testers’ phones can reach. Do not invent a hostname.
 
@@ -46,7 +46,7 @@ eas login
 eas whoami
 ```
 
-`eas login` is your step. Then set the project id in the repo-root `.env`:
+`eas login` is your step. Then set the project id in `apps/mobile/.env`:
 
 ```
 EXPO_PUBLIC_EAS_PROJECT_ID=

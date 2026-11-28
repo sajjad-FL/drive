@@ -12,10 +12,20 @@ Vehicle rental booking for Kokrajhar. Customers book from verified local rental 
 
 ```powershell
 pnpm install
-Copy-Item .env.example .env
+Copy-Item apps/api/.env.example apps/api/.env
+Copy-Item apps/web/.env.example apps/web/.env.local
+Copy-Item apps/mobile/.env.example apps/mobile/.env
 ```
 
-Edit `.env`, set `MONGODB_URI`, and generate the auth secrets shown in the example. Set `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, and `RAZORPAY_WEBHOOK_SECRET`. The key secret and the webhook secret stay on the server. Do not commit `.env`.
+Each app has its own settings file and reads no other:
+
+| App | File | Holds |
+| --- | --- | --- |
+| API | `apps/api/.env` | MongoDB, auth secrets, Razorpay, R2, OTP limits, `PORT`, `CORS_ORIGINS` |
+| Website | `apps/web/.env.local` | `API_URL`, `SITE_URL`, `AUTH_ACCESS_SECRET`, `REVALIDATE_SECRET`, `NEXT_PUBLIC_*` |
+| Mobile | `apps/mobile/.env` | `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_MAPBOX_TOKEN`, `EXPO_PUBLIC_EAS_PROJECT_ID`, `SITE_URL` |
+
+In `apps/api/.env`, set `MONGODB_URI` and generate the auth secrets shown in the example. Set `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, and `RAZORPAY_WEBHOOK_SECRET`; the key secret and the webhook secret stay on the server. Copy `AUTH_ACCESS_SECRET` and `REVALIDATE_SECRET` into `apps/web/.env.local` with the same values. Point `API_URL` and `EXPO_PUBLIC_API_URL` at the API's `PORT`. Everything in `apps/mobile/.env` ends up inside the app, so it holds no secrets. Commit none of these files; commit only the `.env.example` files.
 
 ## Scripts
 
@@ -52,7 +62,7 @@ curl http://localhost:4000/health
 
 A healthy process responds with `status: "ok"` and `db: "connected"`. Tests do not need a database: they call the Express app in process.
 
-The API listens on `PORT` from `.env` (4000 in the example). If another app already uses that port, change `PORT`, `API_URL`, and `EXPO_PUBLIC_API_URL` together, add the web and Expo origins to `CORS_ORIGINS`, and use the new port in the `curl` examples below.
+The API listens on `PORT` from `apps/api/.env` (4000 in the example). If another app already uses that port, change `PORT` there, `API_URL` in `apps/web/.env.local`, and `EXPO_PUBLIC_API_URL` in `apps/mobile/.env`, add the web and Expo origins to `CORS_ORIGINS`, and use the new port in the `curl` examples below.
 
 ## Sign in
 

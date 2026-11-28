@@ -1,7 +1,5 @@
 import assert from "node:assert/strict";
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { roleSchema, type Role } from "@drivekhom/shared";
 
 const ISSUER = "drivekhom";
@@ -92,26 +90,10 @@ export function accessSecret(): string {
     cachedSecret = fromEnv;
     return cachedSecret;
   }
-  cachedSecret = secretFromRootEnv();
+  cachedSecret = "";
   return cachedSecret;
 }
 
-function secretFromRootEnv(): string {
-  try {
-    const text = readFileSync(resolve(process.cwd(), "../../.env"), "utf8");
-    for (const line of text.split("\n")) {
-      const trimmed = line.trim();
-      if (!trimmed.startsWith("AUTH_ACCESS_SECRET=")) continue;
-      return trimmed
-        .slice("AUTH_ACCESS_SECRET=".length)
-        .trim()
-        .replace(/^["']|["']$/g, "");
-    }
-  } catch {
-    return "";
-  }
-  return "";
-}
 
 function base64url(value: string): Buffer {
   const pad = value.length % 4 === 0 ? "" : "=".repeat(4 - (value.length % 4));

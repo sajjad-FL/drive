@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { rootEnv } from "./root-env";
+import { envValue } from "./env";
 
 export function siteUrl(): string {
-  const raw = rootEnv("SITE_URL") || "http://localhost:3000";
+  const raw = envValue("SITE_URL") || "http://localhost:3000";
   return raw.replace(/\/$/, "");
 }
 
@@ -15,14 +15,14 @@ const GA_MEASUREMENT_ID = /^G-[A-Za-z0-9]{4,}$/;
 
 /** Content value only. Empty or malformed tokens emit no meta tag. */
 export function googleSiteVerification(): string | undefined {
-  const token = rootEnv("GOOGLE_SITE_VERIFICATION").trim();
+  const token = envValue("GOOGLE_SITE_VERIFICATION").trim();
   if (!GOOGLE_SITE_VERIFICATION.test(token)) return undefined;
   return token;
 }
 
 /** Empty unless the env value is a GA4 measurement id. */
 export function gaMeasurementId(): string {
-  const id = rootEnv("NEXT_PUBLIC_GA_MEASUREMENT_ID").trim();
+  const id = envValue("NEXT_PUBLIC_GA_MEASUREMENT_ID").trim();
   return GA_MEASUREMENT_ID.test(id) ? id : "";
 }
 
