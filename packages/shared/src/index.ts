@@ -28,6 +28,7 @@ export { DISPLAY_TIME_ZONE, paiseSchema, type Paise } from "./money.js";
 export { LOCALITIES } from "./places.js";
 export { ROLES, roleSchema, type Role } from "./roles.js";
 export {
+  BOOKABLE_VEHICLE_TYPES,
   CARS_ENABLED,
   LAUNCH_VEHICLE_TYPES,
   VEHICLE_TYPES,

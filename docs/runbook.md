@@ -6,7 +6,7 @@ Prices below were read from the linked official pages on Friday 27 November 2026
 
 Which host, which Atlas tier, and which error and uptime tool should be created?
 
-The choice is among the options in this runbook. Staging and production stay separate for Mongo, R2, Mapbox, `SITE_URL`, and `CORS_ORIGINS`. Cars stay behind `carsEnabled`.
+The choice is among the options in this runbook. Staging and production stay separate for Mongo, R2, Mapbox, `SITE_URL`, and `CORS_ORIGINS`. Cars are on; `carsEnabled` is the live switch.
 
 ## 1. Hosting near Kokrajhar
 
@@ -286,28 +286,28 @@ ID document access stays on the access log the API already writes for those read
 
 ## 5. Rollback
 
-Keep the previous API image or git revision, and the previous web deployment, for each environment. Cars stay off. `packages/shared/src/vehicle.ts` sets `CARS_ENABLED` to false, and `Settings.carsEnabled` defaults to false. A rollback does not set `carsEnabled` to true. Search and booking already refuse a car while that flag is false.
+Keep the previous API image or git revision, and the previous web deployment, for each environment. Cars are on. `packages/shared/src/vehicle.ts` sets `CARS_ENABLED` to true, and `Settings.carsEnabled` defaults to true on a new database. An existing `Settings` document keeps its stored value until an admin changes it. Search and booking refuse a car while that flag is false.
 
 ### API
 
 1. Deploy the previous API revision to the same environment.
 2. Leave `MONGODB_URI`, R2, Razorpay, and `CORS_ORIGINS` on that environment's values.
 3. `GET /health` returns 200 and `{ "status": "ok" }` before traffic stays on the new process.
-4. Read `Settings` for key `default` and confirm `carsEnabled` is false.
+4. Read `Settings` for key `default` and confirm `carsEnabled` is true.
 5. If that revision already changed stored data, rolling the process back is not enough. Use the database steps.
 
 ### Web
 
 1. Deploy the previous web revision.
 2. `SITE_URL`, `API_URL`, and `NEXT_PUBLIC_MAPBOX_TOKEN` stay the ones for this environment.
-3. A web rollback does not turn cars on. The flag is in the database, read by the API.
+3. A web rollback does not change whether cars can be booked. The flag is in the database, read by the API.
 
 ### A bad database change
 
 1. Before the change, confirm a snapshot exists for this cluster. On M0, that is the private-preview backup, and it may be absent. If there is no snapshot, take a dump with a tool on a trusted machine and keep it off git. A change without a snapshot cannot be rolled back from Atlas.
 2. Restore the snapshot to a new cluster. Do not overwrite the live cluster in place.
 3. Point this environment's `MONGODB_URI` at the restored cluster and restart the API.
-4. Confirm `carsEnabled` is false on the restored `Settings` document. Set it back to false if the bad change turned it on. Leave it false for the Kokrajhar launch.
+4. Confirm `carsEnabled` is true on the restored `Settings` document. An older snapshot may still hold false; set it to true in the admin desk.
 5. Dedicated Cloud Backup can restore a snapshot. Point-in-time restore exists only where continuous backup is enabled, which the Flex and free docs do not offer as a normal feature. A Mumbai continuous-backup price is not published here.
 
 ## 6. Checklists
@@ -325,7 +325,7 @@ Keep the previous API image or git revision, and the previous web deployment, fo
 - [ ] `NODE_ENV=production` on the deployed staging API and web. Secrets are on the host, not in git.
 - [ ] Web login sets `dk_refresh` with `Secure` and `SameSite=None` on the API, and the browser keeps the site session.
 - [ ] `GET /health` is 200. A log line for that request has no phone, OTP, cookie, or document key.
-- [ ] `carsEnabled` is false. A car does not appear in search.
+- [ ] `carsEnabled` is true. An approved car appears in search.
 - [ ] Error and uptime tool chosen. One check on the staging web origin and one on `/health`, inside the free-tier limits above.
 - [ ] Rollback revision is known: previous API revision, previous web deployment, and a snapshot id.
 
@@ -338,7 +338,7 @@ Keep the previous API image or git revision, and the previous web deployment, fo
 - [ ] `CORS_ORIGINS` and `SITE_URL` are the production origin only.
 - [ ] Mapbox production web token allows only the production hostname. The mobile store build has its own unrestricted public token.
 - [ ] TLS certificate is valid on the API and on the web origin. HTTP redirects to HTTPS.
-- [ ] `carsEnabled` is false after deploy and after any restore.
+- [ ] `carsEnabled` is true after deploy and after any restore.
 - [ ] `GET /health` is monitored. The monitor quota fits the free tier of the tool that was chosen.
 - [ ] A production snapshot is turned on and one restore has been tried onto a separate cluster, then discarded or kept as staging. A restore that was never tried is not a rollback plan.
 - [ ] Previous API and web revisions are still deployable.

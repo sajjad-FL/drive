@@ -1,6 +1,6 @@
 import { useState } from "react";
 import {
-  LAUNCH_VEHICLE_TYPES,
+  BOOKABLE_VEHICLE_TYPES,
   LOCALITIES,
   kolkataDay,
   kolkataIso,
@@ -65,10 +65,16 @@ export function SearchForm() {
       />
       <View style={styles.row}>
         <Chip label={t("anyType")} selected={kind === ""} onPress={() => setKind("")} />
-        {LAUNCH_VEHICLE_TYPES.map((type) => (
+        {BOOKABLE_VEHICLE_TYPES.map((type) => (
           <Chip
             key={type}
-            label={type === "scooter" ? t("scooters") : type === "bike" ? t("bikes") : type}
+            label={
+              type === "scooter"
+                ? t("scooters")
+                : type === "bike"
+                  ? t("bikes")
+                  : t("cars")
+            }
             selected={kind === type}
             onPress={() => setKind(type)}
           />

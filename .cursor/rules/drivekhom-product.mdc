@@ -7,7 +7,7 @@ alwaysApply: true
 
 Vehicle rental booking for Kokrajhar, Assam. Customers rent from verified local Rental Partners.
 
-Launch vehicles: scooters and bikes. Cars exist in the data model and stay off behind a feature flag.
+Vehicles: scooters, bikes, and cars. Cars are on: `CARS_ENABLED` sets the default and `Settings.carsEnabled` is the live switch.
 
 ## Roles
 
@@ -32,4 +32,4 @@ Monorepo: pnpm workspaces + Turborepo.
 - Store times in UTC. Display in Asia/Kolkata.
 - Price is locked at booking time.
 
-Where the concept mockup conflicts with this brief (full rent paid in-app, cars bookable at launch), follow this brief.
+Where the concept mockup conflicts with this brief (full rent paid in-app), follow this brief.

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import {
   DRIVING_LICENCE_CONSENT,
-  LAUNCH_VEHICLE_TYPES,
+  BOOKABLE_VEHICLE_TYPES,
   kolkataIso,
 } from "@drivekhom/shared";
 import { router } from "expo-router";
@@ -10,23 +10,13 @@ import { ApiError } from "@/auth/api";
 import { saveLicence } from "@/customer/data";
 import { takePrivatePhoto } from "@/customer/device";
 import { t } from "@/i18n";
-import {
-  Button,
-  Card,
-  Chip,
-  colors,
-  ErrorText,
-  Field,
-  radius,
-  Screen,
-  type,
-} from "@/ui";
+import { Button, Card, Chip, colors, ErrorText, Field, radius, Screen, type } from "@/ui";
 
 export default function LicenceScreen() {
   const [fileKey, setFileKey] = useState("");
   const [contentType, setContentType] = useState("image/jpeg");
   const [expires, setExpires] = useState("");
-  const [kinds, setKinds] = useState<string[]>([...LAUNCH_VEHICLE_TYPES]);
+  const [kinds, setKinds] = useState<string[]>([...BOOKABLE_VEHICLE_TYPES]);
   const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
@@ -98,7 +88,9 @@ export default function LicenceScreen() {
                 setContentType(photo.contentType);
               })
               .catch((caught: unknown) => {
-                setError(caught instanceof ApiError ? caught.message : t("somethingWrong"));
+                setError(
+                  caught instanceof ApiError ? caught.message : t("somethingWrong"),
+                );
               });
           }}
         />
@@ -116,10 +108,16 @@ export default function LicenceScreen() {
         />
         <Text style={styles.label}>{t("licenceCovers")}</Text>
         <View style={styles.row}>
-          {LAUNCH_VEHICLE_TYPES.map((kind) => (
+          {BOOKABLE_VEHICLE_TYPES.map((kind) => (
             <Chip
               key={kind}
-              label={kind === "scooter" ? t("scooters") : kind === "bike" ? t("bikes") : kind}
+              label={
+                kind === "scooter"
+                  ? t("scooters")
+                  : kind === "bike"
+                    ? t("bikes")
+                    : t("cars")
+              }
               selected={kinds.includes(kind)}
               onPress={() => {
                 setKinds((current) =>

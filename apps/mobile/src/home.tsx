@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import {
   kolkataDay,
   kolkataIso,
-  LAUNCH_VEHICLE_TYPES,
+  CARS_ENABLED,
   type SessionUser,
 } from "@drivekhom/shared";
 import { type Href, Link, router } from "expo-router";
@@ -15,16 +15,7 @@ import { SearchForm } from "@/customer/search-form";
 import { fill, t } from "@/i18n";
 import { ShopDesk } from "@/partner/shop";
 import { PushPrompt } from "@/push";
-import {
-  Button,
-  Card,
-  colors,
-  ListRow,
-  radius,
-  SectionHeader,
-  shadow,
-  type,
-} from "@/ui";
+import { Button, Card, colors, ListRow, radius, SectionHeader, shadow, type } from "@/ui";
 
 /** Logo and town, shown at the top of Home. */
 export function AppHeader({ subtitle }: { subtitle?: string }) {
@@ -79,7 +70,11 @@ export function SignedIn({
             title={t("sosLink")}
             onPress={() => router.push("/sos" as Href)}
           />
-          <ListRow glyph="⌖" title={t("map")} onPress={() => router.push("/map" as Href)} />
+          <ListRow
+            glyph="⌖"
+            title={t("map")}
+            onPress={() => router.push("/map" as Href)}
+          />
           {user.role === "admin" ? null : (
             <ListRow
               glyph="×"
@@ -125,7 +120,10 @@ export function CustomerHome({
           {FADE.map((opacity, index) => (
             <View
               key={opacity}
-              style={[styles.heroFade, { bottom: 150 - (index + 1) * FADE_BAND, opacity }]}
+              style={[
+                styles.heroFade,
+                { bottom: 150 - (index + 1) * FADE_BAND, opacity },
+              ]}
             />
           ))}
           <Image
@@ -137,7 +135,9 @@ export function CustomerHome({
           <Text style={styles.heroKicker}>{t("town")}</Text>
           <Text style={styles.heroTitle}>{t("heroTitle")}</Text>
           <Text style={styles.heroBody}>
-            {fill(t("heroBody"), { kinds: LAUNCH_VEHICLE_TYPES.join(" or ") })}
+            {fill(t("heroBody"), {
+              kinds: CARS_ENABLED ? "scooty, bike or car" : "scooty or bike",
+            })}
           </Text>
         </View>
         <View style={styles.searchCard}>
@@ -266,10 +266,18 @@ function TopDealers() {
 // Thin bands that blend the top of the road scene into the navy hero.
 const FADE_STEPS = 30;
 const FADE_BAND = 2;
-const FADE = Array.from({ length: FADE_STEPS }, (_, index) => 1 - (index + 1) / (FADE_STEPS + 1));
+const FADE = Array.from(
+  { length: FADE_STEPS },
+  (_, index) => 1 - (index + 1) / (FADE_STEPS + 1),
+);
 
 const STEPS = ["stepBrowse", "stepBook", "stepPay", "stepRide"] as const;
-const STEP_ART = [art.featureBrowse, art.featureBook, art.featurePay, art.featureConfirmed];
+const STEP_ART = [
+  art.featureBrowse,
+  art.featureBook,
+  art.featurePay,
+  art.featureConfirmed,
+];
 
 function HowItWorks() {
   return (
@@ -422,7 +430,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
   },
   dealerPhoto: { height: 96, width: "100%", backgroundColor: colors.line },
-  dealerMark: { alignItems: "center", justifyContent: "center", backgroundColor: colors.navy },
+  dealerMark: {
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.navy,
+  },
   dealerMarkText: { color: colors.white, fontSize: 32, fontWeight: "900" },
   dealerBody: { gap: 3, padding: 12 },
   dealerName: { color: colors.navy, fontSize: 15, fontWeight: "800" },

@@ -74,7 +74,7 @@ const settingsSchema = new Schema(
       ...wholeNumber(true, 1),
       default: initialSettings.handoverPhotoMin,
     },
-    carsEnabled: { type: Boolean, required: true, default: false },
+    carsEnabled: { type: Boolean, required: true, default: CARS_ENABLED },
     documentWarnDays: {
       type: [Number],
       required: true,

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   BOOKING_STATUSES,
+  BOOKABLE_VEHICLE_TYPES,
   CARS_ENABLED,
   DISPLAY_TIME_ZONE,
   LAUNCH_VEHICLE_TYPES,
@@ -55,10 +56,11 @@ describe("roles", () => {
 });
 
 describe("vehicles and money", () => {
-  it("keeps cars in the model and switched off", () => {
+  it("offers cars alongside scooters and bikes", () => {
     expect(vehicleTypeSchema.parse("car")).toBe("car");
-    expect(CARS_ENABLED).toBe(false);
+    expect(CARS_ENABLED).toBe(true);
     expect([...LAUNCH_VEHICLE_TYPES]).toEqual(["scooter", "bike"]);
+    expect([...BOOKABLE_VEHICLE_TYPES]).toEqual(["scooter", "bike", "car"]);
   });
 
   it("stores money as whole paise and names the display zone", () => {

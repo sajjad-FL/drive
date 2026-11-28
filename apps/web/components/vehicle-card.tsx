@@ -25,7 +25,9 @@ export function VehicleCard({
       ? "Bike"
       : vehicle.type === "scooter"
         ? "Scooty"
-        : vehicle.type;
+        : vehicle.type === "car"
+          ? "Car"
+          : vehicle.type;
   return (
     <Tilt3D intensity={6}>
       <article className="card-3d relative flex items-center gap-3 rounded-[18px] border border-line bg-white p-3">

@@ -370,13 +370,18 @@ describe("search rules", () => {
 
   it("reads the cars flag from settings and puts $geoNear first, in kilometres", () => {
     const settings = new Settings(initialSettings);
-    expect(vehicleMatch({ carsEnabled: settings.carsEnabled })).toMatchObject({
+    expect(settings.carsEnabled).toBe(true);
+    expect(
+      Object.keys(vehicleMatch({ carsEnabled: settings.carsEnabled })),
+    ).not.toContain("vehicle.type");
+    const noCars = new Settings(initialSettings);
+    noCars.carsEnabled = false;
+    expect(vehicleMatch({ carsEnabled: noCars.carsEnabled })).toMatchObject({
       "vehicle.status": "approved",
       "vehicle.listed": true,
       "vehicle.type": { $in: [...LAUNCH_VEHICLE_TYPES] },
     });
     const openCars = new Settings(initialSettings);
-    openCars.carsEnabled = true;
     expect(
       vehicleMatch({ carsEnabled: openCars.carsEnabled, type: "car" })["vehicle.type"],
     ).toBe("car");

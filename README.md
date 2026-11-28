@@ -1,6 +1,6 @@
 # DriveKhom
 
-Vehicle rental booking for Kokrajhar. Customers book from verified local rental partners. Launch catalogue: scooters and bikes. Cars stay in the shared data model and stay off behind `CARS_ENABLED`.
+Vehicle rental booking for Kokrajhar. Customers book from verified local rental partners. Catalogue: scooters, bikes, and cars. `CARS_ENABLED` in `packages/shared` sets the default, and `Settings.carsEnabled` is the live switch an admin can turn off.
 
 ## Requirements
 

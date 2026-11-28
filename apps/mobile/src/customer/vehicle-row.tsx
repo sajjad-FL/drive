@@ -25,7 +25,7 @@ export function VehicleRow({
   meta?: string;
   onPress: () => void;
 }) {
-  const kind = type === "scooter" ? t("scooty") : type === "bike" ? t("bike") : type;
+  const kind = type === "scooter" ? t("scooty") : type === "bike" ? t("bike") : t("car");
   return (
     <Pressable
       accessibilityRole="link"
@@ -80,7 +80,12 @@ const styles = StyleSheet.create({
     ...shadow,
   },
   pressed: { opacity: 0.85 },
-  thumb: { width: 104, height: 80, borderRadius: radius.md, backgroundColor: colors.mist },
+  thumb: {
+    width: 104,
+    height: 80,
+    borderRadius: radius.md,
+    backgroundColor: colors.mist,
+  },
   noPhoto: { alignItems: "center", justifyContent: "center" },
   noPhotoText: { color: colors.muted, fontSize: 11, fontWeight: "600" },
   body: { flex: 1, gap: 3 },
