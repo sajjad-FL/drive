@@ -6,7 +6,6 @@ import Image from "next/image";
 import { Icon } from "../components/brand";
 import { OpenTowns } from "../components/open-towns";
 import { PageMain, TextLink } from "../components/page-main";
-import { ThreeShowroom } from "../components/three-showroom";
 import { pageMeta } from "../lib/seo";
 
 export const metadata: Metadata = pageMeta({
@@ -91,25 +90,27 @@ export default function Home() {
           />
         </div>
         <div className="relative">
-        <p className="text-xs font-extrabold tracking-[0.16em] text-[#9db9f5]">KOKRAJHAR</p>
-        <h1 className="mt-2 max-w-xl text-3xl font-black text-white sm:text-4xl">
-          Book your bike or scooty from trusted dealers in Kokrajhar
-        </h1>
-        <p className="mt-3 max-w-xl text-base leading-7 text-[#d4e0fb]">
-          One app, the town&apos;s rental shops. You pay the booking fee in the app. The
-          rest of the rent and the refundable deposit are paid at pickup.
-          {CARS_ENABLED ? " Cars can be booked too." : ""}
-        </p>
-        <Link
-          href="/search"
-          className="mt-6 flex min-h-14 max-w-xl items-center gap-3 rounded-2xl bg-white px-4 text-base font-medium text-muted shadow-lg shadow-navy-deep/20"
-        >
-          <Icon name="search" className="size-5 text-navy" />
-          <span className="flex-1">Search by vehicle or dealer</span>
-          <span className="rounded-xl bg-blue px-3 py-1.5 text-sm font-semibold text-white">
-            Find
-          </span>
-        </Link>
+          <p className="text-xs font-extrabold tracking-[0.16em] text-[#9db9f5]">
+            KOKRAJHAR
+          </p>
+          <h1 className="mt-2 max-w-xl text-3xl font-black text-white sm:text-4xl">
+            Book your bike or scooty from trusted dealers in Kokrajhar
+          </h1>
+          <p className="mt-3 max-w-xl text-base leading-7 text-[#d4e0fb]">
+            One app, the town&apos;s rental shops. You pay the booking fee in the app. The
+            rest of the rent and the refundable deposit are paid at pickup.
+            {CARS_ENABLED ? " Cars can be booked too." : ""}
+          </p>
+          <Link
+            href="/search"
+            className="mt-6 flex min-h-14 max-w-xl items-center gap-3 rounded-2xl bg-white px-4 text-base font-medium text-muted shadow-lg shadow-navy-deep/20"
+          >
+            <Icon name="search" className="size-5 text-navy" />
+            <span className="flex-1">Search by vehicle or dealer</span>
+            <span className="rounded-xl bg-blue px-3 py-1.5 text-sm font-semibold text-white">
+              Find
+            </span>
+          </Link>
         </div>
       </section>
 
@@ -170,8 +171,6 @@ export default function Home() {
           ))}
         </ul>
       </section>
-
-      <ThreeShowroom />
 
       <nav className="flex flex-wrap gap-x-5" aria-label="More">
         <TextLink href="/how-it-works">How booking works</TextLink>
