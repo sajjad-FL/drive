@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { AdminDeskView } from "../../components/admin-desk";
-import { DeskFrame, StatGrid } from "../../components/desk-frame";
+import { DeskFrame, SignOutButton, StatGrid } from "../../components/desk-frame";
 import { PageMain } from "../../components/page-main";
 import { signOut } from "../login/actions";
 import { readAdminDesk } from "../../lib/admin-desk";
@@ -30,18 +30,10 @@ const adminLinks = [
 export default function AdminPage() {
   return (
     <PageMain plain>
-      <DeskFrame kicker="Admin" title="Admin" items={adminLinks}>
+      <DeskFrame kicker="Admin" title="Admin" items={adminLinks} footer={<SignOutButton action={signOut} />}>
         <Suspense fallback={<p className="text-lg">Loading the desk…</p>}>
           <Board />
         </Suspense>
-        <form action={signOut}>
-          <button
-            type="submit"
-            className="inline-flex min-h-11 items-center justify-center rounded-[10px] border border-line bg-white px-5 text-sm font-semibold text-navy"
-          >
-            Sign out
-          </button>
-        </form>
       </DeskFrame>
     </PageMain>
   );

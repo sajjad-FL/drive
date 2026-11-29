@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { presignUpload } from "../app/account/actions";
 import {
@@ -103,8 +104,47 @@ function Requests({ desk }: { desk: Desk }) {
   const rows = desk.bookings.filter((booking) => booking.status === "REQUESTED");
   return (
     <section id="requests" className="flex flex-col gap-4">
-      <h2 className="text-2xl font-semibold text-navy">New requests</h2>
-      {rows.length === 0 ? <p className="text-lg">No new requests.</p> : null}
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-2xl font-semibold text-navy">New requests</h2>
+        {rows.length > 0 ? (
+          <span className="rounded-full bg-sky px-3 py-1 text-sm font-bold text-blue">
+            {rows.length} waiting
+          </span>
+        ) : null}
+      </div>
+      {rows.length === 0 ? (
+        <div className="flex flex-col items-center gap-3 rounded-2xl bg-mist px-6 py-10 text-center">
+          <span className="flex size-14 items-center justify-center rounded-2xl bg-white text-blue shadow-[0_8px_20px_rgba(9,38,91,0.08)]">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              className="size-7"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.9}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M4 13h4l1.5 3h5L16 13h4" />
+              <path d="M5.5 5h13L21 13v6H3v-6Z" />
+            </svg>
+          </span>
+          <p className="text-lg font-bold text-navy">No new requests</p>
+          <p className="max-w-sm text-sm leading-6 text-muted">
+            {desk.vehicles.length === 0
+              ? "List your first vehicle so customers can book it."
+              : "When a customer books one of your vehicles, it shows up here for you to accept."}
+          </p>
+          {desk.vehicles.length === 0 ? (
+            <Link
+              href="/partner?view=vehicles"
+              className="mt-1 inline-flex min-h-11 items-center rounded-xl bg-blue px-5 text-sm font-semibold text-white"
+            >
+              Add a vehicle
+            </Link>
+          ) : null}
+        </div>
+      ) : null}
       {rows.map((booking) => (
         <RequestCard
           key={booking.id}

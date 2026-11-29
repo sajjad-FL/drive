@@ -321,6 +321,7 @@ export const PARTNER_VIEWS = [
   { id: "returns", label: "Return" },
   { id: "earnings", label: "Earnings" },
   { id: "reviews", label: "Reviews" },
+  { id: "settings", label: "Settings" },
 ] as const;
 
 export type PartnerView = (typeof PARTNER_VIEWS)[number]["id"];

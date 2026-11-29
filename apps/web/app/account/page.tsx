@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { DeleteAccountForm } from "../../components/delete-account-form";
 import { signOut } from "../login/actions";
-import { DeskFrame } from "../../components/desk-frame";
+import { DeskFrame, SignOutButton } from "../../components/desk-frame";
 import { PageMain, TextLink } from "../../components/page-main";
 import { authed } from "../../lib/authed";
 import { loadVehicle } from "../../lib/catalog";
@@ -25,7 +25,7 @@ const tripLinks = [
 export default function AccountPage() {
   return (
     <PageMain plain>
-      <DeskFrame kicker="Account" title="Your trips" items={tripLinks}>
+      <DeskFrame kicker="Account" title="Your trips" items={tripLinks} footer={<SignOutButton action={signOut} />}>
         <section id="trips" className="flex flex-col gap-3">
           <Suspense
             fallback={
@@ -38,14 +38,6 @@ export default function AccountPage() {
           </Suspense>
         </section>
         <DeleteAccountForm />
-        <form action={signOut}>
-          <button
-            type="submit"
-            className="inline-flex min-h-11 items-center justify-center rounded-xl border-2 border-blue bg-white px-5 text-sm font-bold text-blue"
-          >
-            Sign out
-          </button>
-        </form>
       </DeskFrame>
     </PageMain>
   );
