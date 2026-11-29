@@ -186,11 +186,10 @@ async function pay(id: string): Promise<void> {
 async function accept(id: string): Promise<void> {
   const info = await bookingInfo(id);
   await expectAcceptWindow(info);
-  await (
-    await requestCard(info.pickupAt)
-  )
-    .getByRole("button", { name: "Accept" })
-    .click();
+  const card = await requestCard(info.pickupAt);
+  await card.getByRole("button", { name: "Accept" }).click();
+  await expect(card).toHaveCount(0);
+  await partner.goto("/partner?view=handover");
   await expect(partner.getByLabel("Code from the customer")).toBeVisible();
   await customer.reload();
   await expect(customer.getByText("Confirmed", { exact: true })).toBeVisible();
@@ -213,11 +212,12 @@ async function handOver(): Promise<void> {
   });
   await section.getByRole("button", { name: "Show the handover code" }).click();
   const code = (await section.getByText(/^\d{6}$/).textContent())?.trim() ?? "";
-  const form = partner
+  const forms = partner
     .locator("section")
     .filter({ has: partner.getByRole("heading", { name: "Handover" }) })
-    .locator("form")
-    .first();
+    .locator("form");
+  const waiting = await forms.count();
+  const form = forms.first();
   await form.getByRole("checkbox").check();
   await form
     .locator("input[name=photos]")
@@ -230,6 +230,8 @@ async function handOver(): Promise<void> {
   await form.getByLabel("Fuel").fill("Full");
   await form.getByLabel("Code from the customer").fill(code);
   await form.getByRole("button", { name: "Hand over" }).click();
+  await expect(forms).toHaveCount(waiting - 1);
+  await partner.goto("/partner?view=returns");
   await expect(partner.getByRole("button", { name: "Record return" })).toBeVisible();
   await customer.reload();
   await expect(customer.getByText("On the trip", { exact: true })).toBeVisible();

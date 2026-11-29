@@ -1,12 +1,17 @@
 import { CARS_ENABLED, RENTAL_LICENCE_CONSENT } from "@drivekhom/shared";
 import { Suspense } from "react";
 import { DeleteAccountForm } from "../../components/delete-account-form";
-import { DeskFrame, StatGrid } from "../../components/desk-frame";
+import { DeskFrame, StatGrid, type DeskLink } from "../../components/desk-frame";
 import { PartnerDesk } from "../../components/partner-desk";
 import { PageMain } from "../../components/page-main";
 import { signOut } from "../login/actions";
 import { authed } from "../../lib/authed";
-import { readDesk } from "../../lib/partner-desk";
+import {
+  PARTNER_VIEWS,
+  readDesk,
+  readView,
+  type PartnerView,
+} from "../../lib/partner-desk";
 import { formatPaise } from "../../lib/when";
 import { pageMeta } from "../../lib/seo";
 
@@ -17,40 +22,49 @@ export const metadata = pageMeta({
   index: false,
 });
 
-const shopLinks = [
-  { href: "#requests", label: "Requests" },
-  { href: "#calendar", label: "Calendar" },
-  { href: "#vehicles", label: "Vehicles" },
-  { href: "#pickups", label: "Pickup points" },
-  { href: "#documents", label: "Documents" },
-  { href: "#handover", label: "Handover" },
-  { href: "#returns", label: "Return" },
-  { href: "#earnings", label: "Earnings" },
-  { href: "#reviews", label: "Reviews" },
-];
+function shopLinks(current?: PartnerView): DeskLink[] {
+  return PARTNER_VIEWS.map((view) => ({
+    href: view.id === "requests" ? "/partner" : `/partner?view=${view.id}`,
+    label: view.label,
+    current: view.id === current,
+  }));
+}
 
-export default function PartnerPage() {
+export default function PartnerPage({ searchParams }: PageProps<"/partner">) {
   return (
     <PageMain plain>
-      <DeskFrame kicker="Shop" title="Your shop" items={shopLinks}>
-        <Suspense fallback={<p className="text-lg">Loading your shop…</p>}>
-          <Shop />
-        </Suspense>
-        <DeleteAccountForm />
-        <form action={signOut}>
-          <button
-            type="submit"
-            className="inline-flex min-h-11 items-center justify-center rounded-[10px] border border-line bg-white px-5 text-sm font-semibold text-navy"
-          >
-            Sign out
-          </button>
-        </form>
-      </DeskFrame>
+      <Suspense
+        fallback={
+          <DeskFrame kicker="Shop" title="Your shop" items={shopLinks()}>
+            <p className="text-lg">Loading your shop…</p>
+          </DeskFrame>
+        }
+      >
+        <Shop searchParams={searchParams} />
+      </Suspense>
     </PageMain>
   );
 }
 
-async function Shop() {
+async function Shop({ searchParams }: Pick<PageProps<"/partner">, "searchParams">) {
+  const view = readView((await searchParams).view);
+  return (
+    <DeskFrame kicker="Shop" title="Your shop" items={shopLinks(view)}>
+      <ShopBody view={view} />
+      <DeleteAccountForm />
+      <form action={signOut}>
+        <button
+          type="submit"
+          className="inline-flex min-h-11 items-center justify-center rounded-[10px] border border-line bg-white px-5 text-sm font-semibold text-navy"
+        >
+          Sign out
+        </button>
+      </form>
+    </DeskFrame>
+  );
+}
+
+async function ShopBody({ view }: { view: PartnerView }) {
   const result = await authed("/partner/desk", "GET");
   if (!result.ok) return <p className="text-lg">{result.error}</p>;
   const desk = readDesk(result.body);
@@ -71,6 +85,7 @@ async function Shop() {
         desk={desk}
         cars={CARS_ENABLED}
         rentalConsent={RENTAL_LICENCE_CONSENT}
+        view={view}
       />
     </>
   );

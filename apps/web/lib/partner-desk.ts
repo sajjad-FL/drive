@@ -309,3 +309,22 @@ function isInt(value: unknown): value is number {
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
+
+/** The desk's views, in side-menu order. The first one opens by default. */
+export const PARTNER_VIEWS = [
+  { id: "requests", label: "Requests" },
+  { id: "calendar", label: "Calendar" },
+  { id: "vehicles", label: "Vehicles" },
+  { id: "pickups", label: "Pickup points" },
+  { id: "documents", label: "Documents" },
+  { id: "handover", label: "Handover" },
+  { id: "returns", label: "Return" },
+  { id: "earnings", label: "Earnings" },
+  { id: "reviews", label: "Reviews" },
+] as const;
+
+export type PartnerView = (typeof PARTNER_VIEWS)[number]["id"];
+
+export function readView(value: unknown): PartnerView {
+  return PARTNER_VIEWS.find((view) => view.id === value)?.id ?? "requests";
+}

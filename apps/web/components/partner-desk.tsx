@@ -25,6 +25,7 @@ import type {
   DeskPoint,
   DeskVehicle,
   MoneyBucket,
+  PartnerView,
 } from "../lib/partner-desk";
 import {
   formatPaise,
@@ -64,28 +65,38 @@ const statusLabel: Record<string, string> = {
   DISPUTED: "Disputed",
 };
 
+/** One section of the desk at a time, picked from the side menu. */
 export function PartnerDesk({
   desk,
   cars,
   rentalConsent,
+  view,
 }: {
   desk: Desk;
   cars: boolean;
   rentalConsent: string;
+  view: PartnerView;
 }) {
-  return (
-    <div className="flex flex-col gap-10">
-      <Requests desk={desk} />
-      <Calendar desk={desk} />
-      <Vehicles desk={desk} cars={cars} />
-      <Pickups desk={desk} />
-      <Documents desk={desk} rentalConsent={rentalConsent} />
-      <Handovers desk={desk} />
-      <Returns desk={desk} />
-      <Earnings earnings={desk.earnings} />
-      <Reviews desk={desk} />
-    </div>
-  );
+  switch (view) {
+    case "calendar":
+      return <Calendar desk={desk} />;
+    case "vehicles":
+      return <Vehicles desk={desk} cars={cars} />;
+    case "pickups":
+      return <Pickups desk={desk} />;
+    case "documents":
+      return <Documents desk={desk} rentalConsent={rentalConsent} />;
+    case "handover":
+      return <Handovers desk={desk} />;
+    case "returns":
+      return <Returns desk={desk} />;
+    case "earnings":
+      return <Earnings earnings={desk.earnings} />;
+    case "reviews":
+      return <Reviews desk={desk} />;
+    default:
+      return <Requests desk={desk} />;
+  }
 }
 
 function Requests({ desk }: { desk: Desk }) {

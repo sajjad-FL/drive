@@ -30,6 +30,7 @@ export function DeskFrame({
             <Link
               key={item.href}
               href={item.href}
+              aria-current={item.current ? "page" : undefined}
               className={`inline-flex min-h-10 shrink-0 items-center rounded-lg px-3 text-sm font-medium ${
                 item.current
                   ? "bg-white text-navy shadow-[0_1px_2px_rgba(15,23,42,0.06)]"
