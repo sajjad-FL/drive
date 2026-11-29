@@ -95,6 +95,8 @@ export type AuthPolicy = {
   accessTtlSeconds: number;
   refreshTtlSeconds: number;
   mfaTtlSeconds: number;
+  /** Development only. Phones that always accept devLogin.code. */
+  devLogin?: { phones: ReadonlySet<string>; code: string };
 };
 
 export type AuthSecrets = {

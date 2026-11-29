@@ -14,7 +14,7 @@ import { mongoJobQueue, mongoJobSource, mongoPushTokens } from "./domain/job-mon
 import { createJobRunner } from "./domain/jobs.js";
 import { createExpoPush, createNotifier, mongoNoticeLog } from "./domain/notifier.js";
 import { createPaymentService } from "./domain/payments.js";
-import { createRazorpayGateway } from "./domain/razorpay.js";
+import { razorpayFromEnv } from "./domain/razorpay.js";
 import { createCatalogService } from "./domain/catalog.js";
 import { createLogger } from "./http/logger.js";
 import { Settings, initialSettings } from "./models/system.js";
@@ -25,6 +25,9 @@ import { createUploadService } from "./storage/uploads.js";
 
 const env = loadEnv();
 const logger = createLogger(env.LOG_LEVEL);
+if (!env.paymentsEnabled) {
+  logger.warn("Razorpay keys are not set. Payments are off: paid bookings return 503.");
+}
 
 try {
   await connectDb(env.MONGODB_URI, logger);
@@ -69,10 +72,7 @@ try {
   const payments = createPaymentService({
     bookings,
     ledger: mongoPaymentLedger(),
-    gateway: createRazorpayGateway(env.RAZORPAY_KEY_ID, env.RAZORPAY_KEY_SECRET),
-    keyId: env.RAZORPAY_KEY_ID,
-    keySecret: env.RAZORPAY_KEY_SECRET,
-    webhookSecret: env.RAZORPAY_WEBHOOK_SECRET,
+    ...razorpayFromEnv(env),
     onExtraFeePaid: (bookingId, amountPaise, paymentId, now) =>
       extra.apply(bookingId, amountPaise, paymentId, now),
   });

@@ -717,3 +717,26 @@ function ready(feeBps?: number) {
     ledger: memoryPaymentLedger(store),
   };
 }
+
+describe("Razorpay switched off", () => {
+  it("refuses payment calls and keeps signature secrets unguessable", async () => {
+    const { razorpayFromEnv } = await import("../src/domain/razorpay.js");
+    const off = razorpayFromEnv(
+      loadEnv({
+        ...testEnv,
+        RAZORPAY_KEY_ID: "",
+        RAZORPAY_KEY_SECRET: "",
+        RAZORPAY_WEBHOOK_SECRET: "",
+      }),
+    );
+    await expect(
+      off.gateway.createOrder({ amountPaise: 100, receipt: "r", notes: {} }),
+    ).rejects.toMatchObject({ statusCode: 503 });
+    expect(off.keyId).toBe("");
+    expect(off.webhookSecret.length).toBeGreaterThanOrEqual(32);
+    const raw = Buffer.from("{}");
+    expect(
+      webhookSignatureMatches(raw, webhookSignature(raw, ""), off.webhookSecret),
+    ).toBe(false);
+  });
+});

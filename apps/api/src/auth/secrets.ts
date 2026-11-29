@@ -11,6 +11,10 @@ export function authPolicy(env: Env): AuthPolicy {
     accessTtlSeconds: env.AUTH_ACCESS_TTL_SECONDS,
     refreshTtlSeconds: env.AUTH_REFRESH_TTL_SECONDS,
     mfaTtlSeconds: env.AUTH_MFA_TTL_SECONDS,
+    devLogin:
+      env.devLoginPhones.length > 0
+        ? { phones: new Set(env.devLoginPhones), code: env.DEV_LOGIN_CODE }
+        : undefined,
   };
 }
 

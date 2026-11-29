@@ -9,7 +9,7 @@ import { createHandoverService, type HandoverService } from "./domain/handover.j
 import { createTripService, type TripService } from "./domain/trip.js";
 import { memoryPaymentLedger } from "./domain/payment-ledger.js";
 import { createPaymentService, type PaymentService } from "./domain/payments.js";
-import { createRazorpayGateway } from "./domain/razorpay.js";
+import { razorpayFromEnv } from "./domain/razorpay.js";
 import type { CatalogService } from "./domain/catalog.js";
 import type { Env } from "./config/env.js";
 import { HttpError, errorHandler } from "./http/errors.js";
@@ -81,10 +81,7 @@ export function createApp(
     createPaymentService({
       bookings: bookingService,
       ledger: memoryPaymentLedger(store),
-      gateway: createRazorpayGateway(env.RAZORPAY_KEY_ID, env.RAZORPAY_KEY_SECRET),
-      keyId: env.RAZORPAY_KEY_ID,
-      keySecret: env.RAZORPAY_KEY_SECRET,
-      webhookSecret: env.RAZORPAY_WEBHOOK_SECRET,
+      ...razorpayFromEnv(env),
       onExtraFeePaid: (bookingId, amountPaise, paymentId, now) =>
         extra.apply(bookingId, amountPaise, paymentId, now),
     });

@@ -20,6 +20,8 @@ module.exports = ({ config }) => {
   const projectId = setting("EXPO_PUBLIC_EAS_PROJECT_ID");
   return {
     ...config,
+    // TEMP-PREVIEW: client-only web build for the browser preview. Remove after.
+    ...(process.env.DRIVEKHOM_WEB_SPA ? { web: { ...config.web, output: "single" } } : {}),
     ios: {
       ...config.ios,
       ...(host ? { associatedDomains: [`applinks:${host}`] } : {}),
