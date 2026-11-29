@@ -6,7 +6,7 @@ import { Suspense, type ReactNode } from "react";
 import { CARS_ENABLED } from "@drivekhom/shared";
 import { ResultMap, type MapPoint } from "../../components/result-map";
 import { SearchForm } from "../../components/search-form";
-import { VehicleCard } from "../../components/vehicle-card";
+import { ResultCard } from "../../components/result-card";
 import {
   browseWindow,
   readListings,
@@ -99,15 +99,56 @@ async function Search({
     ];
   });
   const filtered = Boolean(q || type || min || max);
+  // On phones a finished search shows only the result list, like the app.
+  // ?edit=1 brings the search card back.
+  const editing = text(query.edit) === "1";
+  const listMode = loaded != null && !editing;
+  const phoneHide = listMode ? "max-md:hidden" : "";
+  const link = (change: Record<string, string | null>) => {
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(query)) {
+      const current = text(value);
+      if (current && key !== "edit") params.set(key, current);
+    }
+    for (const [key, value] of Object.entries(change)) {
+      if (value) params.set(key, value);
+      else params.delete(key);
+    }
+    return `/search?${params.toString()}`;
+  };
 
   return (
-    <div className="relative left-1/2 -mt-6 -mb-10 w-screen -translate-x-1/2 sm:-mt-8">
-      <Hero town={town.name} cars={CARS_ENABLED} />
+    <div
+      className={`relative left-1/2 -mt-6 -mb-10 w-screen -translate-x-1/2 sm:-mt-8 ${listMode ? "max-md:mt-0" : ""}`}
+    >
+      <div className={phoneHide}>
+        <Hero town={town.name} cars={CARS_ENABLED} />
+      </div>
+      {listMode ? (
+        <ResultsBar
+          town={town.name}
+          pickup={pickupWall}
+          ret={returnWall}
+          type={type}
+          sort={sort}
+          cars={CARS_ENABLED}
+          link={{
+            back: "/",
+            edit: link({ edit: "1" }),
+            types: ["", "car", "bike", "scooter"].map((value) => link({ type: value || null })),
+            sorts: ["nearest", "price", "rating"].map((value) => link({ sort: value })),
+          }}
+        />
+      ) : null}
 
       <div className="relative">
-        <Waves />
-        <div className="relative mx-auto flex w-full max-w-7xl flex-col gap-10 px-4 pb-14 sm:px-6 lg:px-8">
-          <div className="-mt-20 sm:-mt-24">
+        <div className={phoneHide}>
+          <Waves />
+        </div>
+        <div
+          className={`relative mx-auto flex w-full max-w-7xl flex-col gap-10 px-4 pb-14 sm:px-6 lg:px-8 ${listMode ? "max-md:gap-6 max-md:pt-4" : ""}`}
+        >
+          <div className={`-mt-20 sm:-mt-24 ${phoneHide}`}>
             <SearchForm
               q={q}
               town={town.slug}
@@ -160,17 +201,18 @@ async function Search({
                 </div>
               ) : (
                 <>
-                  <h2 className="text-2xl font-extrabold">
+                  <h2 className="text-[15px] font-medium text-navy md:text-2xl md:font-extrabold">
                     {shown.length} {shown.length === 1 ? "vehicle" : "vehicles"} found
                   </h2>
                   <ResultMap points={points} />
-                  <div className="grid gap-3 md:grid-cols-2">
+                  <div className="grid gap-4 md:grid-cols-2">
                     {shown.map((vehicle) => (
-                      <VehicleCard
+                      <ResultCard
                         key={vehicle.id}
                         vehicle={vehicle}
                         dates={dates}
-                        distanceFrom={lat && lng ? " away" : ` from ${town.name}`}
+                        town={town.name}
+                        near={Boolean(lat && lng)}
                       />
                     ))}
                   </div>
@@ -179,7 +221,7 @@ async function Search({
             </section>
           ) : null}
 
-          <ul className="mx-auto grid w-full max-w-[1270px] gap-4 md:grid-cols-3">
+          <ul className={`mx-auto grid w-full max-w-[1270px] gap-4 md:grid-cols-3 ${phoneHide}`}>
             <Feature
               tone="bg-sky text-blue"
               title="Verified Dealers"
@@ -200,7 +242,7 @@ async function Search({
             />
           </ul>
 
-          <section className="flex flex-col gap-5">
+          <section className={`flex flex-col gap-5 ${phoneHide}`}>
             <div className="flex items-end justify-between gap-4">
               <h2 className="text-2xl font-extrabold tracking-tight sm:text-[28px]">
                 Popular Vehicle Types
@@ -256,17 +298,29 @@ async function Search({
 
 function Hero({ town, cars }: { town: string; cars: boolean }) {
   return (
-    <section className="relative isolate overflow-hidden bg-[#163821]">
-      {/* Forest texture for the left side, under the copy. */}
+    <section className="relative isolate overflow-hidden bg-[#1d2935] md:bg-[#163821]">
+      {/* Phones: the road photo across the top, fading into the dark panel. */}
+      <div className="absolute inset-x-0 top-0 -z-10 h-[250px] md:hidden">
+        <Image
+          src="/art/pack/hero-road-suv-phone.webp"
+          alt=""
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover object-[60%_40%]"
+        />
+        <div className="absolute inset-0 bg-linear-to-b from-transparent via-[#1d2935]/30 to-[#1d2935]" />
+      </div>
+      {/* Wider screens: forest texture on the left, under the copy. */}
       <Image
         src="/art/road-photo-wide.webp"
         alt=""
         fill
         priority
         sizes="100vw"
-        className="-z-20 scale-110 object-cover object-left opacity-70 blur-[2px]"
+        className="-z-20 hidden scale-110 object-cover object-left opacity-70 blur-[2px] md:block"
       />
-      <div className="find-hero-photo absolute inset-y-0 right-0 -z-10 w-full md:w-[62%]">
+      <div className="find-hero-photo absolute inset-y-0 right-0 -z-10 hidden w-[62%] md:block">
         <Image
           src="/art/pack/hero-road-suv.webp"
           alt=""
@@ -276,9 +330,9 @@ function Hero({ town, cars }: { town: string; cars: boolean }) {
           className="object-cover object-[60%_50%]"
         />
       </div>
-      <div className="absolute inset-0 -z-10 bg-linear-to-r from-[#0b2214]/85 via-[#0b2214]/45 to-transparent" />
-      <div className="mx-auto w-full max-w-7xl px-4 pt-8 pb-28 sm:px-6 sm:pt-10 sm:pb-36 lg:px-8">
-        <h1 className="text-[42px] leading-[1.05] font-black tracking-tight text-white italic sm:text-[60px]">
+      <div className="absolute inset-0 -z-10 hidden bg-linear-to-r from-[#0b2214]/85 via-[#0b2214]/45 to-transparent md:block" />
+      <div className="mx-auto w-full max-w-7xl px-5 pt-[150px] pb-28 sm:px-6 md:pt-10 md:pb-36 lg:px-8">
+        <h1 className="text-[40px] leading-[1.05] font-black tracking-tight text-white italic sm:text-[60px]">
           Find a{" "}
           <span className="relative inline-block bg-linear-to-r from-[#5fb0ff] to-[#2d7dff] bg-clip-text pr-1 text-transparent">
             Vehicle
@@ -297,12 +351,12 @@ function Hero({ town, cars }: { town: string; cars: boolean }) {
             </svg>
           </span>
         </h1>
-        <p className="mt-6 max-w-xl text-lg leading-7 text-white/95 sm:text-xl sm:leading-8">
+        <p className="mt-4 max-w-xl text-[15px] leading-6 text-white/95 sm:mt-6 sm:text-xl sm:leading-8">
           Choose from trusted dealers in {town}.
-          <br className="hidden sm:block" /> Book your {cars ? "car, bike or scooty" : "bike or scooty"} in
+          <br /> Book your {cars ? "car, bike or scooty" : "bike or scooty"} in
           just a few clicks.
         </p>
-        <ul className="mt-6 flex flex-wrap gap-3">
+        <ul className="mt-5 grid grid-cols-3 gap-2 sm:mt-6 sm:flex sm:flex-wrap sm:gap-3">
           <Badge icon={<ShieldIcon size={18} />}>Trusted Dealers</Badge>
           <Badge icon={<BoltIcon size={18} />}>Instant Booking</Badge>
           <Badge icon={<RupeeIcon size={18} />}>Best Prices</Badge>
@@ -314,14 +368,193 @@ function Hero({ town, cars }: { town: string; cars: boolean }) {
 
 function Badge({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   return (
-    <li className="inline-flex items-center gap-2.5 rounded-xl bg-white/10 py-1.5 pr-4 pl-1.5 text-sm font-semibold text-white backdrop-blur">
-      <span className="flex size-8 items-center justify-center rounded-lg bg-white/15 text-[#7fdcff]">
+    <li className="inline-flex items-center gap-2 text-[13px] leading-tight font-medium text-white sm:gap-2.5 sm:rounded-xl sm:bg-white/10 sm:py-1.5 sm:pr-4 sm:pl-1.5 sm:text-sm sm:font-semibold sm:backdrop-blur">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white/12 text-[#7fdcff] sm:size-8 sm:rounded-lg sm:bg-white/15">
         {icon}
       </span>
       {children}
     </li>
   );
 }
+
+/** Phones, after a search: back, the trip in one line, edit, and quick filters. */
+function ResultsBar({
+  town,
+  pickup,
+  ret,
+  type,
+  sort,
+  cars,
+  link,
+}: {
+  town: string;
+  pickup: string;
+  ret: string;
+  type: string;
+  sort: string;
+  cars: boolean;
+  link: { back: string; edit: string; types: string[]; sorts: string[] };
+}) {
+  const days = tripDays(pickup, ret);
+  const types = [
+    { label: "All", value: "", href: link.types[0]!, icon: null },
+    ...(cars ? [{ label: "Car", value: "car", href: link.types[1]!, icon: <CarGlyph /> }] : []),
+    { label: "Bike", value: "bike", href: link.types[2]!, icon: <BikeGlyph /> },
+    { label: "Scooty", value: "scooter", href: link.types[3]!, icon: <ScootyGlyph /> },
+  ];
+  const sorts = [
+    { label: "Nearest", value: "nearest", href: link.sorts[0]!, icon: <PinGlyph /> },
+    { label: "Price", value: "price", href: link.sorts[1]!, icon: null },
+    { label: "Rating", value: "rating", href: link.sorts[2]!, icon: <StarGlyph /> },
+  ];
+  return (
+    <div data-app-bar className="sticky top-0 z-20 bg-white shadow-[0_1px_0_#e3e8f0] md:hidden">
+      <div className="flex items-center gap-2 px-2 pt-2 pb-1">
+        <Link
+          href={link.back}
+          aria-label="Back to the home page"
+          className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl text-navy hover:bg-mist"
+        >
+          <BackGlyph />
+        </Link>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <h1 className="text-xl font-extrabold tracking-tight text-navy">Available Vehicles</h1>
+          <p className="truncate text-sm text-navy/75">
+            {town} · {dayMonth(pickup)} – {dayMonth(ret)}
+            {days ? ` (${days} day${days === 1 ? "" : "s"})` : ""}
+          </p>
+        </div>
+        <Link
+          href={link.edit}
+          aria-label="Change the search"
+          className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl text-navy hover:bg-mist"
+        >
+          <PencilGlyph />
+        </Link>
+      </div>
+      <nav aria-label="Vehicle type" className="flex gap-2 overflow-x-auto px-4 pt-2 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {types.map((chip) => {
+          const on = chip.value === type;
+          return (
+            <Link
+              key={chip.label}
+              href={chip.href}
+              aria-current={on ? "true" : undefined}
+              className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-semibold ${
+                on
+                  ? "border-blue bg-blue text-white shadow-[0_6px_14px_-6px_rgba(7,85,232,0.7)]"
+                  : "border-[#dfe7f5] bg-white text-navy"
+              }`}
+            >
+              {on && !chip.icon ? <CheckGlyph /> : chip.icon}
+              {chip.label}
+            </Link>
+          );
+        })}
+      </nav>
+      <nav aria-label="Sort" className="flex gap-2 overflow-x-auto px-4 pt-2 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {sorts.map((chip) => {
+          const on = chip.value === sort;
+          return (
+            <Link
+              key={chip.label}
+              href={chip.href}
+              aria-current={on ? "true" : undefined}
+              className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-semibold ${
+                on ? "border-[#cfe0fd] bg-sky text-blue" : "border-[#dfe7f5] bg-white text-navy"
+              }`}
+            >
+              {chip.icon}
+              {chip.label}
+              {chip.value === "price" ? <DownGlyph /> : null}
+            </Link>
+          );
+        })}
+        <Link
+          href={link.edit}
+          aria-label="More filters"
+          className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-[#dfe7f5] bg-white text-navy"
+        >
+          <FilterGlyph />
+        </Link>
+      </nav>
+    </div>
+  );
+}
+
+/** "2026-11-30T09:00" → "30 Nov". */
+function dayMonth(wall: string): string {
+  const parts = /^(\d{4})-(\d{2})-(\d{2})/.exec(wall);
+  if (!parts) return wall;
+  const date = new Date(Date.UTC(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3])));
+  return date.toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
+}
+
+function tripDays(pickup: string, ret: string): number | null {
+  const start = kolkataIso(pickup);
+  const end = kolkataIso(ret);
+  if (!start || !end) return null;
+  const hours = (Date.parse(end) - Date.parse(start)) / 3_600_000;
+  return hours > 0 ? Math.max(1, Math.round(hours / 24)) : null;
+}
+
+const BackGlyph = () => (
+  <Svg size={26}>
+    <path d="M19 12H5M11 6l-6 6 6 6" />
+  </Svg>
+);
+const PencilGlyph = () => (
+  <Svg size={24}>
+    <path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16Z" />
+    <path d="m13.5 6.5 4 4" />
+  </Svg>
+);
+const CheckGlyph = () => (
+  <Svg size={18}>
+    <path d="m5 12 5 5L20 7" />
+  </Svg>
+);
+const CarGlyph = () => (
+  <Svg size={18}>
+    <path d="M5 16v-4l2-5h10l2 5v4" />
+    <path d="M3.5 16h17v2.5h-17zM5 12h14" />
+  </Svg>
+);
+const BikeGlyph = () => (
+  <Svg size={18}>
+    <circle cx="5.5" cy="16" r="3.5" />
+    <circle cx="18.5" cy="16" r="3.5" />
+    <path d="M9 16h4l3-6h-5l-2 6M14 6h3l1.5 4" />
+  </Svg>
+);
+const ScootyGlyph = () => (
+  <Svg size={18}>
+    <circle cx="6" cy="17.5" r="2.5" />
+    <circle cx="18" cy="17.5" r="2.5" />
+    <path d="M8.5 17.5h6.5l-2-8h3l2.5 8M14 6h2.5" />
+  </Svg>
+);
+const PinGlyph = () => (
+  <Svg size={18}>
+    <path d="M12 21s-6.5-5.7-6.5-11a6.5 6.5 0 0 1 13 0c0 5.3-6.5 11-6.5 11z" />
+    <circle cx="12" cy="10" r="2.2" />
+  </Svg>
+);
+const StarGlyph = () => (
+  <Svg size={18}>
+    <path d="m12 3 2.8 5.8 6.2.9-4.5 4.4 1 6.2L12 17.3l-5.5 3 1-6.2L3 9.7l6.2-.9z" />
+  </Svg>
+);
+const DownGlyph = () => (
+  <Svg size={16}>
+    <path d="m6 9 6 6 6-6" />
+  </Svg>
+);
+const FilterGlyph = () => (
+  <Svg size={20}>
+    <path d="M4 5h16l-6 7.5V19l-4 1.5v-8Z" />
+  </Svg>
+);
 
 /** Soft blue waves along both edges, behind the search card. */
 function Waves() {

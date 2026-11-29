@@ -134,9 +134,12 @@ button[class*="border-line"] {
   background: #fff;
 }
 
-label {
-  font-size: 0.875rem;
-  font-weight: 600;
+/* In the base layer so a utility class on a label can set its own size. */
+@layer base {
+  label {
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
 }
 
 .desk h2 {
@@ -244,5 +247,37 @@ label {
   .find-hero-photo {
     -webkit-mask-image: none;
     mask-image: none;
+  }
+}
+
+/* Phone screens with their own app bar (results, vehicle details) hide the site header;
+   the vehicle page also hides the tab bar for its Book Now bar. */
+@media (max-width: 47.99rem) {
+  body:has([data-app-bar]) .site-header {
+    display: none;
+  }
+  body:has([data-hide-tabs]) .tab-bar {
+    display: none;
+  }
+  body:has([data-app-bar]) .page-shell {
+    padding-top: 0;
+  }
+}
+
+@media (max-width: 39.99rem) {
+  .search-card select.find-select {
+    min-height: 2.75rem;
+    padding-left: 2.5rem;
+    padding-right: 2.25rem;
+    font-size: 0.9375rem;
+  }
+  .search-card
+    input.price-box:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not(
+      [type="file"]
+    ) {
+    min-height: 2.5rem;
+    padding-left: 1.6rem;
+    padding-right: 0.5rem;
+    font-size: 0.875rem;
   }
 }

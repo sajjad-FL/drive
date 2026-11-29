@@ -10,7 +10,13 @@ import {
   TabAccountLink,
 } from "../components/account-entry";
 import { Brand, Icon } from "../components/brand";
-import { SiteNav } from "../components/site-nav";
+import {
+  BellLink,
+  MobileMenu,
+  MobileMenuFallback,
+  SiteNav,
+  SiteNavFallback,
+} from "../components/site-nav";
 import { gaMeasurementId, googleSiteVerification, siteUrl } from "../lib/seo";
 import "./globals.css";
 
@@ -37,8 +43,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${sans.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col overflow-x-clip bg-mist pb-16 text-navy md:pb-0">
-        <header className="sticky top-0 z-20 border-b border-line bg-white/95 backdrop-blur">
-          <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
+        <header className="site-header sticky top-0 z-20 border-b border-line bg-white/95 backdrop-blur">
+          <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-4 py-2 sm:px-6 md:py-3 lg:px-8">
+            <Suspense fallback={<MobileMenuFallback />}>
+              <MobileMenu />
+            </Suspense>
             <Link
               href="/"
               aria-label="DriveKhom home"
@@ -47,39 +56,21 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <Brand />
             </Link>
             <nav aria-label="App" className="hidden items-center gap-2 md:flex">
-              <SiteNav />
-            </nav>
-            <div className="hidden items-center gap-4 md:flex">
-              <Link
-                href="/account"
-                aria-label="Your bookings"
-                className="inline-flex size-11 items-center justify-center rounded-xl text-blue hover:bg-mist"
-              >
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 24 24"
-                  className="size-6"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
-                  <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
-                </svg>
-              </Link>
-              <Suspense fallback={<HeaderAccountFallback />}>
-                <HeaderAccountLink />
+              <Suspense fallback={<SiteNavFallback />}>
+                <SiteNav />
               </Suspense>
+            </nav>
+            <div className="flex items-center gap-4">
+              <BellLink />
+              <span className="hidden md:inline-flex">
+                <Suspense fallback={<HeaderAccountFallback />}>
+                  <HeaderAccountLink />
+                </Suspense>
+              </span>
             </div>
-            <span className="inline-flex items-center gap-1 rounded-full bg-sky px-3 py-1.5 text-xs font-bold text-navy md:hidden">
-              <Icon name="pin" className="size-3.5 text-blue" />
-              Kokrajhar
-            </span>
           </div>
         </header>
-        <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 pt-6 sm:px-6 sm:pt-8">
+        <div className="page-shell mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 pt-6 sm:px-6 sm:pt-8">
           {children}
         </div>
         <footer className="mt-10 border-t border-line bg-white">
@@ -134,7 +125,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </footer>
         <nav
           aria-label="App"
-          className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white md:hidden"
+          className="tab-bar fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white md:hidden"
         >
           <div className="mx-auto flex w-full max-w-lg">
             <Link

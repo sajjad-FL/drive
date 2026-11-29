@@ -8,9 +8,8 @@ import { Icon } from "../../../components/brand";
 import {
   HourList,
   PriceList,
-  Rating,
-  VehiclePhoto,
 } from "../../../components/vehicle-card";
+import { ShareButton, VehicleGallery } from "../../../components/vehicle-gallery";
 import { authed, signedIn } from "../../../lib/authed";
 import { loadVehicle } from "../../../lib/catalog";
 import {
@@ -28,7 +27,6 @@ import { pageMeta } from "../../../lib/seo";
 import { breadcrumbList, graph, vehicleNode } from "../../../lib/structured";
 import { readQuote } from "../../../lib/trip-view";
 import { kolkataIso } from "../../../lib/when";
-import Image from "next/image";
 import Link from "next/link";
 
 export async function generateMetadata({
@@ -111,6 +109,10 @@ async function Vehicle({
   if (canonical !== `/vehicles/${slug}`) permanentRedirect(canonical);
 
   const town = townInAddress(vehicle.pickupPoint.address);
+  const backHref =
+    dates.pickup && dates.return
+      ? `/search?pickup=${encodeURIComponent(dates.pickup)}&return=${encodeURIComponent(dates.return)}`
+      : "/search";
   const rental = rentalKind(vehicle.type);
 
   return (
@@ -133,51 +135,104 @@ async function Vehicle({
           ]),
         ])}
       />
-      <article className="card-3d flex flex-col gap-4 rounded-[22px] border border-line bg-white p-4 sm:p-5">
-        <VehiclePhoto vehicle={vehicle} eager />
-        {vehicle.photos.length > 1 ? (
-          <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-            {vehicle.photos.slice(1).map((photo) => (
-              <Image
-                key={photo.url}
-                src={photo.url}
-                alt=""
-                width={320}
-                height={213}
-                sizes="8rem"
-                quality={60}
-                className="aspect-[3/2] w-32 shrink-0 rounded-xl object-cover"
-              />
-            ))}
-          </div>
-        ) : null}
-        <div className="flex flex-col gap-1">
-          <h1 className="text-3xl font-black tracking-tight text-navy">
-            {vehicle.brand} {vehicle.model}
-          </h1>
-          <p className="flex items-center gap-2 text-sm">
-            <Rating count={vehicle.reviewCount} rating={vehicle.rating} />
-          </p>
-          <p className="text-2xl font-black">
-            {formatPaise(vehicle.pricePerDayPaise)}
-            <span className="text-base font-medium text-muted"> / day</span>
-          </p>
-        </div>
+      <div
+        data-app-bar
+        data-hide-tabs
+        className="sticky top-0 z-20 -mx-4 flex items-center gap-2 bg-white px-2 py-2 shadow-[0_1px_0_#e3e8f0] md:hidden"
+      >
         <Link
-          href={partnerPath(vehicle.partner)}
-          className="flex items-center gap-3 rounded-2xl border border-line p-3 hover:border-sky-line"
+          href={backHref}
+          aria-label="Back to the results"
+          className="inline-flex size-11 items-center justify-center rounded-xl text-navy hover:bg-mist"
         >
-          <span className="flex size-10 items-center justify-center rounded-xl bg-sky text-blue">
-            <Icon name="store" />
-          </span>
-          <span className="flex min-w-0 flex-1 flex-col">
-            <span className="font-bold">{vehicle.partner.shopName}</span>
-            <span className="truncate text-sm text-muted">
-              {vehicle.pickupPoint.address}
-            </span>
-          </span>
-          <Icon name="chevron" className="size-5 text-muted" />
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            className="size-7"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M19 12H5M11 6l-6 6 6 6" />
+          </svg>
         </Link>
+        <p className="flex-1 text-xl font-extrabold tracking-tight text-navy">Vehicle Details</p>
+        <ShareButton title={`${vehicle.brand} ${vehicle.model}`} />
+      </div>
+      <article className="flex flex-col gap-4 max-md:-mx-4 max-md:-mt-5 md:card-3d md:rounded-[22px] md:border md:border-line md:bg-white md:p-5">
+        <VehicleGallery
+          photos={vehicle.photos}
+          type={vehicle.type}
+          name={`${vehicle.brand} ${vehicle.model}`}
+        />
+        <div className="flex flex-col gap-4 max-md:px-4">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <h1 className="text-[26px] leading-tight font-extrabold tracking-tight text-navy sm:text-3xl">
+                {vehicle.brand} {vehicle.model}
+              </h1>
+              <p className="flex items-center gap-1.5 text-base">
+                {vehicle.reviewCount > 0 && vehicle.rating != null ? (
+                  <>
+                    <span className="text-star">★</span>
+                    <span className="font-bold">{vehicle.rating.toFixed(1)}</span>
+                    <span className="text-navy/75">
+                      ({vehicle.reviewCount} review{vehicle.reviewCount === 1 ? "" : "s"})
+                    </span>
+                  </>
+                ) : (
+                  <span className="rounded-full bg-sky px-2.5 py-0.5 text-xs font-extrabold text-blue">
+                    New
+                  </span>
+                )}
+              </p>
+            </div>
+            <p className="flex shrink-0 flex-col items-center rounded-2xl bg-sky px-4 py-2 text-center">
+              <span className="text-2xl font-extrabold text-blue">
+                {formatPaise(vehicle.pricePerDayPaise)}
+              </span>
+              <span className="text-sm text-navy">per day</span>
+            </p>
+          </div>
+          <ul className="grid grid-cols-4 divide-x divide-line border-y border-line py-3 text-[13px] text-navy">
+            <Spec icon="kind">{KINDS[vehicle.type] ?? vehicle.type}</Spec>
+            <Spec icon="fuel">{vehicle.fuelRule === "same_level" ? "Same fuel" : "Full tank"}</Spec>
+            <Spec icon="road">{vehicle.includedKmPerDay} km/day</Spec>
+            <Spec icon="lock">{formatPaise(vehicle.depositPaise)} deposit</Spec>
+          </ul>
+          <Link
+            href={partnerPath(vehicle.partner)}
+            className="flex items-center gap-3 rounded-2xl border border-line bg-white p-3 shadow-[0_8px_28px_rgba(9,38,91,0.06)] hover:border-sky-line"
+          >
+            <span className="flex size-16 shrink-0 items-center justify-center rounded-xl bg-sky text-blue">
+              <Icon name="store" className="size-8" />
+            </span>
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className="flex items-center gap-1.5 text-lg font-extrabold text-navy">
+                <span className="truncate">{vehicle.partner.shopName}</span>
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 shrink-0 text-blue" fill="currentColor">
+                  <path d="m12 2 2.4 1.8 3-.2.9 2.9 2.5 1.7-.9 2.8.9 2.8-2.5 1.7-.9 2.9-3-.2L12 22l-2.4-1.8-3 .2-.9-2.9-2.5-1.7.9-2.8-.9-2.8 2.5-1.7.9-2.9 3 .2Zm-1.1 13.4 5.3-5.3-1.1-1.1-4.2 4.2-2-2-1.1 1.1Z" />
+                </svg>
+              </span>
+              <span className="text-sm text-navy/75">Verified dealer</span>
+              <span className="flex items-center gap-1 truncate text-sm text-navy">
+                <Icon name="pin" className="size-4 shrink-0" />
+                <span className="truncate">{town ? `${town.name} · ` : ""}{vehicle.pickupPoint.name}</span>
+              </span>
+            </span>
+            <Icon name="chevron" className="size-6 shrink-0 text-navy" />
+          </Link>
+          <section className="flex flex-col gap-3">
+            <h2 className="text-xl font-extrabold tracking-tight text-navy">About this vehicle</h2>
+            <ul className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-[15px] text-navy">
+              <Check>Verified dealer</Check>
+              <Check>{vehicle.includedKmPerDay} km a day included</Check>
+              <Check>{vehicle.fuelRule === "same_level" ? "Same fuel level back" : "Full tank back"}</Check>
+              <Check>Refundable deposit</Check>
+            </ul>
+          </section>
 
         <section className="flex flex-col gap-2 rounded-2xl border border-line p-4">
           <h2 className="flex items-center gap-2 text-base font-extrabold">
@@ -227,12 +282,15 @@ async function Vehicle({
           </a>
         </section>
 
-        <Quote
-          vehicleId={vehicle.id}
-          path={canonical}
-          pickup={dates.pickup}
-          ret={dates.return}
-        />
+        <div id="book" className="scroll-mt-20">
+          <Quote
+            vehicleId={vehicle.id}
+            path={canonical}
+            pickup={dates.pickup}
+            ret={dates.return}
+          />
+        </div>
+        </div>
       </article>
       <section className="flex flex-col gap-1 rounded-[18px] border border-line bg-white p-5">
         <h2 className="text-lg font-extrabold">Rates</h2>
@@ -278,6 +336,16 @@ async function Vehicle({
         <TextLink href="/how-it-works">How booking works</TextLink>
         <TextLink href="/login">Sign in with your phone</TextLink>
       </nav>
+      <div className="h-20 md:hidden" aria-hidden="true" />
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden">
+        <a
+          href={dates.pickup && dates.return ? "#book" : "/search"}
+          className="flex min-h-14 items-center justify-center gap-3 rounded-2xl bg-linear-to-r from-[#1a7bff] via-[#0a5ff0] to-[#2f4fe0] text-lg font-bold text-white shadow-[0_10px_24px_-8px_rgba(7,85,232,0.6)]"
+        >
+          <Icon name="calendar" className="size-6" />
+          {dates.pickup && dates.return ? "Book Now" : "Choose dates"}
+        </a>
+      </div>
     </PageMain>
   );
 }
@@ -355,5 +423,70 @@ async function Quote({
       <BookButton vehicleId={vehicleId} pickupAt={pickupAt} returnAt={returnAt} />
       <TextLink href="/account/licence">Upload a driving licence</TextLink>
     </section>
+  );
+}
+
+const KINDS: Record<string, string> = { car: "Car", bike: "Bike", scooter: "Scooty" };
+
+const SPEC_PATHS = {
+  kind: (
+    <>
+      <circle cx="6" cy="17" r="2.5" />
+      <circle cx="18" cy="17" r="2.5" />
+      <path d="M8.5 17h7l-2-8h3l2 8" />
+    </>
+  ),
+  fuel: (
+    <>
+      <path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M4 10h10" />
+      <path d="M14 8h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3" />
+    </>
+  ),
+  road: <path d="M6 21 9 3M18 21 15 3M12 5v2M12 11v2M12 17v2" />,
+  lock: (
+    <>
+      <rect x="4" y="10" width="16" height="11" rx="2" />
+      <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+    </>
+  ),
+} as const;
+
+function Spec({ icon, children }: { icon: keyof typeof SPEC_PATHS; children: React.ReactNode }) {
+  return (
+    <li className="flex flex-col items-center justify-center gap-1 px-1 text-center sm:flex-row sm:gap-1.5">
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        className="size-5 shrink-0"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={1.8}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        {SPEC_PATHS[icon]}
+      </svg>
+      <span className="leading-tight">{children}</span>
+    </li>
+  );
+}
+
+function Check({ children }: { children: React.ReactNode }) {
+  return (
+    <li className="flex items-start gap-2">
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        className="mt-0.5 size-5 shrink-0 text-[#16a34a]"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={2.5}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="m5 12 5 5L20 7" />
+      </svg>
+      {children}
+    </li>
   );
 }
