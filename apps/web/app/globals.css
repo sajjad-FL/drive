@@ -1,15 +1,15 @@
 @import "tailwindcss";
 
 @theme {
-  --color-navy: #0b1f4b;
-  --color-navy-deep: #071637;
-  --color-blue: #1557d6;
-  --color-ink: #0f46b3;
-  --color-sky: #e8f0fe;
+  --color-navy: #101d3a;
+  --color-navy-deep: #09265b;
+  --color-blue: #0755e8;
+  --color-ink: #0546c2;
+  --color-sky: #eaf2ff;
   --color-sky-line: #c9dafb;
-  --color-mist: #f3f6fb;
+  --color-mist: #f5f8ff;
   --color-line: #e3e8f0;
-  --color-muted: #5b6b82;
+  --color-muted: #64748b;
   --color-ok: #15803d;
   --color-ok-soft: #dcfce7;
   --color-star: #f5a524;
@@ -18,12 +18,12 @@
 
 body {
   font-family: var(--font-sans);
-  background: #f3f6fb;
-  color: #0b1f4b;
+  background: #f5f8ff;
+  color: #101d3a;
 }
 
 :focus-visible {
-  outline: 2px solid #1557d6;
+  outline: 2px solid #0755e8;
   outline-offset: 2px;
 }
 
@@ -68,7 +68,7 @@ textarea {
   font-size: 1rem;
   font-weight: 400;
   letter-spacing: normal;
-  color: #0b1f4b;
+  color: #101d3a;
   box-shadow: 0 1px 2px rgba(11, 31, 75, 0.04);
 }
 
@@ -78,8 +78,44 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not(
 select:focus,
 textarea:focus {
   outline: none;
-  border-color: #1557d6;
-  box-shadow: 0 0 0 3px rgba(21, 87, 214, 0.16);
+  border-color: #0755e8;
+  box-shadow: 0 0 0 3px rgba(7, 85, 232, 0.16);
+}
+
+/* Find a vehicle card. These repeat the :not() list so they outrank the input rule above. */
+/* A field with an icon or ₹ on the left. */
+.search-card
+  input.field-icon:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not(
+    [type="file"]
+  ) {
+  min-height: 2.5rem;
+  padding: 0.375rem 0.75rem 0.375rem 2.25rem;
+  font-size: 0.875rem;
+  background: #f8fafd;
+}
+
+.search-card
+  input.field-icon:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not(
+    [type="file"]
+  ):focus {
+  background: #fff;
+}
+
+/* The trip strip shows a readable date; the real picker input stays in the form, unseen. */
+.search-card
+  input.trip-input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not(
+    [type="file"]
+  ) {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  min-height: 0;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
 }
 
 button[class*="bg-blue"],
@@ -90,7 +126,7 @@ a[class*="bg-blue"] {
 
 button[class*="bg-blue"]:hover,
 a[class*="bg-blue"]:hover {
-  background-color: #0f46b3;
+  background-color: #0546c2;
 }
 
 button[class*="border-line"] {
@@ -169,5 +205,44 @@ label {
     background-image:
       linear-gradient(rgba(10, 20, 40, 0.45), rgba(10, 20, 40, 0.45)),
       url("/art/road-photo-wide.webp");
+  }
+}
+
+/* Find a vehicle: town picker and price boxes, as in the brand mockup. */
+.search-card select.find-select {
+  appearance: none;
+  min-height: 3.25rem;
+  width: 100%;
+  border-radius: 14px;
+  border-color: #dfe7f5;
+  padding: 0.5rem 3rem 0.5rem 3.25rem;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  background: #fff;
+}
+
+.search-card
+  input.price-box:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not(
+    [type="file"]
+  ) {
+  min-height: 2.75rem;
+  width: 100%;
+  border-radius: 12px;
+  border-color: #dfe7f5;
+  padding: 0.375rem 0.75rem 0.375rem 2.25rem;
+  font-size: 0.9375rem;
+  background: #fff;
+}
+
+/* Road photo on the right, fading into the forest on the left. */
+.find-hero-photo {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 28%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 28%);
+}
+
+@media (max-width: 47.99rem) {
+  .find-hero-photo {
+    -webkit-mask-image: none;
+    mask-image: none;
   }
 }

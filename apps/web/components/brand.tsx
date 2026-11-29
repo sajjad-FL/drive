@@ -1,23 +1,23 @@
 import type { ReactNode } from "react";
 
-/** DriveKhom logo: navy tile with a road wedge, and the two-tone wordmark. */
+/** DriveKhom logo: blue tile with a car, and the two-tone wordmark. */
 export function Brand({ tagline = true }: { tagline?: boolean }) {
   return (
-    <span className="inline-flex items-center gap-2.5">
+    <span className="inline-flex items-center gap-3">
       <span
         aria-hidden="true"
-        className="flex size-9 items-center justify-center rounded-xl bg-navy text-white"
+        className="flex size-11 items-center justify-center rounded-[14px] bg-linear-to-b from-[#2d8cff] to-[#0646c8] text-white shadow-[0_6px_16px_rgba(7,85,232,0.3)]"
       >
-        <svg viewBox="0 0 24 24" className="size-5" fill="currentColor">
-          <path d="M4 18 L20 6 L20 18 Z" />
+        <svg viewBox="0 0 24 24" className="size-7" fill="currentColor">
+          <path d="M6.2 6.5A2 2 0 0 1 8 5.3h8a2 2 0 0 1 1.8 1.2L19.3 10H20a1 1 0 0 1 0 2h-.2l.2.8V17a1 1 0 0 1-1 1h-1.5a1 1 0 0 1-1-1v-1h-9v1a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-4.2l.2-.8H4a1 1 0 0 1 0-2h.7Zm1.4.8L6.6 10h10.8l-1-2.7a.6.6 0 0 0-.6-.4H8.2a.6.6 0 0 0-.6.4ZM7 12.2a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4Zm10 0a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4ZM9.5 13a.5.5 0 0 0 0 1h5a.5.5 0 0 0 0-1Z" />
         </svg>
       </span>
       <span className="flex flex-col leading-none">
-        <span className="wordmark text-xl text-navy">
+        <span className="wordmark text-[26px] text-navy">
           Drive<span className="text-blue">Khom</span>
         </span>
         {tagline ? (
-          <span className="mt-0.5 text-[11px] font-semibold text-muted">
+          <span className="mt-1 text-[13px] font-medium text-navy italic">
             Book. Drive. Easy.
           </span>
         ) : null}

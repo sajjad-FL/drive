@@ -10,6 +10,7 @@ import {
   TabAccountLink,
 } from "../components/account-entry";
 import { Brand, Icon } from "../components/brand";
+import { SiteNav } from "../components/site-nav";
 import { gaMeasurementId, googleSiteVerification, siteUrl } from "../lib/seo";
 import "./globals.css";
 
@@ -35,9 +36,9 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${sans.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col bg-mist pb-16 text-navy md:pb-0">
+      <body className="flex min-h-full flex-col overflow-x-clip bg-mist pb-16 text-navy md:pb-0">
         <header className="sticky top-0 z-20 border-b border-line bg-white/95 backdrop-blur">
-          <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-4 py-2.5 sm:px-6">
+          <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
             <Link
               href="/"
               aria-label="DriveKhom home"
@@ -45,29 +46,33 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             >
               <Brand />
             </Link>
-            <nav aria-label="App" className="hidden items-center gap-1 md:flex">
-              <Link
-                href="/"
-                className="inline-flex min-h-10 items-center rounded-lg px-3 text-sm font-semibold text-muted hover:bg-mist hover:text-navy"
-              >
-                Home
-              </Link>
-              <Link
-                href="/search"
-                className="inline-flex min-h-10 items-center rounded-lg px-3 text-sm font-semibold text-muted hover:bg-mist hover:text-navy"
-              >
-                Find a vehicle
-              </Link>
+            <nav aria-label="App" className="hidden items-center gap-2 md:flex">
+              <SiteNav />
+            </nav>
+            <div className="hidden items-center gap-4 md:flex">
               <Link
                 href="/account"
-                className="inline-flex min-h-10 items-center rounded-lg px-3 text-sm font-semibold text-muted hover:bg-mist hover:text-navy"
+                aria-label="Your bookings"
+                className="inline-flex size-11 items-center justify-center rounded-xl text-blue hover:bg-mist"
               >
-                Bookings
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  className="size-6"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+                  <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+                </svg>
               </Link>
               <Suspense fallback={<HeaderAccountFallback />}>
                 <HeaderAccountLink />
               </Suspense>
-            </nav>
+            </div>
             <span className="inline-flex items-center gap-1 rounded-full bg-sky px-3 py-1.5 text-xs font-bold text-navy md:hidden">
               <Icon name="pin" className="size-3.5 text-blue" />
               Kokrajhar

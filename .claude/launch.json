@@ -1,0 +1,55 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "api",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": [
+        "-NoProfile",
+        "-Command",
+        "$env:PORT='4210'; $env:E2E_WEB_ORIGIN='http://localhost:3200,http://localhost:8082,http://localhost:8092'; $env:E2E_STATE_DIR=(Join-Path $env:TEMP 'drivekhom-state'); pnpm --dir apps/api exec tsx src/e2e/server.ts"
+      ],
+      "port": 4210
+    },
+    {
+      "name": "web",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": [
+        "-NoProfile",
+        "-Command",
+        "$env:NEXT_DIST_DIR='.next-preview'; $env:API_URL='http://127.0.0.1:4210'; $env:AUTH_ACCESS_SECRET=([regex]::Match((Get-Content apps/api/test/env-fixture.ts -Raw), 'AUTH_ACCESS_SECRET:\\s*\"([^\"]+)\"').Groups[1].Value); pnpm --filter @drivekhom/web exec next dev -p 3200"
+      ],
+      "port": 3200
+    },
+    {
+      "name": "mobile",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": [
+        "-NoProfile",
+        "-Command",
+        "$env:NODE_OPTIONS='--max-old-space-size=8192'; $env:DRIVEKHOM_WEB_SPA='1'; Set-Location apps/mobile; npx expo start --web --port 8092 --clear"
+      ],
+      "port": 8092
+    },
+    {
+      "name": "web-2",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": [
+        "-NoProfile",
+        "-Command",
+        "$env:NEXT_DIST_DIR='.next-preview-2'; $env:API_URL='http://127.0.0.1:4211'; $env:AUTH_ACCESS_SECRET=([regex]::Match((Get-Content apps/api/test/env-fixture.ts -Raw), 'AUTH_ACCESS_SECRET:\\s*\"([^\"]+)\"').Groups[1].Value); pnpm --filter @drivekhom/web exec next dev -p 3202"
+      ],
+      "port": 3202
+    },
+    {
+      "name": "api-2",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": [
+        "-NoProfile",
+        "-Command",
+        "$env:PORT='4211'; $env:E2E_WEB_ORIGIN='http://localhost:3200,http://localhost:3202,http://localhost:8082,http://localhost:8092'; $env:E2E_STATE_DIR=(Join-Path $env:TEMP 'drivekhom-state-2'); pnpm --dir apps/api exec tsx src/e2e/server.ts"
+      ],
+      "port": 4211
+    }
+  ]
+}

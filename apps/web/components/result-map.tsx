@@ -6,32 +6,6 @@ export type MapPoint = { lng: number; lat: number; title: string; href: string }
 
 const token = process.env.NEXT_PUBLIC_MAPBOX_TOKEN ?? "";
 
-export function LocateButton() {
-  const [error, setError] = useState("");
-  return (
-    <div className="flex flex-col gap-2">
-      <button
-        type="button"
-        className="inline-flex min-h-12 items-center text-lg font-semibold text-blue"
-        onClick={() => {
-          navigator.geolocation.getCurrentPosition(
-            (position) => {
-              const params = new URLSearchParams(window.location.search);
-              params.set("lat", String(position.coords.latitude));
-              params.set("lng", String(position.coords.longitude));
-              window.location.search = params.toString();
-            },
-            () => setError("Location was not shared. Distance stays from the town."),
-          );
-        }}
-      >
-        Use my location for distance
-      </button>
-      {error ? <p className="text-base text-navy/80">{error}</p> : null}
-    </div>
-  );
-}
-
 /** Mapbox is fetched only after Show map. Worldview IN. */
 export function ResultMap({ points }: { points: MapPoint[] }) {
   const [open, setOpen] = useState(false);
