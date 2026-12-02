@@ -25,6 +25,7 @@ export type DeskLink = {
   group?: string;
   badge?: string;
 };
+export type DeskTab = { href: string; label: string; current?: boolean; badge?: string };
 export type DeskStat = {
   label: string;
   value: string;
@@ -52,8 +53,12 @@ export function DeskFrame({
   mobileMenu = true,
   hideHeader = false,
   back,
+  tabs,
+  phoneTabs = true,
+  phoneTitle,
+  wide = false,
 }: {
-  kicker: string;
+  kicker?: string;
   title: string;
   subtitle?: ReactNode;
   action?: ReactNode;
@@ -66,6 +71,14 @@ export function DeskFrame({
   hideHeader?: boolean;
   /** Phones: a back link above the title, for pages reached from a hub. */
   back?: { href: string; label: string };
+  /** Pages that share one menu item, as a row of tabs under the title. */
+  tabs?: DeskTab[];
+  /** Show the tabs on phones too. Off when phones reach those pages from a hub. */
+  phoneTabs?: boolean;
+  /** Phones: a title of its own when the tabs are not shown. */
+  phoneTitle?: string;
+  /** The dealer desk: a short menu beside wide content. */
+  wide?: boolean;
 }) {
   const groups: { name: string | undefined; items: DeskLink[] }[] = [];
   for (const item of items) {
@@ -75,14 +88,16 @@ export function DeskFrame({
   }
   return (
     <div className="desk flex flex-col gap-6 md:flex-row md:items-start lg:gap-8">
-      <aside className={`md:sticky md:top-24 md:w-60 md:shrink-0 ${mobileMenu ? "" : "max-md:hidden"}`}>
+      <aside className={`md:sticky md:top-24 md:shrink-0 ${wide ? "md:w-52" : "md:w-60"} ${mobileMenu ? "" : "max-md:hidden"}`}>
         <div className="md:rounded-[22px] md:border md:border-line md:bg-white md:p-3 md:shadow-[0_8px_28px_rgba(9,38,91,0.06)]">
-          <p className="hidden px-3 pt-1 text-[11px] font-bold tracking-[0.14em] text-muted uppercase md:block">
-            {kicker}
-          </p>
+          {kicker ? (
+            <p className="hidden px-3 pt-1 text-[11px] font-bold tracking-[0.14em] text-muted uppercase md:block">
+              {kicker}
+            </p>
+          ) : null}
           <nav
             aria-label={title}
-            className="flex gap-2 overflow-x-auto md:mt-2 pb-1 [scrollbar-width:none] md:flex-col md:gap-0 md:overflow-visible md:pb-0 [&::-webkit-scrollbar]:hidden"
+            className={`flex gap-2 overflow-x-auto pb-1 ${kicker ? "md:mt-2" : ""} [scrollbar-width:none] md:flex-col md:gap-0 md:overflow-visible md:pb-0 [&::-webkit-scrollbar]:hidden`}
           >
             {groups.map((group, at) => (
               <div
@@ -100,7 +115,9 @@ export function DeskFrame({
                     href={item.href}
                     aria-current={item.current ? "page" : undefined}
                     className={`inline-flex min-h-11 shrink-0 items-center gap-3 rounded-xl px-3 text-sm font-semibold max-md:border ${
-                      item.current
+                      item.current && wide
+                        ? "bg-sky text-blue"
+                        : item.current
                         ? "border-blue bg-blue text-white shadow-[0_8px_18px_-8px_rgba(7,85,232,0.7)]"
                         : "text-navy hover:bg-mist max-md:border-line max-md:bg-white"
                     }`}
@@ -108,14 +125,18 @@ export function DeskFrame({
                     {item.icon ? (
                       <DeskIcon
                         name={item.icon}
-                        className={`size-5 shrink-0 ${item.current ? "text-white" : "text-blue"}`}
+                        className={`size-5 shrink-0 ${item.current && !wide ? "text-white" : "text-blue"}`}
                       />
                     ) : null}
                     <span className="whitespace-nowrap md:flex-1">{item.label}</span>
                     {item.badge ? (
                       <span
                         className={`rounded-full px-2 py-0.5 text-xs font-bold ${
-                          item.current ? "bg-white/20 text-white" : "bg-sky text-blue"
+                          wide
+                            ? "bg-[#ef4444] text-white"
+                            : item.current
+                              ? "bg-white/20 text-white"
+                              : "bg-sky text-blue"
                         }`}
                       >
                         {item.badge}
@@ -146,16 +167,57 @@ export function DeskFrame({
         <div className={`flex flex-wrap items-end justify-between gap-4 ${hideHeader ? "hidden" : ""}`}>
           <div className="flex min-w-0 flex-col gap-2">
             <h1 className="text-[26px] font-extrabold tracking-tight text-navy sm:text-[34px]">
-              {title}
+              {phoneTitle ? (
+                <>
+                  <span className="md:hidden">{phoneTitle}</span>
+                  <span className="max-md:hidden">{title}</span>
+                </>
+              ) : (
+                title
+              )}
             </h1>
             {subtitle}
           </div>
           {action}
         </div>
+        {tabs ? <DeskTabs label={title} tabs={tabs} phone={phoneTabs} /> : null}
         {children}
         {footer ? <div className="md:hidden">{footer}</div> : null}
       </div>
     </div>
+  );
+}
+
+function DeskTabs({ label, tabs, phone }: { label: string; tabs: DeskTab[]; phone: boolean }) {
+  return (
+    <nav
+      aria-label={`${label} pages`}
+      className={`w-fit max-w-full gap-0.5 overflow-x-auto rounded-[14px] border border-line bg-white p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
+        phone ? "flex" : "hidden md:flex"
+      }`}
+    >
+      {tabs.map((tab) => (
+        <Link
+          key={tab.href}
+          href={tab.href}
+          aria-current={tab.current ? "page" : undefined}
+          className={`inline-flex min-h-10 shrink-0 items-center gap-1 rounded-[10px] px-2.5 text-[13px] font-semibold whitespace-nowrap sm:px-4 sm:text-sm ${
+            tab.current ? "bg-blue text-white" : "text-muted hover:bg-mist hover:text-navy"
+          }`}
+        >
+          {tab.label}
+          {tab.badge ? (
+            <span
+              className={`rounded-full px-1.5 text-xs leading-5 font-bold ${
+                tab.current ? "bg-white/20 text-white" : "bg-sky text-blue"
+              }`}
+            >
+              {tab.badge}
+            </span>
+          ) : null}
+        </Link>
+      ))}
+    </nav>
   );
 }
 

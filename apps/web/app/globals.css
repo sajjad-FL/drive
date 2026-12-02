@@ -335,6 +335,16 @@ button[class*="border-line"] {
   }
 }
 
+/* The dealer desk is as wide as the site header. */
+body:has([data-wide]:not([style*="display: none"], [style*="display: none"] *)) .page-shell {
+  max-width: 80rem;
+}
+@media (min-width: 64rem) {
+  body:has([data-wide]:not([style*="display: none"], [style*="display: none"] *)) .page-shell {
+    padding-inline: 2rem;
+  }
+}
+
 /* Site footer. */
 .footer-inner {
   display: grid;

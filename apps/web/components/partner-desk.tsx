@@ -101,12 +101,7 @@ export function PartnerDesk({
     case "profile":
       return <StoreProfile desk={desk} />;
     default:
-      return (
-        <>
-          <Requests desk={desk} />
-          <RecentBookings desk={desk} />
-        </>
-      );
+      return <Requests desk={desk} />;
   }
 }
 
@@ -117,42 +112,27 @@ function Requests({ desk }: { desk: Desk }) {
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-xl font-extrabold tracking-tight text-navy">New requests</h2>
         {rows.length > 0 ? (
-          <span className="rounded-full bg-sky px-3 py-1 text-sm font-bold text-blue">
+          <span className="rounded-full bg-[#fff4dc] px-3 py-1 text-xs font-bold text-[#b45309]">
             {rows.length} waiting
           </span>
         ) : null}
       </div>
       {rows.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 rounded-2xl bg-mist px-6 py-10 text-center">
-          <span className="flex size-14 items-center justify-center rounded-2xl bg-white text-blue shadow-[0_8px_20px_rgba(9,38,91,0.08)]">
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              className="size-7"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={1.9}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
+        <div className="flex items-center gap-3.5 rounded-2xl bg-mist p-4">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-white text-blue shadow-[0_8px_20px_rgba(9,38,91,0.08)]">
+            <Glyph className="size-6">
               <path d="M4 13h4l1.5 3h5L16 13h4" />
               <path d="M5.5 5h13L21 13v6H3v-6Z" />
-            </svg>
+            </Glyph>
           </span>
-          <p className="text-lg font-bold text-navy">No new requests</p>
-          <p className="max-w-sm text-sm leading-6 text-muted">
-            {desk.vehicles.length === 0
-              ? "List your first vehicle so customers can book it."
-              : "When a customer books one of your vehicles, it shows up here for you to accept."}
-          </p>
-          {desk.vehicles.length === 0 ? (
-            <Link
-              href="/partner?view=vehicles"
-              className="mt-1 inline-flex min-h-11 items-center rounded-xl bg-blue px-5 text-sm font-semibold text-white"
-            >
-              Add a vehicle
-            </Link>
-          ) : null}
+          <div className="min-w-0">
+            <p className="text-[15px] font-bold text-navy">No new requests</p>
+            <p className="text-sm text-muted">
+              {desk.vehicles.some((v) => v.listed && v.status === "approved")
+                ? "Accept or reject bookings here."
+                : "They show up here once a vehicle is live."}
+            </p>
+          </div>
         </div>
       ) : null}
       {rows.map((booking) => (
@@ -179,27 +159,44 @@ function RequestCard({
   const form = useForm();
   const [rejecting, setRejecting] = useState(false);
   return (
-    <article className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-4 shadow-[0_4px_16px_rgba(9,38,91,0.05)] sm:p-5">
+    <article className="flex flex-col gap-3.5 rounded-2xl border border-[#f4dfae] bg-[#fffdf7] p-3.5 sm:p-4">
       <div className="flex items-start gap-3">
         <VehicleThumb type={type} />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <div className="flex items-start justify-between gap-2">
-            <h3 className="truncate text-base font-bold text-navy">{name}</h3>
-            <StatusPill status={booking.status} />
+          <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
+            <h3 className="truncate text-[15px] font-bold text-navy">
+              {name} <span className="text-xs font-semibold text-muted">{shortId(booking.id)}</span>
+            </h3>
+            <TimeLeft acceptBy={booking.acceptBy} />
           </div>
-          <p className="text-xs font-semibold text-muted">{shortId(booking.id)}</p>
-          <p className="flex items-center gap-1.5 text-sm text-navy">
-            <CalendarGlyph />
+          <p className="text-[13px] text-navy">
             {kolkataLabel(booking.pickupAt)} to {kolkataLabel(booking.returnAt)}
+          </p>
+          <p className="text-[13px] text-muted">
+            {booking.acceptBy ? `Accept by ${kolkataLabel(booking.acceptBy)}` : "Accept time not set yet"}
           </p>
         </div>
       </div>
-      <div className="grid grid-cols-3 gap-2 rounded-xl bg-mist p-3 text-center">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
         <Money3 label="Collect" value={formatPaise(booking.partnerPayablePaise)} />
         <Money3 label="Deposit" value={formatPaise(booking.depositPaise)} />
         <Money3 label="Booking fee" value={formatPaise(booking.bookingFeePaise)} />
+        {rejecting ? null : (
+          <div className="grid grid-cols-2 gap-2 max-sm:w-full sm:ml-auto">
+            <button type="button" className={`${quietClass} min-h-11`} onClick={() => setRejecting(true)}>
+              Reject
+            </button>
+            <button
+              type="button"
+              className={`${buttonClass} min-h-11`}
+              disabled={form.pending}
+              onClick={() => void form.run(() => acceptRequest(booking.id))}
+            >
+              Accept
+            </button>
+          </div>
+        )}
       </div>
-      <Countdown acceptBy={booking.acceptBy} />
       {rejecting ? (
         <form
           className="flex flex-col gap-3"
@@ -226,21 +223,7 @@ function RequestCard({
             </button>
           </div>
         </form>
-      ) : (
-        <div className="grid grid-cols-2 gap-2">
-          <button type="button" className={quietClass} onClick={() => setRejecting(true)}>
-            Reject
-          </button>
-          <button
-            type="button"
-            className={buttonClass}
-            disabled={form.pending}
-            onClick={() => void form.run(() => acceptRequest(booking.id))}
-          >
-            Accept
-          </button>
-        </div>
-      )}
+      ) : null}
       <FormNote error={form.error} />
     </article>
   );
@@ -255,7 +238,7 @@ function Money3({ label, value }: { label: string; value: string }) {
   );
 }
 
-function Countdown({ acceptBy }: { acceptBy?: string }) {
+function TimeLeft({ acceptBy }: { acceptBy?: string }) {
   const [now, setNow] = useState(0);
   useEffect(() => {
     const start = window.setTimeout(() => setNow(Date.now()), 0);
@@ -265,16 +248,15 @@ function Countdown({ acceptBy }: { acceptBy?: string }) {
       window.clearInterval(id);
     };
   }, []);
-  const pill = "flex w-fit items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold";
-  if (!acceptBy) return <p className={`${pill} bg-mist text-muted`}>Accept time not set yet</p>;
-  if (now === 0) return <p className={`${pill} bg-[#fff4dc] text-[#b45309]`}>Accept by {kolkataLabel(acceptBy)}</p>;
+  if (!acceptBy || now === 0) return null;
+  const pill = "shrink-0 rounded-full px-2.5 py-1 text-xs font-bold";
   const left = new Date(acceptBy).getTime() - now;
   if (left <= 0) return <p className={`${pill} bg-mist text-muted`}>Accept time has passed</p>;
   const minutes = Math.floor(left / 60_000);
   const seconds = Math.floor((left % 60_000) / 1000);
   return (
     <p className={`${pill} bg-[#fff4dc] text-[#b45309]`}>
-      Accept by {kolkataLabel(acceptBy)} · {minutes}m {String(seconds).padStart(2, "0")}s left
+      {minutes}m {String(seconds).padStart(2, "0")}s left
     </p>
   );
 }
@@ -1738,37 +1720,6 @@ function Bookings({ desk }: { desk: Desk }) {
           ))}
         </ul>
       )}
-      <div className="grid gap-2 sm:grid-cols-3">
-        <HubLink href="/partner?view=calendar" icon={<CalendarGlyph />} label="Availability" />
-        <HubLink href="/partner?view=handover" icon={<KeyGlyph />} label="Hand over" />
-        <HubLink href="/partner?view=returns" icon={<ReturnGlyph />} label="Take return" />
-      </div>
-    </div>
-  );
-}
-
-/** Dashboard: the latest bookings that are not waiting for an answer. */
-function RecentBookings({ desk }: { desk: Desk }) {
-  const recent = desk.bookings
-    .filter((b) => b.status !== "REQUESTED")
-    .sort((a, b) => Date.parse(b.pickupAt) - Date.parse(a.pickupAt))
-    .slice(0, 3);
-  if (recent.length === 0) return null;
-  return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-between">
-        <h2 className="text-xl font-extrabold tracking-tight text-navy">Recent bookings</h2>
-        <Link href="/partner?view=bookings" className="text-sm font-bold text-blue">
-          View all →
-        </Link>
-      </div>
-      <ul className="flex flex-col gap-3">
-        {recent.map((booking) => (
-          <li key={booking.id}>
-            <BookingRow desk={desk} booking={booking} />
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }
@@ -1851,7 +1802,7 @@ function StoreProfile({ desk }: { desk: Desk }) {
           <span className="absolute -top-9 left-5 flex size-[72px] items-center justify-center rounded-[22px] border-4 border-white bg-sky text-blue shadow-[0_10px_24px_rgba(9,38,91,0.18)]">
             <StoreGlyph />
           </span>
-          <h1 className="text-2xl font-extrabold tracking-tight text-navy">{desk.shopName}</h1>
+          <p className="text-2xl font-extrabold tracking-tight text-navy">{desk.shopName}</p>
           <span
             className={`w-fit rounded-full px-2.5 py-1 text-xs font-bold ${
               approved ? "bg-ok-soft text-ok" : "bg-[#fff4dc] text-[#b45309]"
@@ -1867,7 +1818,8 @@ function StoreProfile({ desk }: { desk: Desk }) {
           ) : null}
         </div>
       </div>
-      <ul className="overflow-hidden rounded-[20px] border border-line bg-white shadow-[0_4px_16px_rgba(9,38,91,0.05)]">
+      {/* Wider screens have these as tabs. */}
+      <ul className="overflow-hidden rounded-[20px] border border-line bg-white shadow-[0_4px_16px_rgba(9,38,91,0.05)] md:hidden">
         {rows.map((row) => (
           <li key={row.href} className="border-b border-line last:border-0">
             <Link href={row.href} className="flex min-h-16 items-center gap-3 px-4 hover:bg-mist">
@@ -1919,19 +1871,6 @@ function FilterTabs({
         );
       })}
     </div>
-  );
-}
-
-function HubLink({ href, icon, label }: { href: string; icon: ReactNode; label: string }) {
-  return (
-    <Link
-      href={href}
-      className="flex min-h-12 items-center gap-2 rounded-xl border border-line bg-white px-4 text-sm font-semibold text-navy hover:border-sky-line"
-    >
-      <span className="text-blue">{icon}</span>
-      {label}
-      <span className="ml-auto text-muted">›</span>
-    </Link>
   );
 }
 
@@ -2020,18 +1959,6 @@ const CalendarGlyph = ({ big = false }: { big?: boolean }) => (
   <Glyph className={big ? "size-7" : "size-4 text-muted"}>
     <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
     <path d="M3.5 10h17M8 3v4M16 3v4" />
-  </Glyph>
-);
-const KeyGlyph = () => (
-  <Glyph className="size-5">
-    <circle cx="8" cy="15" r="4" />
-    <path d="m10.9 12.1 8.6-8.6M16 7l2.5 2.5M14 9l2 2" />
-  </Glyph>
-);
-const ReturnGlyph = () => (
-  <Glyph className="size-5">
-    <path d="M9 14 4 9l5-5" />
-    <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
   </Glyph>
 );
 const StarGlyph = () => (

@@ -7,12 +7,11 @@ import {
   DeskFrame,
   DeskIcon,
   SignOutButton,
-  StatGrid,
-  type DeskIconName,
   type DeskLink,
+  type DeskTab,
 } from "../../components/desk-frame";
 import { PartnerDesk } from "../../components/partner-desk";
-import { PageMain } from "../../components/page-main";
+import { ShopDashboard } from "../../components/shop-dashboard";
 import { signOut } from "../login/actions";
 import { authed } from "../../lib/authed";
 import {
@@ -22,7 +21,6 @@ import {
   type Desk,
   type PartnerView,
 } from "../../lib/partner-desk";
-import { formatPaise } from "../../lib/when";
 import { pageMeta } from "../../lib/seo";
 
 export const metadata = pageMeta({
@@ -32,38 +30,10 @@ export const metadata = pageMeta({
   index: false,
 });
 
-const MENU: Record<PartnerView, { icon: DeskIconName; group: string }> = {
-  requests: { icon: "inbox", group: "Overview" },
-  bookings: { icon: "calendar", group: "Bookings" },
-  calendar: { icon: "calendar", group: "Bookings" },
-  handover: { icon: "key", group: "Bookings" },
-  returns: { icon: "return", group: "Bookings" },
-  vehicles: { icon: "vehicle", group: "Fleet" },
-  pickups: { icon: "pin", group: "Fleet" },
-  documents: { icon: "file", group: "Fleet" },
-  earnings: { icon: "wallet", group: "Money" },
-  reviews: { icon: "star", group: "Money" },
-  profile: { icon: "store", group: "Account" },
-  settings: { icon: "settings", group: "Account" },
-};
+type Section = "home" | "bookings" | "vehicles" | "earnings" | "profile";
 
-const ORDER: PartnerView[] = [
-  "requests",
-  "bookings",
-  "calendar",
-  "handover",
-  "returns",
-  "vehicles",
-  "pickups",
-  "documents",
-  "earnings",
-  "reviews",
-  "profile",
-  "settings",
-];
-
-/** Phones: which bottom tab a view belongs to, and where its back link goes. */
-const TAB_OF: Record<PartnerView, "home" | "vehicles" | "bookings" | "earnings" | "profile"> = {
+/** The menu item (and phone tab) each view belongs to. */
+const SECTION_OF: Record<PartnerView, Section> = {
   requests: "home",
   bookings: "bookings",
   calendar: "bookings",
@@ -78,33 +48,68 @@ const TAB_OF: Record<PartnerView, "home" | "vehicles" | "bookings" | "earnings" 
   settings: "profile",
 };
 
-function shopLinks(current?: PartnerView, newRequests = 0): DeskLink[] {
-  return ORDER.map((id) => {
-    const view = PARTNER_VIEWS.find((row) => row.id === id)!;
-    return {
-      href: id === "requests" ? "/partner" : `/partner?view=${id}`,
-      label: view.label,
-      current: id === current,
-      icon: MENU[id].icon,
-      group: MENU[id].group,
-      badge: id === "requests" && newRequests > 0 ? String(newRequests) : undefined,
-    };
+const MENU = [
+  { id: "home", label: "Dashboard", href: "/partner", icon: "inbox" },
+  { id: "bookings", label: "Bookings", href: "/partner?view=bookings", icon: "calendar" },
+  { id: "vehicles", label: "Vehicles", href: "/partner?view=vehicles", icon: "vehicle" },
+  { id: "earnings", label: "Earnings", href: "/partner?view=earnings", icon: "wallet" },
+  { id: "profile", label: "Store profile", href: "/partner?view=profile", icon: "store" },
+] as const;
+
+function shopLinks(current?: Section, newRequests = 0): DeskLink[] {
+  return MENU.map((item) => ({
+    href: item.href,
+    label: item.label,
+    icon: item.icon,
+    current: item.id === current,
+    badge: item.id === "home" && newRequests > 0 ? String(newRequests) : undefined,
+  }));
+}
+
+/** Tabs for the menu items that hold more than one page. */
+function shopTabs(view: PartnerView, desk: Desk | null): DeskTab[] | undefined {
+  const tab = (id: PartnerView, label: string, count = 0): DeskTab => ({
+    href: `/partner?view=${id}`,
+    label,
+    current: id === view,
+    badge: count > 0 ? String(count) : undefined,
   });
+  const status = (name: string) =>
+    desk?.bookings.filter((booking) => booking.status === name).length;
+  switch (SECTION_OF[view]) {
+    case "bookings":
+      return [
+        tab("bookings", "All bookings"),
+        tab("calendar", "Calendar"),
+        tab("handover", "Handover", status("CONFIRMED")),
+        tab("returns", "Return", status("ON_TRIP")),
+      ];
+    case "profile":
+      return [
+        tab("profile", "Profile"),
+        tab("pickups", "Pickup points"),
+        tab("documents", "Documents", desk?.documents.filter((doc) => doc.warning !== "ok").length),
+        tab("reviews", "Reviews"),
+        tab("settings", "Settings"),
+      ];
+    default:
+      return undefined;
+  }
 }
 
 const signOutRow = <SignOutButton action={signOut} />;
 
 export default function PartnerPage({ searchParams }: PageProps<"/partner">) {
   return (
-    <PageMain plain>
+    <main data-wide className="flex w-full flex-col gap-5">
       <Suspense
         fallback={
           <DeskFrame
-            kicker="Shop"
             title="Your shop"
             items={shopLinks()}
             footer={signOutRow}
             mobileMenu={false}
+            wide
           >
             <p className="text-lg">Loading your shop…</p>
           </DeskFrame>
@@ -112,7 +117,7 @@ export default function PartnerPage({ searchParams }: PageProps<"/partner">) {
       >
         <Shop searchParams={searchParams} />
       </Suspense>
-    </PageMain>
+    </main>
   );
 }
 
@@ -125,25 +130,25 @@ async function Shop({ searchParams }: Pick<PageProps<"/partner">, "searchParams"
   const requests = desk
     ? desk.bookings.filter((booking) => booking.status === "REQUESTED").length
     : 0;
-  const title = PARTNER_VIEWS.find((row) => row.id === view)?.label ?? "Your shop";
-  const tab = TAB_OF[view];
-  const back =
-    view === "pickups" || view === "documents" || view === "reviews" || view === "settings"
-      ? { href: "/partner?view=profile", label: "Store profile" }
-      : view === "calendar" || view === "handover" || view === "returns"
-        ? { href: "/partner?view=bookings", label: "Bookings" }
-        : undefined;
+  const section = SECTION_OF[view];
+  const viewLabel = PARTNER_VIEWS.find((row) => row.id === view)?.label ?? "Your shop";
+  const title = MENU.find((item) => item.id === section)?.label ?? viewLabel;
+  // Phones open these from the Store profile list, so they get a back link, not the tabs.
+  const fromHub = section === "profile" && view !== "profile";
 
   return (
     <div data-hide-tabs className="contents">
       <DeskFrame
-        kicker="Shop"
         title={title}
-        hideHeader={view === "requests" || view === "profile"}
-        back={back}
+        phoneTitle={fromHub ? viewLabel : undefined}
+        hideHeader={view === "requests"}
+        back={fromHub ? { href: "/partner?view=profile", label: "Store profile" } : undefined}
+        tabs={shopTabs(view, desk)}
+        phoneTabs={section !== "profile"}
         mobileMenu={false}
-        items={shopLinks(view, requests)}
+        items={shopLinks(section, requests)}
         footer={signOutRow}
+        wide
       >
         {!result.ok ? (
           <p className="text-lg">{result.error}</p>
@@ -152,115 +157,27 @@ async function Shop({ searchParams }: Pick<PageProps<"/partner">, "searchParams"
         ) : view === "settings" ? (
           <DeleteAccountForm />
         ) : (
-          <ShopBody desk={desk} view={view} requests={requests} />
+          <ShopBody desk={desk} view={view} />
         )}
       </DeskFrame>
-      <ShopTabBar tab={tab} requests={requests} />
+      <ShopTabBar tab={section} requests={requests} />
     </div>
   );
 }
 
-function ShopBody({
-  desk,
-  view,
-  requests,
-}: {
-  desk: Desk;
-  view: PartnerView;
-  requests: number;
-}) {
-  const rated = desk.reviews.length;
-  const average = rated
-    ? (desk.reviews.reduce((sum, review) => sum + review.rating, 0) / rated).toFixed(1)
-    : null;
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(
-    new Date(),
+function ShopBody({ desk, view }: { desk: Desk; view: PartnerView }) {
+  const body = (
+    <PartnerDesk
+      desk={desk}
+      cars={CARS_ENABLED}
+      rentalConsent={RENTAL_LICENCE_CONSENT}
+      view={view}
+    />
   );
-  const todays = desk.bookings.filter(
-    (booking) =>
-      ["REQUESTED", "CONFIRMED", "ON_TRIP"].includes(booking.status) &&
-      new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(
-        new Date(booking.pickupAt),
-      ) === today,
-  ).length;
-  const attention = desk.documents.filter((doc) => doc.warning !== "ok").length;
-  return (
-    <>
-      {view === "requests" ? (
-        <>
-          <div className="relative overflow-hidden rounded-[26px] bg-navy-deep p-6 text-white sm:p-8">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_95%_-20%,rgba(45,140,255,0.6),transparent_50%),radial-gradient(circle_at_0%_120%,rgba(45,140,255,0.25),transparent_45%)]"
-            />
-            <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-center gap-4">
-                <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-white/12 text-[#7fc4ff] ring-1 ring-white/15">
-                  <DeskIcon name="store" className="size-7" />
-                </span>
-                <div className="flex flex-col gap-1">
-                  <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
-                    Welcome back, {desk.shopName}
-                  </h1>
-                  <p className="text-sm text-white/80">
-                    {requests
-                      ? `${requests} new ${requests === 1 ? "request is" : "requests are"} waiting for you.`
-                      : attention
-                        ? `${attention} ${attention === 1 ? "document needs" : "documents need"} attention.`
-                        : "Here is how your shop is doing today."}
-                  </p>
-                </div>
-              </div>
-              <Link
-                href={desk.pickups.length ? "/partner?view=vehicles" : "/partner?view=pickups"}
-                className="inline-flex min-h-11 w-fit items-center gap-2 rounded-xl bg-white px-4 text-sm font-bold text-blue hover:bg-sky"
-              >
-                <DeskIcon name="plus" className="size-5" />
-                {desk.pickups.length ? "Add a vehicle" : "Add a pickup point"}
-              </Link>
-            </div>
-          </div>
-          <StatGrid
-            stats={[
-              {
-                label: "Today's bookings",
-                value: String(todays),
-                icon: "calendar",
-                tone: "blue",
-                hint: requests ? `${requests} waiting for you` : "Pickups starting today",
-              },
-              {
-                label: "Total vehicles",
-                value: String(desk.vehicles.length),
-                icon: "vehicle",
-                tone: "teal",
-                hint: `${desk.vehicles.filter((v) => v.listed && v.status === "approved").length} available`,
-              },
-              {
-                label: "Total earnings",
-                value: formatPaise(desk.earnings.completed.partnerPaise),
-                icon: "rupee",
-                tone: "green",
-                hint: `${formatPaise(desk.earnings.open.partnerPaise)} still open`,
-              },
-              {
-                label: "Rating",
-                value: average ?? "—",
-                icon: "star",
-                tone: "amber",
-                hint: rated ? `${rated} ${rated === 1 ? "review" : "reviews"}` : "No reviews yet",
-              },
-            ]}
-          />
-        </>
-      ) : null}
-      <PartnerDesk
-        desk={desk}
-        cars={CARS_ENABLED}
-        rentalConsent={RENTAL_LICENCE_CONSENT}
-        view={view}
-      />
-    </>
+  return view === "requests" ? (
+    <ShopDashboard desk={desk} now={new Date()} requests={body} />
+  ) : (
+    body
   );
 }
 
