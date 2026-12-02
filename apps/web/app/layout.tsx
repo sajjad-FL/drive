@@ -49,7 +49,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <MobileMenu />
             </Suspense>
             <Link
-              href="/"
+              href="/search"
               aria-label="DriveKhom home"
               className="inline-flex min-h-11 items-center"
             >
@@ -73,8 +73,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <div className="page-shell mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 pt-6 sm:px-6 sm:pt-8">
           {children}
         </div>
-        <footer className="mt-10 border-t border-line bg-white">
-          <div className="mx-auto flex w-full max-w-5xl flex-col gap-1 px-4 pt-6 sm:px-6">
+        <footer className="site-footer mt-10 border-t border-line bg-white">
+          <div className="footer-brand mx-auto flex w-full max-w-5xl flex-col gap-1 px-4 pt-6 sm:px-6">
             <Brand />
             <p className="mt-2 max-w-md text-sm leading-6 text-muted">
               One app, the town&apos;s verified rental shops. Pay the booking fee in the
@@ -83,7 +83,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </div>
           <nav
             aria-label="Policies"
-            className="mx-auto flex w-full max-w-5xl flex-col px-4 py-3 sm:flex-row sm:flex-wrap sm:gap-x-5 sm:px-6"
+            className="footer-links mx-auto flex w-full max-w-5xl flex-col px-4 py-3 sm:flex-row sm:flex-wrap sm:gap-x-5 sm:px-6"
           >
             <Link
               href="/how-it-works"
@@ -129,7 +129,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           <div className="mx-auto flex w-full max-w-lg">
             <Link
-              href="/"
+              href="/search"
               className="inline-flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-bold text-blue"
             >
               <Icon name="home" />

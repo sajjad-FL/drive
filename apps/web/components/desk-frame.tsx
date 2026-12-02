@@ -49,6 +49,9 @@ export function DeskFrame({
   items,
   footer,
   children,
+  mobileMenu = true,
+  hideHeader = false,
+  back,
 }: {
   kicker: string;
   title: string;
@@ -57,6 +60,12 @@ export function DeskFrame({
   items: DeskLink[];
   footer?: ReactNode;
   children: ReactNode;
+  /** Show the scrolling chip menu on phones. Off when the page has its own tab bar. */
+  mobileMenu?: boolean;
+  /** Skip the title row, for pages that open with their own banner. */
+  hideHeader?: boolean;
+  /** Phones: a back link above the title, for pages reached from a hub. */
+  back?: { href: string; label: string };
 }) {
   const groups: { name: string | undefined; items: DeskLink[] }[] = [];
   for (const item of items) {
@@ -66,14 +75,14 @@ export function DeskFrame({
   }
   return (
     <div className="desk flex flex-col gap-6 md:flex-row md:items-start lg:gap-8">
-      <aside className="md:sticky md:top-24 md:w-60 md:shrink-0">
+      <aside className={`md:sticky md:top-24 md:w-60 md:shrink-0 ${mobileMenu ? "" : "max-md:hidden"}`}>
         <div className="md:rounded-[22px] md:border md:border-line md:bg-white md:p-3 md:shadow-[0_8px_28px_rgba(9,38,91,0.06)]">
-          <p className="px-3 pt-1 text-[11px] font-bold tracking-[0.14em] text-muted uppercase">
+          <p className="hidden px-3 pt-1 text-[11px] font-bold tracking-[0.14em] text-muted uppercase md:block">
             {kicker}
           </p>
           <nav
             aria-label={title}
-            className="mt-2 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] md:flex-col md:gap-0 md:overflow-visible md:pb-0 [&::-webkit-scrollbar]:hidden"
+            className="flex gap-2 overflow-x-auto md:mt-2 pb-1 [scrollbar-width:none] md:flex-col md:gap-0 md:overflow-visible md:pb-0 [&::-webkit-scrollbar]:hidden"
           >
             {groups.map((group, at) => (
               <div
@@ -122,10 +131,21 @@ export function DeskFrame({
           ) : null}
         </div>
       </aside>
-      <div className="flex min-w-0 flex-1 flex-col gap-5">
-        <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex min-w-0 flex-1 flex-col gap-4 md:gap-5">
+        {back ? (
+          <Link
+            href={back.href}
+            className="-mb-3 inline-flex min-h-10 w-fit items-center gap-1.5 text-sm font-semibold text-blue md:hidden"
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+              <path d="M19 12H5M11 6l-6 6 6 6" />
+            </svg>
+            {back.label}
+          </Link>
+        ) : null}
+        <div className={`flex flex-wrap items-end justify-between gap-4 ${hideHeader ? "hidden" : ""}`}>
           <div className="flex min-w-0 flex-col gap-2">
-            <h1 className="text-3xl font-extrabold tracking-tight text-navy sm:text-[34px]">
+            <h1 className="text-[26px] font-extrabold tracking-tight text-navy sm:text-[34px]">
               {title}
             </h1>
             {subtitle}

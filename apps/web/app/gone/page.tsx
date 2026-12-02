@@ -1,4 +1,4 @@
-import { PageMain, TextLink } from "../../components/page-main";
+import { LostPage } from "../../components/lost-page";
 import { pageMeta } from "../../lib/seo";
 
 export const metadata = pageMeta({
@@ -10,12 +10,6 @@ export const metadata = pageMeta({
 
 export default function GonePage() {
   return (
-    <PageMain>
-      <h1 className="text-4xl font-semibold tracking-tight text-navy">Page not found</h1>
-      <p className="text-lg leading-8 text-navy/80">
-        That vehicle or shop is no longer listed.
-      </p>
-      <TextLink href="/">Back to the home page</TextLink>
-    </PageMain>
+    <LostPage title="Page not found" text="That vehicle or shop is no longer listed." />
   );
 }

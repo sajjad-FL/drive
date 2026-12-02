@@ -312,7 +312,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 /** The desk's views, in side-menu order. The first one opens by default. */
 export const PARTNER_VIEWS = [
-  { id: "requests", label: "Requests" },
+  { id: "requests", label: "Dashboard" },
+  { id: "bookings", label: "Bookings" },
   { id: "calendar", label: "Calendar" },
   { id: "vehicles", label: "Vehicles" },
   { id: "pickups", label: "Pickup points" },
@@ -321,6 +322,7 @@ export const PARTNER_VIEWS = [
   { id: "returns", label: "Return" },
   { id: "earnings", label: "Earnings" },
   { id: "reviews", label: "Reviews" },
+  { id: "profile", label: "Store profile" },
   { id: "settings", label: "Settings" },
 ] as const;
 

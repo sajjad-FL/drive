@@ -25,7 +25,7 @@ export async function requestOtp(
   phone: string,
 ): Promise<ApiResult<{ expiresIn: number; devCode?: string }>> {
   const result = await post("/auth/otp/request", { phone });
-  if (!result.ok) return { ok: false, error: errorMessage(result.body) };
+  if (!result.ok) return { ok: false, error: errorMessage(result.body, result.status) };
   if (!isRecord(result.body) || typeof result.body.expiresIn !== "number") {
     return { ok: false, error: "Unexpected login response" };
   }
@@ -75,6 +75,7 @@ export async function logout(refreshToken: string, origin: string): Promise<void
 
 type Raw = {
   ok: boolean;
+  status?: number;
   body: unknown;
   refreshToken?: string;
   refreshMaxAge?: number;
@@ -102,7 +103,7 @@ async function post(
       body: JSON.stringify(payload),
     });
   } catch {
-    return { ok: false, body: { error: "The server did not respond" } };
+    return { ok: false, status: 503, body: { error: "The server did not respond" } };
   }
   if (response.status === 204) return { ok: true, body: null };
   let body: unknown = null;
@@ -114,6 +115,7 @@ async function post(
   const refresh = refreshCookie(response.headers.getSetCookie());
   return {
     ok: response.ok,
+    status: response.status,
     body,
     refreshToken: refresh?.value,
     refreshMaxAge: refresh?.maxAge,
@@ -121,7 +123,7 @@ async function post(
 }
 
 function readLogin(result: Raw): ApiResult<LoginResult> {
-  if (!result.ok) return { ok: false, error: errorMessage(result.body) };
+  if (!result.ok) return { ok: false, error: errorMessage(result.body, result.status) };
   if (!isRecord(result.body)) return { ok: false, error: "Unexpected login response" };
   if (
     result.body.secondFactorRequired === true &&
@@ -180,11 +182,17 @@ function refreshCookie(lines: string[]): { value: string; maxAge: number } | und
   return undefined;
 }
 
-function errorMessage(body: unknown): string {
-  if (isRecord(body) && typeof body.error === "string" && body.error.length > 0) {
-    return body.error;
+/** Server-side failures (5xx) get a plain message; the details go to the server log. */
+const SERVER_TROUBLE = "Something went wrong on our side. Try again in a minute.";
+
+function errorMessage(body: unknown, status = 400): string {
+  const raw =
+    isRecord(body) && typeof body.error === "string" && body.error.length > 0 ? body.error : "";
+  if (status >= 500) {
+    if (raw) console.error(`API ${status}: ${raw}`);
+    return SERVER_TROUBLE;
   }
-  return "Request failed";
+  return raw || "Request failed";
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

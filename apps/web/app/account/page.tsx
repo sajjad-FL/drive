@@ -1,8 +1,14 @@
 import { Suspense } from "react";
 import { DeleteAccountForm } from "../../components/delete-account-form";
 import { signOut } from "../login/actions";
-import { DeskFrame, SignOutButton } from "../../components/desk-frame";
-import { PageMain, TextLink } from "../../components/page-main";
+import Link from "next/link";
+import {
+  DeskFrame,
+  DeskIcon,
+  SignOutButton,
+  type DeskLink,
+} from "../../components/desk-frame";
+import { PageMain } from "../../components/page-main";
 import { authed } from "../../lib/authed";
 import { loadVehicle } from "../../lib/catalog";
 import { formatWhen } from "../../lib/listing";
@@ -16,10 +22,10 @@ export const metadata = pageMeta({
   index: false,
 });
 
-const tripLinks = [
-  { href: "#trips", label: "Trips", current: true },
-  { href: "/account/licence", label: "Driving licence" },
-  { href: "/search", label: "Find a vehicle" },
+const tripLinks: DeskLink[] = [
+  { href: "#trips", label: "Trips", current: true, icon: "calendar" },
+  { href: "/account/licence", label: "Driving licence", icon: "file" },
+  { href: "/search", label: "Find a vehicle", icon: "vehicle" },
 ];
 
 export default function AccountPage() {
@@ -66,12 +72,20 @@ async function TripList() {
   }
   if (bookings.length === 0) {
     return (
-      <div className="flex flex-col items-start gap-2">
-        <p className="text-base font-semibold text-navy">You have no bookings yet.</p>
-        <p className="text-sm leading-6 text-muted">
+      <div className="flex flex-col items-center gap-3 rounded-2xl bg-mist px-6 py-10 text-center">
+        <span className="flex size-14 items-center justify-center rounded-2xl bg-white text-blue shadow-[0_8px_20px_rgba(9,38,91,0.08)]">
+          <DeskIcon name="calendar" className="size-7" />
+        </span>
+        <p className="text-lg font-bold text-navy">No bookings yet</p>
+        <p className="max-w-sm text-sm leading-6 text-muted">
           When you book a scooter or bike, the trip shows up here.
         </p>
-        <TextLink href="/search">Find a vehicle</TextLink>
+        <Link
+          href="/search"
+          className="mt-1 inline-flex min-h-11 items-center rounded-xl bg-blue px-5 text-sm font-semibold text-white"
+        >
+          Find a vehicle
+        </Link>
       </div>
     );
   }
@@ -88,8 +102,11 @@ async function TripList() {
       {bookings.map((booking, index) => (
         <li
           key={booking.id}
-          className="relative flex items-center gap-3 rounded-2xl border border-line bg-white p-4 hover:border-sky-line"
+          className="relative flex items-center gap-4 rounded-2xl border border-line bg-white p-4 shadow-[0_4px_16px_rgba(9,38,91,0.05)] hover:border-sky-line"
         >
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-sky text-blue">
+            <DeskIcon name="vehicle" className="size-6" />
+          </span>
           <span className="flex min-w-0 flex-1 flex-col gap-1">
             <span className="self-start rounded-full bg-sky px-2.5 py-0.5 text-xs font-extrabold text-blue">
               {statusLabel(booking.status)}
@@ -104,9 +121,9 @@ async function TripList() {
               {formatWhen(booking.pickupAt)} to {formatWhen(booking.returnAt)}
             </span>
           </span>
-          <span aria-hidden="true" className="text-2xl text-muted">
-            ›
-          </span>
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 shrink-0 text-muted" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+            <path d="m9 6 6 6-6 6" />
+          </svg>
         </li>
       ))}
     </ul>

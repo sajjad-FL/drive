@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { JsonLd } from "../../components/json-ld";
-import { PageMain, TextLink } from "../../components/page-main";
+import { PageMain } from "../../components/page-main";
+import { InfoCard, InfoHero, RelatedPages } from "../../components/info-page";
 import { pageMeta } from "../../lib/seo";
 import { breadcrumbList, graph } from "../../lib/structured";
 
@@ -12,7 +13,7 @@ export const metadata: Metadata = pageMeta({
 
 export default function HowItWorksPage() {
   return (
-    <PageMain>
+    <PageMain plain narrow>
       <JsonLd
         data={graph([
           breadcrumbList([
@@ -21,43 +22,89 @@ export default function HowItWorksPage() {
           ]),
         ])}
       />
-      <h1 className="text-4xl font-semibold tracking-tight text-navy">
-        How booking works
-      </h1>
-      <ol className="flex list-decimal flex-col gap-4 pl-5 text-lg leading-8 text-navy/80">
-        <li>Open a town that has vehicles, and choose a scooter or a bike.</li>
-        <li>
-          Sign in with your phone. We text a 6-digit code. That number is your account.
+      <InfoHero
+        icon="steps"
+        eyebrow="Booking guide"
+        title="How booking works"
+        lead="From a phone code to handing the keys back, in eight steps."
+      />
+      <InfoCard>
+        <ol className="relative flex flex-col before:absolute before:top-5 before:bottom-5 before:left-5 before:w-0.5 before:bg-sky-line before:content-['']">
+        <li className="relative flex gap-4 pb-6 last:pb-0">
+          <span className="relative z-10 flex size-10 shrink-0 items-center justify-center rounded-full bg-blue text-sm font-extrabold text-white shadow-[0_6px_14px_-6px_rgba(7,85,232,0.8)]">
+            1
+          </span>
+          <div className="flex flex-col gap-1 pt-1.5">
+            <h2 className="text-lg font-bold text-navy">Choose a vehicle</h2>
+            <p className="text-base leading-7 text-navy/80">Open a town that has vehicles, and choose a scooter or a bike.</p>
+          </div>
         </li>
-        <li>
-          You need an approved driving licence for that vehicle, still valid on the day
-          you bring it back.
+        <li className="relative flex gap-4 pb-6 last:pb-0">
+          <span className="relative z-10 flex size-10 shrink-0 items-center justify-center rounded-full bg-blue text-sm font-extrabold text-white shadow-[0_6px_14px_-6px_rgba(7,85,232,0.8)]">
+            2
+          </span>
+          <div className="flex flex-col gap-1 pt-1.5">
+            <h2 className="text-lg font-bold text-navy">Sign in with your phone</h2>
+            <p className="text-base leading-7 text-navy/80">We text a 6-digit code. That number is your account.</p>
+          </div>
         </li>
-        <li>
-          Pay the booking fee in the app. The price is locked then. The vehicle is held
-          while the payment goes through. The rest of the rent and the refundable deposit
-          are paid to the shop at pickup.
+        <li className="relative flex gap-4 pb-6 last:pb-0">
+          <span className="relative z-10 flex size-10 shrink-0 items-center justify-center rounded-full bg-blue text-sm font-extrabold text-white shadow-[0_6px_14px_-6px_rgba(7,85,232,0.8)]">
+            3
+          </span>
+          <div className="flex flex-col gap-1 pt-1.5">
+            <h2 className="text-lg font-bold text-navy">Have your licence ready</h2>
+            <p className="text-base leading-7 text-navy/80">You need an approved driving licence for that vehicle, still valid on the day you bring it back.</p>
+          </div>
         </li>
-        <li>
-          The shop accepts the request. If the shop is closed, the time to accept starts
-          when it opens. A rejection or no answer refunds the booking fee.
+        <li className="relative flex gap-4 pb-6 last:pb-0">
+          <span className="relative z-10 flex size-10 shrink-0 items-center justify-center rounded-full bg-blue text-sm font-extrabold text-white shadow-[0_6px_14px_-6px_rgba(7,85,232,0.8)]">
+            4
+          </span>
+          <div className="flex flex-col gap-1 pt-1.5">
+            <h2 className="text-lg font-bold text-navy">Pay the booking fee</h2>
+            <p className="text-base leading-7 text-navy/80">Pay the booking fee in the app. The price is locked then. The vehicle is held while the payment goes through. The rest of the rent and the refundable deposit are paid to the shop at pickup.</p>
+          </div>
         </li>
-        <li>
-          At pickup the shop checks your original licence, photographs the vehicle, and
-          enters the code shown on your phone. The trip starts only after that.
+        <li className="relative flex gap-4 pb-6 last:pb-0">
+          <span className="relative z-10 flex size-10 shrink-0 items-center justify-center rounded-full bg-blue text-sm font-extrabold text-white shadow-[0_6px_14px_-6px_rgba(7,85,232,0.8)]">
+            5
+          </span>
+          <div className="flex flex-col gap-1 pt-1.5">
+            <h2 className="text-lg font-bold text-navy">The shop accepts</h2>
+            <p className="text-base leading-7 text-navy/80">The shop accepts the request. If the shop is closed, the time to accept starts when it opens. A rejection or no answer refunds the booking fee.</p>
+          </div>
         </li>
-        <li>
-          Bring it back with the fuel rule on the vehicle page. Extra kilometres, a late
-          return, and damage are paid to the shop and written down in the app.
+        <li className="relative flex gap-4 pb-6 last:pb-0">
+          <span className="relative z-10 flex size-10 shrink-0 items-center justify-center rounded-full bg-blue text-sm font-extrabold text-white shadow-[0_6px_14px_-6px_rgba(7,85,232,0.8)]">
+            6
+          </span>
+          <div className="flex flex-col gap-1 pt-1.5">
+            <h2 className="text-lg font-bold text-navy">Pick it up</h2>
+            <p className="text-base leading-7 text-navy/80">At pickup the shop checks your original licence, photographs the vehicle, and enters the code shown on your phone. The trip starts only after that.</p>
+          </div>
         </li>
-        <li>After the trip is complete you can leave one review for that booking.</li>
-      </ol>
-      <nav className="flex flex-col" aria-label="Related pages">
-        <TextLink href="/">Towns with vehicles</TextLink>
-        <TextLink href="/faq">Questions</TextLink>
-        <TextLink href="/refunds">Refunds and cancellation</TextLink>
-        <TextLink href="/contact">Contact</TextLink>
-      </nav>
+        <li className="relative flex gap-4 pb-6 last:pb-0">
+          <span className="relative z-10 flex size-10 shrink-0 items-center justify-center rounded-full bg-blue text-sm font-extrabold text-white shadow-[0_6px_14px_-6px_rgba(7,85,232,0.8)]">
+            7
+          </span>
+          <div className="flex flex-col gap-1 pt-1.5">
+            <h2 className="text-lg font-bold text-navy">Bring it back</h2>
+            <p className="text-base leading-7 text-navy/80">Bring it back with the fuel rule on the vehicle page. Extra kilometres, a late return, and damage are paid to the shop and written down in the app.</p>
+          </div>
+        </li>
+        <li className="relative flex gap-4 pb-6 last:pb-0">
+          <span className="relative z-10 flex size-10 shrink-0 items-center justify-center rounded-full bg-blue text-sm font-extrabold text-white shadow-[0_6px_14px_-6px_rgba(7,85,232,0.8)]">
+            8
+          </span>
+          <div className="flex flex-col gap-1 pt-1.5">
+            <h2 className="text-lg font-bold text-navy">Leave a review</h2>
+            <p className="text-base leading-7 text-navy/80">After the trip is complete you can leave one review for that booking.</p>
+          </div>
+        </li>
+        </ol>
+      </InfoCard>
+      <RelatedPages hrefs={["/", "/faq", "/refunds"]} />
     </PageMain>
   );
 }

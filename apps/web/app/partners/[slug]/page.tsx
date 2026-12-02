@@ -6,7 +6,8 @@ import { CARS_ENABLED } from "@drivekhom/shared";
 import { JsonLd } from "../../../components/json-ld";
 import { Icon } from "../../../components/brand";
 import { PageMain, TabLink, TextLink } from "../../../components/page-main";
-import { HourList, Rating, VehicleCard } from "../../../components/vehicle-card";
+import { ResultCard } from "../../../components/result-card";
+import { HourList, Rating } from "../../../components/vehicle-card";
 import { loadShop } from "../../../lib/catalog";
 import {
   idFromSlug,
@@ -114,8 +115,8 @@ async function Shop({
           ]),
         ])}
       />
-      <section className="card-3d overflow-hidden rounded-[22px] border border-line bg-white">
-        <div className="hero-photo relative flex h-40 items-center justify-center sm:h-52">
+      <section className="overflow-hidden rounded-[24px] border border-line bg-white shadow-[0_8px_28px_rgba(9,38,91,0.06)]">
+        <div className="relative flex h-40 items-center justify-center bg-linear-to-br from-[#0b2a6b] via-[#0a4fd0] to-[#2d8cff] sm:h-52">
           {bannerPhoto ? (
             <Image
               src={bannerPhoto.url}
@@ -127,8 +128,11 @@ async function Shop({
             />
           ) : null}
         </div>
-        <div className="flex flex-col gap-2 p-5">
-          <p className="inline-flex items-center gap-1 text-xs font-extrabold tracking-wide text-ok">
+        <div className="relative flex flex-col gap-2 p-5 pt-12 sm:p-7 sm:pt-14">
+          <span className="absolute -top-9 left-5 flex size-[72px] items-center justify-center rounded-[22px] border-4 border-white bg-sky text-blue shadow-[0_10px_24px_rgba(9,38,91,0.18)] sm:left-7">
+            <Icon name="store" className="size-8" />
+          </span>
+          <p className="inline-flex w-fit items-center gap-1 rounded-full bg-ok-soft px-2.5 py-1 text-xs font-extrabold tracking-wide text-ok">
             <Icon name="shield" className="size-4" />
             VERIFIED DEALER
           </p>
@@ -148,14 +152,20 @@ async function Shop({
       {shop.pickupPoints.map((point) => (
         <section
           key={point.id}
-          className="flex flex-col gap-2 rounded-[18px] border border-line bg-white p-5"
+          className="flex flex-col gap-4 rounded-[22px] border border-line bg-white p-5 shadow-[0_8px_28px_rgba(9,38,91,0.06)] sm:flex-row sm:gap-6 sm:p-6"
         >
-          <h2 className="flex items-center gap-2 text-lg font-extrabold">
-            <Icon name="pin" className="size-5 text-blue" />
-            {point.name}
-          </h2>
-          <p className="text-base leading-7">{point.address}</p>
-          <HourList hours={point.openingHours} />
+          <div className="flex items-start gap-3 sm:w-1/2">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-sky text-blue">
+              <Icon name="pin" className="size-5" />
+            </span>
+            <div className="flex flex-col gap-1">
+              <h2 className="text-lg font-extrabold">{point.name}</h2>
+              <p className="text-sm leading-6 text-muted">{point.address}</p>
+            </div>
+          </div>
+          <div className="rounded-2xl bg-mist px-4 py-2 sm:w-1/2">
+            <HourList hours={point.openingHours} />
+          </div>
         </section>
       ))}
       <nav className="flex flex-wrap gap-x-5" aria-label="Related pages">
@@ -188,8 +198,9 @@ function DealerFleet({
     : shop.vehicles;
   return (
     <>
+      <h2 className="-mb-2 text-xl font-extrabold tracking-tight">Vehicles at this shop</h2>
       <nav
-        className="flex rounded-t-[18px] border-b border-line bg-white px-2"
+        className="flex rounded-2xl border border-line bg-white px-2"
         aria-label="Vehicle type"
       >
         {kinds.map(([id, label]) => (
@@ -207,9 +218,9 @@ function DealerFleet({
           No vehicle of that type is listed at this shop right now.
         </p>
       ) : (
-        <div className="flex flex-col gap-3">
+        <div className="grid gap-4">
           {vehicles.map((vehicle) => (
-            <VehicleCard key={vehicle.id} vehicle={vehicle} />
+            <ResultCard key={vehicle.id} vehicle={vehicle} />
           ))}
         </div>
       )}

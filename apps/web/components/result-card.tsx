@@ -19,17 +19,16 @@ export function ResultCard({
   near,
 }: {
   vehicle: Listing;
-  dates: string;
-  town: string;
-  near: boolean;
+  dates?: string;
+  town?: string;
+  near?: boolean;
 }) {
   const kind = KIND[vehicle.type] ?? vehicle.type;
   const photo = vehicle.photos[0];
   const art = ART[vehicle.type] ?? ART.scooter!;
-  const where =
-    vehicle.distanceKm != null
-      ? `${near ? "" : `${town} · `}${vehicle.distanceKm} km${near ? " away" : ""}`
-      : town;
+  const distance =
+    vehicle.distanceKm != null ? `${vehicle.distanceKm} km${near ? " away" : ""}` : "";
+  const where = [near ? "" : town, distance].filter(Boolean).join(" · ") || vehicle.pickupPoint.name;
   return (
     <article className="relative flex flex-col gap-3 rounded-[20px] border border-line bg-white p-3 shadow-[0_8px_28px_rgba(9,38,91,0.08)] sm:p-4">
       <div className="flex gap-3 sm:gap-4">
@@ -58,7 +57,7 @@ export function ResultCard({
         <div className="flex min-w-0 flex-1 flex-col justify-center gap-1">
           <h3 className="text-[17px] leading-tight font-extrabold text-navy">
             <Link
-              href={`${vehiclePath(vehicle)}?${dates}`}
+              href={dates ? `${vehiclePath(vehicle)}?${dates}` : vehiclePath(vehicle)}
               className="after:absolute after:inset-0 after:rounded-[20px] after:content-['']"
             >
               {vehicle.brand} {vehicle.model}

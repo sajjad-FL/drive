@@ -47,8 +47,10 @@ export function TypeChip({
     <Link
       href={href}
       aria-current={current ? "page" : undefined}
-      className={`inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold ${
-        current ? "bg-blue text-white" : "border border-line bg-white text-navy hover:border-sky-line"
+      className={`inline-flex min-h-11 items-center rounded-full border px-5 text-sm font-semibold ${
+        current
+          ? "border-blue bg-blue text-white shadow-[0_8px_18px_-8px_rgba(7,85,232,0.7)]"
+          : "border-line bg-white text-navy hover:border-sky-line"
       }`}
     >
       {children}

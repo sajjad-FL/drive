@@ -3,7 +3,8 @@ import { Suspense } from "react";
 import Image from "next/image";
 import { PhotoHero, PhotoHeroWithDates, VehicleTypes } from "../components/home-hero";
 import { OpenTowns } from "../components/open-towns";
-import { PageMain, TextLink } from "../components/page-main";
+import { RelatedPages } from "../components/info-page";
+import { PageMain } from "../components/page-main";
 import { pageMeta } from "../lib/seo";
 
 export const metadata: Metadata = pageMeta({
@@ -55,13 +56,13 @@ export default function Home() {
         <OpenTowns />
       </Suspense>
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-xl font-extrabold">How it works</h2>
+      <section className="flex flex-col gap-4">
+        <h2 className="text-2xl font-extrabold tracking-tight">How it works</h2>
         <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {STEPS.map((step, index) => (
             <li
               key={step.text}
-              className="card-3d flex items-center gap-3 rounded-[18px] border border-line bg-white p-3 lg:flex-col lg:items-start lg:p-4"
+              className="flex items-center gap-3 rounded-[20px] border border-line bg-white p-3 shadow-[0_8px_28px_rgba(9,38,91,0.06)] lg:flex-col lg:items-start lg:p-5"
             >
               <Image
                 src={step.art}
@@ -72,7 +73,7 @@ export default function Home() {
                 className="w-16 shrink-0 lg:w-20"
               />
               <span className="flex items-start gap-2">
-                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-navy text-xs font-extrabold text-white">
+                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-blue text-xs font-extrabold text-white">
                   {index + 1}
                 </span>
                 <span className="text-sm leading-5 font-semibold">{step.text}</span>
@@ -82,9 +83,9 @@ export default function Home() {
         </ol>
       </section>
 
-      <ul className="grid rounded-[20px] border border-sky-line bg-sky md:grid-cols-3">
+      <ul className="grid gap-3 md:grid-cols-3">
         {TRUST.map((item) => (
-          <li key={item.title} className="flex items-center gap-3 px-5 py-4">
+          <li key={item.title} className="flex items-center gap-3 rounded-[20px] bg-white/80 px-5 py-4 ring-1 ring-line">
             <Image
               src={item.art}
               alt=""
@@ -101,11 +102,7 @@ export default function Home() {
         ))}
       </ul>
 
-      <nav className="flex flex-wrap gap-x-5" aria-label="More">
-        <TextLink href="/how-it-works">How booking works</TextLink>
-        <TextLink href="/faq">Questions</TextLink>
-        <TextLink href="/contact">Contact</TextLink>
-      </nav>
+      <RelatedPages hrefs={["/how-it-works", "/faq", "/contact"]} />
     </PageMain>
   );
 }

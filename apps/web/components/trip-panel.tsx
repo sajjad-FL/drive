@@ -18,8 +18,8 @@ import { kolkataIso } from "../lib/when";
 import { openCheckout } from "./pay";
 
 const buttonClass =
-  "inline-flex min-h-14 items-center justify-center rounded-[10px] bg-blue px-5 text-lg font-semibold text-white disabled:opacity-60";
-const inputClass = "min-h-14 rounded-2xl border border-navy/20 px-4 text-lg";
+  "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-blue px-5 text-[15px] font-semibold text-white shadow-[0_8px_18px_-8px_rgba(7,85,232,0.7)] hover:bg-ink disabled:opacity-60";
+const inputClass = "w-full";
 
 export function TripPanel({
   bookingId,
@@ -58,15 +58,15 @@ function CancelForm({ bookingId }: { bookingId: string }) {
   const [note, setNote] = useState("");
   const [pending, setPending] = useState(false);
   return (
-    <section className="flex flex-col gap-3">
-      <h2 className="text-2xl font-semibold">Cancel</h2>
-      <p className="text-lg leading-7 text-navy/80">
+    <section className="flex flex-col gap-3 rounded-[22px] border border-line bg-white p-5 shadow-[0_8px_28px_rgba(9,38,91,0.06)] sm:p-6">
+      <h2 className="text-xl font-extrabold tracking-tight text-navy">Cancel</h2>
+      <p className="text-[15px] leading-7 text-muted">
         Cancelling well before pickup refunds the booking fee. Later, part of the fee is
         kept. The share is the one stored for this booking.
       </p>
       <button
         type="button"
-        className="inline-flex min-h-14 items-center justify-center rounded-[10px] border border-line px-5 text-lg font-semibold text-navy disabled:opacity-60"
+        className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-line bg-white px-5 text-[15px] font-semibold text-navy hover:border-sky-line disabled:opacity-60"
         disabled={pending}
         onClick={() => {
           setPending(true);
@@ -84,8 +84,8 @@ function CancelForm({ bookingId }: { bookingId: string }) {
       >
         Cancel this booking
       </button>
-      {note ? <p className="text-lg">{note}</p> : null}
-      {error ? <p className="text-lg">{error}</p> : null}
+      {note ? <p className="text-[15px] leading-7 text-navy">{note}</p> : null}
+      {error ? <p className="text-[15px] leading-7 text-navy">{error}</p> : null}
     </section>
   );
 }
@@ -96,7 +96,7 @@ function DateForm({ bookingId }: { bookingId: string }) {
   const [pending, setPending] = useState(false);
   return (
     <form
-      className="flex flex-col gap-3"
+      className="flex flex-col gap-3 rounded-[22px] border border-line bg-white p-5 shadow-[0_8px_28px_rgba(9,38,91,0.06)] sm:p-6"
       onSubmit={(event) => {
         event.preventDefault();
         const data = new FormData(event.currentTarget);
@@ -115,23 +115,23 @@ function DateForm({ bookingId }: { bookingId: string }) {
         });
       }}
     >
-      <h2 className="text-2xl font-semibold">Change the date</h2>
-      <p className="text-lg leading-7 text-navy/80">
+      <h2 className="text-xl font-extrabold tracking-tight text-navy">Change the date</h2>
+      <p className="text-[15px] leading-7 text-muted">
         A free date change is included when you ask early enough and the vehicle is free.
         The booked price stays the same. Times are India time.
       </p>
-      <label className="flex flex-col gap-1 text-lg">
+      <label className="flex flex-col gap-1.5 text-sm font-semibold text-navy">
         Pickup
         <input className={inputClass} type="datetime-local" name="pickup" required />
       </label>
-      <label className="flex flex-col gap-1 text-lg">
+      <label className="flex flex-col gap-1.5 text-sm font-semibold text-navy">
         Return
         <input className={inputClass} type="datetime-local" name="return" required />
       </label>
       <button className={buttonClass} type="submit" disabled={pending}>
         {pending ? "Checking the vehicle…" : "Change the date"}
       </button>
-      {error ? <p className="text-lg">{error}</p> : null}
+      {error ? <p className="text-[15px] leading-7 text-navy">{error}</p> : null}
     </form>
   );
 }
@@ -148,7 +148,7 @@ function ExtendForm({
   const [pending, setPending] = useState(false);
   return (
     <form
-      className="flex flex-col gap-3"
+      className="flex flex-col gap-3 rounded-[22px] border border-line bg-white p-5 shadow-[0_8px_28px_rgba(9,38,91,0.06)] sm:p-6"
       onSubmit={(event) => {
         event.preventDefault();
         const data = new FormData(event.currentTarget);
@@ -176,21 +176,21 @@ function ExtendForm({
         });
       }}
     >
-      <h2 className="text-2xl font-semibold">Extend</h2>
-      <p className="text-lg leading-7 text-navy/80">
+      <h2 className="text-xl font-extrabold tracking-tight text-navy">Extend</h2>
+      <p className="text-[15px] leading-7 text-muted">
         The extra booking fee is paid before the return moves. Times are India time.
         {pendingFeePaise
           ? " A payment is still open. Submit the new return to pay it."
           : ""}
       </p>
-      <label className="flex flex-col gap-1 text-lg">
+      <label className="flex flex-col gap-1.5 text-sm font-semibold text-navy">
         New return
         <input className={inputClass} type="datetime-local" name="return" required />
       </label>
       <button className={buttonClass} type="submit" disabled={pending}>
         {pending ? "Checking the fee…" : "Extend the trip"}
       </button>
-      {error ? <p className="text-lg">{error}</p> : null}
+      {error ? <p className="text-[15px] leading-7 text-navy">{error}</p> : null}
     </form>
   );
 }
@@ -200,9 +200,9 @@ function Help({ bookingId, canReport }: { bookingId: string; canReport: boolean 
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   return (
-    <section className="flex flex-col gap-3">
-      <h2 className="text-2xl font-semibold">Help</h2>
-      <p className="text-lg leading-7 text-navy/80">
+    <section className="flex flex-col gap-3 rounded-[22px] border border-line bg-white p-5 shadow-[0_8px_28px_rgba(9,38,91,0.06)] sm:p-6">
+      <h2 className="text-xl font-extrabold tracking-tight text-navy">Help</h2>
+      <p className="text-[15px] leading-7 text-muted">
         For an emergency, call the national numbers. A breakdown during the trip can be
         sent to the shop with your location and one photo.
       </p>
@@ -211,7 +211,7 @@ function Help({ bookingId, canReport }: { bookingId: string; canReport: boolean 
       </a>
       {canReport ? <SosButton bookingId={bookingId} /> : null}
       <a
-        className="inline-flex min-h-14 items-center justify-center rounded-[10px] border border-line px-5 text-lg font-semibold text-navy"
+        className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-line bg-white px-5 text-[15px] font-semibold text-navy hover:border-sky-line disabled:opacity-60"
         href="tel:108"
       >
         Call 108
@@ -254,17 +254,17 @@ function Help({ bookingId, canReport }: { bookingId: string; canReport: boolean 
             });
           }}
         >
-          <label className="flex flex-col gap-1 text-lg">
+          <label className="flex flex-col gap-1.5 text-sm font-semibold text-navy">
             Latitude
             <input className={inputClass} name="latitude" inputMode="decimal" required />
           </label>
-          <label className="flex flex-col gap-1 text-lg">
+          <label className="flex flex-col gap-1.5 text-sm font-semibold text-navy">
             Longitude
             <input className={inputClass} name="longitude" inputMode="decimal" required />
           </label>
           <button
             type="button"
-            className="inline-flex min-h-12 items-center text-lg font-semibold text-blue"
+            className="inline-flex min-h-11 items-center text-[15px] font-semibold text-blue"
             onClick={() => {
               navigator.geolocation.getCurrentPosition(
                 (position) => {
@@ -286,7 +286,7 @@ function Help({ bookingId, canReport }: { bookingId: string; canReport: boolean 
           >
             Use this phone&apos;s location
           </button>
-          <label className="flex flex-col gap-1 text-lg">
+          <label className="flex flex-col gap-1.5 text-sm font-semibold text-navy">
             Photo
             <input
               className={inputClass}
@@ -301,7 +301,7 @@ function Help({ bookingId, canReport }: { bookingId: string; canReport: boolean 
           </button>
         </form>
       ) : null}
-      {error ? <p className="text-lg">{error}</p> : null}
+      {error ? <p className="text-[15px] leading-7 text-navy">{error}</p> : null}
     </section>
   );
 }
@@ -312,7 +312,7 @@ function ReviewForm({ bookingId }: { bookingId: string }) {
   const [pending, setPending] = useState(false);
   return (
     <form
-      className="flex flex-col gap-3"
+      className="flex flex-col gap-3 rounded-[22px] border border-line bg-white p-5 shadow-[0_8px_28px_rgba(9,38,91,0.06)] sm:p-6"
       onSubmit={(event) => {
         event.preventDefault();
         const data = new FormData(event.currentTarget);
@@ -330,11 +330,11 @@ function ReviewForm({ bookingId }: { bookingId: string }) {
         });
       }}
     >
-      <h2 className="text-2xl font-semibold">Review</h2>
-      <p className="text-lg leading-7 text-navy/80">
+      <h2 className="text-xl font-extrabold tracking-tight text-navy">Review</h2>
+      <p className="text-[15px] leading-7 text-muted">
         One review for this completed trip.
       </p>
-      <label className="flex flex-col gap-1 text-lg">
+      <label className="flex flex-col gap-1.5 text-sm font-semibold text-navy">
         Rating, 1 to 5
         <input
           className={inputClass}
@@ -345,10 +345,10 @@ function ReviewForm({ bookingId }: { bookingId: string }) {
           required
         />
       </label>
-      <label className="flex flex-col gap-1 text-lg">
+      <label className="flex flex-col gap-1.5 text-sm font-semibold text-navy">
         Comment
         <textarea
-          className="min-h-24 rounded-2xl border border-navy/20 px-4 py-3 text-lg"
+          className="min-h-24 w-full"
           name="comment"
           maxLength={1000}
         />
@@ -356,7 +356,7 @@ function ReviewForm({ bookingId }: { bookingId: string }) {
       <button className={buttonClass} type="submit" disabled={pending}>
         {pending ? "Saving…" : "Send the review"}
       </button>
-      {error ? <p className="text-lg">{error}</p> : null}
+      {error ? <p className="text-[15px] leading-7 text-navy">{error}</p> : null}
     </form>
   );
 }
@@ -366,9 +366,9 @@ function HandoverCode({ bookingId }: { bookingId: string }) {
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   return (
-    <section className="flex flex-col gap-3">
-      <h2 className="text-2xl font-semibold">Handover code</h2>
-      <p className="text-lg leading-7 text-navy/80">
+    <section className="flex flex-col gap-3 rounded-[22px] border border-line bg-white p-5 shadow-[0_8px_28px_rgba(9,38,91,0.06)] sm:p-6">
+      <h2 className="text-xl font-extrabold tracking-tight text-navy">Handover code</h2>
+      <p className="text-[15px] leading-7 text-muted">
         Show this code at the shop. The trip starts when the partner enters it.
       </p>
       <button
@@ -391,7 +391,7 @@ function HandoverCode({ bookingId }: { bookingId: string }) {
         {pending ? "Fetching the code…" : "Show the handover code"}
       </button>
       {code ? <p className="text-lg font-semibold tracking-[0.3em]">{code}</p> : null}
-      {error ? <p className="text-lg">{error}</p> : null}
+      {error ? <p className="text-[15px] leading-7 text-navy">{error}</p> : null}
     </section>
   );
 }
@@ -401,13 +401,13 @@ function Bill({ bookingId }: { bookingId: string }) {
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   return (
-    <section className="flex flex-col gap-4">
-      <h2 className="text-2xl font-semibold">Bill</h2>
-      <p className="text-lg leading-7 text-navy/80">
+    <section className="flex flex-col gap-4 rounded-[22px] border border-line bg-white p-5 shadow-[0_8px_28px_rgba(9,38,91,0.06)] sm:p-6">
+      <h2 className="text-xl font-extrabold tracking-tight text-navy">Bill</h2>
+      <p className="text-[15px] leading-7 text-muted">
         Accept the bill after the shop refunds the deposit, or open a dispute with one
         photo.
       </p>
-      <label className="flex min-h-12 items-center gap-3 text-lg">
+      <label className="flex min-h-11 items-center gap-3 text-[15px] font-medium text-navy">
         <input type="checkbox" name="deposit" />
         The deposit was refunded
       </label>
@@ -462,11 +462,11 @@ function Bill({ bookingId }: { bookingId: string }) {
           });
         }}
       >
-        <label className="flex flex-col gap-1 text-lg">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold text-navy">
           Dispute reason
           <input className={inputClass} name="reason" required />
         </label>
-        <label className="flex flex-col gap-1 text-lg">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold text-navy">
           Evidence, JPEG or PNG
           <input
             className={inputClass}
@@ -479,7 +479,7 @@ function Bill({ bookingId }: { bookingId: string }) {
           Open a dispute
         </button>
       </form>
-      {error ? <p className="text-lg">{error}</p> : null}
+      {error ? <p className="text-[15px] leading-7 text-navy">{error}</p> : null}
     </section>
   );
 }
@@ -506,7 +506,7 @@ function SosButton({ bookingId }: { bookingId: string }) {
       >
         {pending ? "Sending…" : "Send SOS"}
       </button>
-      {error ? <p className="text-lg">{error}</p> : null}
+      {error ? <p className="text-[15px] leading-7 text-navy">{error}</p> : null}
     </div>
   );
 }

@@ -60,7 +60,7 @@ export async function OpenTowns() {
       {open.map(({ town, vehicles }) => (
         <section key={town.slug} className="flex flex-col gap-3">
           <div className="flex items-baseline justify-between gap-3">
-            <h2 className="text-xl font-extrabold">Top dealers</h2>
+            <h2 className="text-2xl font-extrabold tracking-tight">Top dealers</h2>
             <Link
               href={`/${town.slug}`}
               className="inline-flex min-h-11 items-center gap-1 text-sm font-bold text-blue"
@@ -75,7 +75,7 @@ export async function OpenTowns() {
                 <Tilt3D intensity={7} className="h-full">
                   <Link
                     href={partnerPath(dealer)}
-                    className="card-3d flex h-full flex-col overflow-hidden rounded-[18px] border border-line bg-white"
+                    className="flex h-full flex-col overflow-hidden rounded-[20px] border border-line bg-white shadow-[0_8px_28px_rgba(9,38,91,0.06)] hover:shadow-[0_16px_40px_rgba(9,38,91,0.12)]"
                   >
                     {dealer.photo ? (
                       <Image
@@ -87,14 +87,11 @@ export async function OpenTowns() {
                         className="h-28 w-full object-cover"
                       />
                     ) : (
-                      <Image
-                        src="/art/road-photo-680.webp"
-                        alt=""
-                        width={680}
-                        height={612}
-                        sizes="(min-width: 64rem) 14rem, 10rem"
-                        className="h-28 w-full bg-[#e8f0fe] object-cover object-bottom"
-                      />
+                      <span className="flex h-28 w-full items-center justify-center bg-linear-to-br from-[#e4efff] to-[#f5f8ff] text-blue">
+                        <span className="flex size-12 items-center justify-center rounded-2xl bg-white shadow-[0_6px_16px_rgba(9,38,91,0.08)]">
+                          <Icon name="store" className="size-6" />
+                        </span>
+                      </span>
                     )}
                     <span className="flex flex-col gap-1 px-3 py-3">
                       <span className="truncate font-bold">{dealer.shopName}</span>
