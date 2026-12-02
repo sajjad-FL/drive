@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Image from "next/image";
-import { PhotoHero, PhotoHeroWithDates, VehicleTypes } from "../components/home-hero";
+import { HeroSearch, HeroSearchFallback, PhotoHero, VehicleTypes } from "../components/home-hero";
 import { CARS_ENABLED } from "@drivekhom/shared";
 import { JsonLd } from "../components/json-ld";
 import { OpenTowns } from "../components/open-towns";
@@ -44,20 +44,22 @@ const TRUST = [
 
 export default function Home() {
   return (
-    <PageMain plain>
+    <PageMain plain wide>
       <JsonLd data={graph(siteNodes())} />
-      <Suspense fallback={<PhotoHero />}>
-        <PhotoHeroWithDates />
-      </Suspense>
-
-      <Suspense fallback={null}>
-        <VehicleTypes />
-      </Suspense>
+      <PhotoHero>
+        <Suspense fallback={<HeroSearchFallback />}>
+          <HeroSearch />
+        </Suspense>
+      </PhotoHero>
 
       <Suspense
         fallback={<p className="text-base text-muted">Checking which towns are open…</p>}
       >
         <OpenTowns />
+      </Suspense>
+
+      <Suspense fallback={null}>
+        <VehicleTypes />
       </Suspense>
 
       <section className="flex flex-col gap-4">

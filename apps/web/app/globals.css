@@ -66,7 +66,9 @@ h1 {
   line-height: 1.15;
 }
 
-input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]),
+input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]):not(
+    [type="range"]
+  ),
 select,
 textarea {
   min-height: 2.75rem;
@@ -83,7 +85,7 @@ textarea {
 
 input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not(
     [type="file"]
-  ):focus,
+  ):not([type="range"]):focus,
 select:focus,
 textarea:focus {
   outline: none;
@@ -91,25 +93,7 @@ textarea:focus {
   box-shadow: 0 0 0 3px rgba(7, 85, 232, 0.16);
 }
 
-/* Find a vehicle card. These repeat the :not() list so they outrank the input rule above. */
-/* A field with an icon or ₹ on the left. */
-.search-card
-  input.field-icon:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not(
-    [type="file"]
-  ) {
-  min-height: 2.5rem;
-  padding: 0.375rem 0.75rem 0.375rem 2.25rem;
-  font-size: 0.875rem;
-  background: #f8fafd;
-}
-
-.search-card
-  input.field-icon:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not(
-    [type="file"]
-  ):focus {
-  background: #fff;
-}
-
+/* The trip fields. These repeat the :not() list so they outrank the input rule above. */
 /* The trip strip shows a readable date; the real picker input stays in the form, unseen. */
 .search-card
   input.trip-input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not(
@@ -224,33 +208,6 @@ button[class*="border-line"] {
   }
 }
 
-/* Find a vehicle: price boxes, as in the brand mockup. */
-.search-card
-  input.price-box:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not(
-    [type="file"]
-  ) {
-  min-height: 2.75rem;
-  width: 100%;
-  border-radius: 12px;
-  border-color: #dfe7f5;
-  padding: 0.375rem 0.75rem 0.375rem 2.25rem;
-  font-size: 0.9375rem;
-  background: #fff;
-}
-
-/* Road photo on the right, fading into the forest on the left. */
-.find-hero-photo {
-  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 28%);
-  mask-image: linear-gradient(90deg, transparent 0, #000 28%);
-}
-
-@media (max-width: 47.99rem) {
-  .find-hero-photo {
-    -webkit-mask-image: none;
-    mask-image: none;
-  }
-}
-
 /* Phone screens with their own app bar (results, vehicle details) hide the site header;
    the vehicle page also hides the tab bar for its Book Now bar.
    Next keeps visited pages in the DOM with an inline display: none, so ignore markers there. */
@@ -263,18 +220,6 @@ button[class*="border-line"] {
   }
   body:has([data-app-bar]:not([style*="display: none"], [style*="display: none"] *)) .page-shell {
     padding-top: 0;
-  }
-}
-
-@media (max-width: 39.99rem) {
-  .search-card
-    input.price-box:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not(
-      [type="file"]
-    ) {
-    min-height: 2.5rem;
-    padding-left: 1.6rem;
-    padding-right: 0.5rem;
-    font-size: 0.875rem;
   }
 }
 
@@ -344,7 +289,7 @@ button[class*="border-line"] {
   }
 }
 
-/* The dealer desk is as wide as the site header. */
+/* The dealer desk, home and town pages are as wide as the site header. */
 body:has([data-wide]:not([style*="display: none"], [style*="display: none"] *)) .page-shell {
   max-width: 80rem;
 }
@@ -370,10 +315,6 @@ body:has([data-wide]:not([style*="display: none"], [style*="display: none"] *)) 
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-}
-/* On phones the tab bar already has these links. */
-.footer-group[data-extra] {
-  display: none;
 }
 .footer-title {
   margin-bottom: 0.25rem;
@@ -416,21 +357,21 @@ body:has([data-wide]:not([style*="display: none"], [style*="display: none"] *)) 
     grid-template-columns: repeat(3, auto);
     justify-content: space-between;
   }
-  .footer-group[data-extra] {
-    display: flex;
-  }
   .footer-link {
     min-height: 2.25rem;
   }
 }
 
-/* Room for the bottom bar that is on screen, kept inside the footer so it stays white. */
+/* Phones have no footer, so the page leaves room for the bottom bar that is on screen. */
 @media (max-width: 47.99rem) {
   .site-footer {
-    padding-bottom: calc(4rem + env(safe-area-inset-bottom));
+    display: none;
   }
-  body:has([data-app-bar][data-hide-tabs]:not([style*="display: none"], [style*="display: none"] *)) .site-footer {
+  .page-shell {
     padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  }
+  body:has([data-app-bar][data-hide-tabs]:not([style*="display: none"], [style*="display: none"] *)) .page-shell {
+    padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
   }
 }
 
@@ -480,4 +421,67 @@ body:has(.desk:not([style*="display: none"], [style*="display: none"] *)) .foote
       font-size: 16px !important;
     }
   }
+}
+
+/* Results filters: range sliders. Handles take the pointer, so two can share one line. */
+.range-track {
+  position: relative;
+  height: 1.75rem;
+  margin: 0.375rem 0;
+}
+.range-line {
+  position: absolute;
+  inset: calc(50% - 3px) 11px auto;
+  height: 6px;
+  border-radius: 99px;
+  background: #e2e8f2;
+}
+.range-line > span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 99px;
+  background: #0755e8;
+}
+.range-track input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  appearance: none;
+  background: none;
+  pointer-events: none;
+  outline: none;
+}
+.range-track input::-webkit-slider-runnable-track {
+  background: none;
+}
+.range-track input::-webkit-slider-thumb {
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border: 5px solid #0755e8;
+  border-radius: 99px;
+  background: #fff;
+  box-shadow: 0 3px 8px rgba(7, 85, 232, 0.35);
+  cursor: grab;
+  pointer-events: auto;
+}
+.range-track input::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  border: 5px solid #0755e8;
+  border-radius: 99px;
+  background: #fff;
+  box-shadow: 0 3px 8px rgba(7, 85, 232, 0.35);
+  cursor: grab;
+  pointer-events: auto;
+}
+.range-track input:focus-visible::-webkit-slider-thumb {
+  outline: 3px solid rgba(7, 85, 232, 0.35);
+}
+.range-track input:focus-visible::-moz-range-thumb {
+  outline: 3px solid rgba(7, 85, 232, 0.35);
 }

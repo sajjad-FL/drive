@@ -5,16 +5,20 @@ export function PageMain({
   children,
   plain = false,
   narrow = false,
+  wide = false,
 }: {
   children: ReactNode;
   plain?: boolean;
   narrow?: boolean;
+  /** As wide as the site header. */
+  wide?: boolean;
 }) {
   return (
     <main
+      data-wide={wide || undefined}
       className={
         plain
-          ? `mx-auto flex w-full ${narrow ? "max-w-3xl" : "max-w-5xl"} flex-col gap-5`
+          ? `mx-auto flex w-full ${narrow ? "max-w-3xl" : wide ? "max-w-7xl" : "max-w-5xl"} flex-col gap-5`
           : "stage-3d mx-auto flex w-full max-w-3xl flex-col gap-5 px-5 py-6 sm:px-8 sm:py-8"
       }
     >

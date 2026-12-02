@@ -2,8 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 
-export type MapPoint = { lng: number; lat: number; title: string; href: string };
-
 const token = process.env.NEXT_PUBLIC_MAPBOX_TOKEN ?? "";
 
 /** Mapbox draws with WebGL. Browsers with hardware acceleration off have none. */
@@ -19,86 +17,6 @@ function hasWebGL(): boolean {
 async function loadMapbox() {
   if (!hasWebGL()) throw new Error("WebGL is not available");
   return import("mapbox-gl");
-}
-
-const MAP_FAILED_TEXT =
-  "The map can't open in this browser. WebGL is off, which usually means hardware acceleration is turned off in the browser settings.";
-
-/** Mapbox is fetched only after Show map. Worldview IN. */
-export function ResultMap({ points }: { points: MapPoint[] }) {
-  const [open, setOpen] = useState(false);
-  if (!open) {
-    return (
-      <button
-        type="button"
-        className="inline-flex min-h-14 items-center justify-center rounded-[10px] border border-line px-5 text-lg font-semibold text-navy"
-        onClick={() => setOpen(true)}
-      >
-        Show map
-      </button>
-    );
-  }
-  if (!token) {
-    return <p className="text-lg text-navy/80">Add a Mapbox token to show the map.</p>;
-  }
-  return <MapCanvas points={points} />;
-}
-
-function MapCanvas({ points }: { points: MapPoint[] }) {
-  const node = useRef<HTMLDivElement>(null);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    const container = node.current;
-    if (!container) return;
-    let map: { remove: () => void } | undefined;
-    let cancelled = false;
-    void loadMapbox()
-      .then(async (mapbox) => {
-        if (cancelled) return;
-        await import("mapbox-gl/dist/mapbox-gl.css");
-        const mapboxgl = mapbox.default;
-        mapboxgl.accessToken = token;
-        const first = points[0];
-        const created = new mapboxgl.Map({
-          container,
-          style: "mapbox://styles/mapbox/streets-v12",
-          center: first ? [first.lng, first.lat] : [91.7362, 26.1445],
-          zoom: 12,
-          worldview: "IN",
-        });
-        map = created;
-        created.addControl(new mapboxgl.NavigationControl({ showCompass: false }));
-        for (const point of points) {
-          const popup = new mapboxgl.Popup({ offset: 24 }).setHTML(
-            `<a href="${escapeHtml(point.href)}">${escapeHtml(point.title)}</a>`,
-          );
-          new mapboxgl.Marker()
-            .setLngLat([point.lng, point.lat])
-            .setPopup(popup)
-            .addTo(created);
-        }
-        created.on("error", () => {
-          if (!cancelled) setFailed(true);
-        });
-      })
-      .catch(() => {
-        if (!cancelled) setFailed(true);
-      });
-    return () => {
-      cancelled = true;
-      map?.remove();
-    };
-  }, [points]);
-
-  if (failed) {
-    return (
-      <p className="rounded-2xl border border-line bg-mist px-4 py-5 text-sm leading-6 text-muted">
-        {MAP_FAILED_TEXT}
-      </p>
-    );
-  }
-  return <div ref={node} className="h-80 w-full overflow-hidden rounded-2xl" />;
 }
 
 /** Mapbox loads only after the partner opens the pin map. Worldview IN. */
@@ -481,12 +399,4 @@ function PinCanvas({
   }, []);
 
   return <div ref={node} className="h-80 w-full overflow-hidden rounded-2xl ring-1 ring-line" />;
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
 }

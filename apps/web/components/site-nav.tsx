@@ -5,7 +5,11 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 
 const LINKS = [
-  { href: "/search", label: "Home", match: (path: string) => path.startsWith("/search") },
+  {
+    href: "/",
+    label: "Home",
+    match: (path: string) => path === "/" || path.startsWith("/search"),
+  },
   { href: "/account", label: "Bookings", match: (path: string) => path.startsWith("/account") },
   { href: "/partner", label: "For Dealers", match: (path: string) => path.startsWith("/partner") },
 ] as const;
