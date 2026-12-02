@@ -3,9 +3,9 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { formatPaise, partnerPath, vehiclePath, type Listing } from "../lib/listing";
 
-const KIND: Record<string, string> = { car: "Car", bike: "Bike", scooter: "Scooty" };
+export const KIND: Record<string, string> = { car: "Car", bike: "Bike", scooter: "Scooty" };
 
-const ART: Record<string, { src: string; width: number; height: number }> = {
+export const ART: Record<string, { src: string; width: number; height: number }> = {
   car: { src: "/art/pack/car-white-suv.webp", width: 495, height: 330 },
   bike: { src: "/art/pack/bike-blue.webp", width: 375, height: 345 },
   scooter: { src: "/art/pack/scooty-blue.webp", width: 330, height: 345 },

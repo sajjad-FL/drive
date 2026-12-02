@@ -1,91 +1,69 @@
 import Image from "next/image";
 import Link from "next/link";
 import { connection } from "next/server";
+import type { ReactNode } from "react";
 import { CARS_ENABLED } from "@drivekhom/shared";
 import { Icon } from "./brand";
 import { BannerBadges, BannerGlyph, PhotoBanner } from "./photo-banner";
+import { HomeSearch } from "./search-form";
 import { loadFleet } from "../lib/catalog";
 import { browseWindow, formatPaise, TOWNS, type Listing } from "../lib/listing";
 import { kolkataWall } from "../lib/when";
 
 const TOWN = TOWNS[0];
 
-/** Photo hero, as in the app: title, badges, and a search bar inside the banner. */
-export function PhotoHero({ pickup, ret }: { pickup?: string; ret?: string }) {
+/** Photo banner with the search card over its lower edge. */
+export function PhotoHero({ children }: { children: ReactNode }) {
   return (
-    <PhotoBanner>
-      <div className="flex flex-col gap-5 px-5 pt-[8.125rem] pb-6 sm:px-10 md:pt-14 md:pb-10">
-        <div className="flex flex-col gap-3">
-          <p className="text-xs font-bold tracking-[0.16em] text-[#9db9f5] uppercase">
-            {TOWN.name} · Verified dealers
-          </p>
-          <h1 className="text-[2.25rem] leading-[1.05] font-black tracking-tight text-white italic sm:text-[3.375rem]">
-            Book your{" "}
-            <span className="bg-linear-to-r from-[#5fb0ff] to-[#2d7dff] bg-clip-text pr-1 text-transparent">
-              {CARS_ENABLED ? "car, bike or scooty" : "bike or scooty"}
-            </span>
-          </h1>
-          <p className="max-w-lg text-[0.9375rem] leading-6 text-white/90 sm:text-lg">
-            From trusted dealers in {TOWN.name}. Pay the booking fee in the app and the
-            rest at pickup.
-          </p>
-        </div>
-        <BannerBadges
-          items={[
-            { icon: <BannerGlyph name="shield" />, label: "Trusted Dealers" },
-            { icon: <BannerGlyph name="bolt" />, label: "Instant Booking" },
-            { icon: <BannerGlyph name="rupee" />, label: "Best Prices" },
-          ]}
-        />
-        <form
-          action="/search"
-          role="search"
-          className="flex w-full max-w-2xl items-center gap-2 rounded-2xl bg-white p-2 pl-4 text-navy shadow-[0_16px_40px_rgba(0,0,0,0.25)]"
-        >
-          <Icon name="search" className="size-5 shrink-0 text-blue" />
-          <label className="sr-only" htmlFor="hero-q">
-            Search by vehicle or dealer
-          </label>
-          <input
-            id="hero-q"
-            name="q"
-            type="search"
-            placeholder="Search by vehicle or dealer…"
-            className="min-h-11! min-w-0 flex-1 border-0! bg-transparent! px-1! text-base shadow-none!"
+    <div>
+      <PhotoBanner full>
+        <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-5 pt-[8.125rem] pb-20 sm:px-6 md:pt-14 md:pb-24 lg:px-8">
+          <div className="flex flex-col gap-3">
+            <p className="text-xs font-bold tracking-[0.16em] text-[#9db9f5] uppercase">
+              {TOWN.name} · Verified dealers
+            </p>
+            <h1 className="max-w-xl text-[2.25rem] text-balance leading-[1.05] font-black tracking-tight text-white italic sm:text-[3.375rem]">
+              Book your{" "}
+              <span className="bg-linear-to-r from-[#5fb0ff] to-[#2d7dff] bg-clip-text box-decoration-clone pr-1 text-transparent">
+                {CARS_ENABLED ? "car, bike or scooty" : "bike or scooty"}
+              </span>
+            </h1>
+            <p className="max-w-lg text-[0.9375rem] leading-6 text-white/90 sm:text-lg">
+              From trusted dealers in {TOWN.name}. Pay the booking fee in the app and the
+              rest at pickup.
+            </p>
+          </div>
+          <BannerBadges
+            items={[
+              { icon: <BannerGlyph name="shield" />, label: "Trusted Dealers" },
+              { icon: <BannerGlyph name="bolt" />, label: "Instant Booking" },
+              { icon: <BannerGlyph name="rupee" />, label: "Best Prices" },
+            ]}
           />
-          {pickup ? <input type="hidden" name="pickup" value={pickup} /> : null}
-          {ret ? <input type="hidden" name="return" value={ret} /> : null}
-          <button
-            type="submit"
-            className="inline-flex min-h-12 shrink-0 items-center gap-2 rounded-xl bg-linear-to-r from-[#1a7bff] to-[#0a5ff0] px-5 text-[0.9375rem] font-bold text-white"
-          >
-            Find
-            <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-              <path d="M5 12h14M13 6l6 6-6 6" />
-            </svg>
-          </button>
-        </form>
-      </div>
-    </PhotoBanner>
+        </div>
+      </PhotoBanner>
+      <div className="relative z-10 -mt-12 md:-mt-14">{children}</div>
+    </div>
   );
 }
 
-/** The hero with tomorrow's window, so a search shows results straight away. */
-export async function PhotoHeroWithDates() {
-  const loaded = await loadFleet(TOWN.locality);
-  if (loaded.status === "ok") {
-    return (
-      <PhotoHero
-        pickup={kolkataWall(loaded.data.pickupAt)}
-        ret={kolkataWall(loaded.data.returnAt)}
-      />
-    );
-  }
-  // The API is down, so there is no cached window: work out tomorrow per request.
+/** The search card while the dates stream in. */
+export function HeroSearchFallback() {
+  return <HomeSearch town={TOWN.slug} towns={TOWNS} pickup="" return="" />;
+}
+
+/** The search card, set to tomorrow for one day. */
+export async function HeroSearch() {
+  // "Tomorrow" reads the clock, so this renders per request.
   await connection();
   const window = browseWindow();
   return (
-    <PhotoHero pickup={kolkataWall(window.pickupAt)} ret={kolkataWall(window.returnAt)} />
+    <HomeSearch
+      town={TOWN.slug}
+      towns={TOWNS}
+      pickup={kolkataWall(window.pickupAt)}
+      return={kolkataWall(window.returnAt)}
+    />
   );
 }
 

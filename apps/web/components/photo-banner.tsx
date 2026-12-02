@@ -2,51 +2,46 @@ import Image from "next/image";
 import type { ReactNode } from "react";
 
 /**
- * The brand road photo: the SUV on the right over a forest wash on wider screens,
- * and the phone crop across the top on phones. Children sit on top.
+ * The brand road photo: the whole scene on wider screens, and a crop of the SUV across the
+ * top on phones. Children sit on top.
  */
 export function PhotoBanner({
   children,
   className = "",
   priority = true,
+  full = false,
 }: {
   children: ReactNode;
   className?: string;
   priority?: boolean;
+  /** Edge to edge under the site header, for the first block on a page. */
+  full?: boolean;
 }) {
   return (
     <section
-      className={`relative isolate overflow-hidden rounded-[28px] bg-[#1d2935] md:bg-[#163821] ${className}`}
+      className={`relative isolate overflow-hidden bg-[#1d2935] md:bg-[#163821] ${
+        full ? "left-1/2 -mt-6 w-screen -translate-x-1/2 sm:-mt-8" : "rounded-[28px]"
+      } ${className}`}
     >
       <div className="absolute inset-x-0 top-0 -z-10 h-[14.375rem] md:hidden">
         <Image
-          src="/art/pack/hero-road-suv-phone.webp"
+          src="/art/pack/hero-road-sunset-phone.webp"
           alt=""
           fill
           priority={priority}
           sizes="100vw"
-          className="object-cover object-[60%_40%]"
+          className="object-cover object-[50%_55%]"
         />
         <div className="absolute inset-0 bg-linear-to-b from-transparent via-[#1d2935]/40 to-[#1d2935]" />
       </div>
       <Image
-        src="/art/road-photo-wide.webp"
+        src="/art/pack/hero-road-sunset.webp"
         alt=""
         fill
         priority={priority}
         sizes="100vw"
-        className="-z-20 hidden scale-110 object-cover object-left opacity-70 blur-[2px] md:block"
+        className="-z-20 hidden object-cover object-[75%_60%] md:block"
       />
-      <div className="find-hero-photo absolute inset-y-0 right-0 -z-10 hidden w-[62%] md:block">
-        <Image
-          src="/art/pack/hero-road-suv.webp"
-          alt=""
-          fill
-          priority={priority}
-          sizes="62vw"
-          className="object-cover object-[60%_50%]"
-        />
-      </div>
       <div className="absolute inset-0 -z-10 hidden bg-linear-to-r from-[#0b2214]/85 via-[#0b2214]/45 to-transparent md:block" />
       {children}
     </section>

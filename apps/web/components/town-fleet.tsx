@@ -62,10 +62,10 @@ export async function TownFleet({
 
   const dates = `pickup=${encodeURIComponent(kolkataWall(fleet.pickupAt))}&return=${encodeURIComponent(kolkataWall(fleet.returnAt))}`;
   return (
-    <PageMain plain>
+    <PageMain plain wide>
       <JsonLd data={graph([breadcrumbList(crumbs), vehicleList(title, vehicles)])} />
-      <PhotoBanner>
-        <div className="flex flex-col gap-4 px-5 pt-[8.125rem] pb-6 sm:px-10 md:pt-12 md:pb-10">
+      <PhotoBanner full>
+        <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-5 pt-[8.125rem] pb-8 sm:px-6 md:pt-14 md:pb-14 lg:px-8">
           <p className="text-xs font-bold tracking-[0.16em] text-[#9db9f5] uppercase">
             {town.name} · {vehicles.length} {vehicles.length === 1 ? "vehicle" : "vehicles"} free
           </p>

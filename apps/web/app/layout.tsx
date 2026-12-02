@@ -77,7 +77,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <MobileMenu />
             </Suspense>
             <Link
-              href="/search"
+              href="/"
               aria-label="Dwijo home"
               className="inline-flex min-h-11 items-center"
             >
@@ -138,7 +138,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           <div className="mx-auto flex w-full max-w-lg">
             <Link
-              href="/search"
+              href="/"
               className="inline-flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-bold text-blue"
             >
               <Icon name="home" />

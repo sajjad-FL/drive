@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { PhotoBanner } from "./photo-banner";
 
 export type InfoIconName =
   | "steps"
@@ -11,7 +12,7 @@ export type InfoIconName =
   | "search"
   | "compass";
 
-/** Navy banner that opens every info page. */
+/** Full-width photo banner that opens every info page. */
 export function InfoHero({
   eyebrow,
   title,
@@ -24,13 +25,9 @@ export function InfoHero({
   icon: InfoIconName;
 }) {
   return (
-    <header className="relative overflow-hidden rounded-[26px] bg-navy-deep px-6 py-8 text-white sm:px-10 sm:py-10">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_90%_-10%,rgba(45,140,255,0.55),transparent_45%),radial-gradient(circle_at_10%_120%,rgba(45,140,255,0.25),transparent_40%)]"
-      />
-      <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
-        <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-white/12 text-[#7fc4ff] ring-1 ring-white/15 sm:size-16">
+    <PhotoBanner full>
+      <header className="mx-auto flex w-full max-w-[51rem] flex-col gap-4 px-5 pt-28 pb-8 text-white sm:flex-row sm:items-center sm:gap-6 sm:px-6 md:py-14">
+        <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-white/15 text-[#7fdcff] backdrop-blur sm:size-16">
           <InfoIcon name={icon} className="size-7 sm:size-8" />
         </span>
         <div className="flex flex-col gap-2">
@@ -41,11 +38,11 @@ export function InfoHero({
             {title}
           </h1>
           {lead ? (
-            <p className="max-w-2xl text-base leading-7 text-white/85 sm:text-[1.0625rem]">{lead}</p>
+            <p className="max-w-2xl text-base leading-7 text-white/90 sm:text-[1.0625rem]">{lead}</p>
           ) : null}
         </div>
-      </div>
-    </header>
+      </header>
+    </PhotoBanner>
   );
 }
 

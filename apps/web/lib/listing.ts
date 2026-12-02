@@ -91,6 +91,28 @@ export function lowestDayPaise(vehicles: readonly Listing[]): number | null {
 }
 
 /** Tomorrow 09:00 Asia/Kolkata, for one day. India has no daylight saving. */
+/** Rent for a trip: the cheapest mix of weeks, days and hours, as the API's price.ts quotes it. */
+export function rentPaise(
+  rates: Pick<Listing, "pricePerHourPaise" | "pricePerDayPaise" | "pricePerWeekPaise">,
+  pickupAt: string,
+  returnAt: string,
+): number | null {
+  const hours = Math.ceil((Date.parse(returnAt) - Date.parse(pickupAt)) / 3_600_000);
+  if (!(hours > 0)) return null;
+  let best = Infinity;
+  for (let weeks = 0; weeks <= Math.ceil(hours / 168); weeks += 1) {
+    const left = hours - weeks * 168;
+    for (let days = 0; days <= Math.max(0, Math.ceil(left / 24)); days += 1) {
+      const rent =
+        weeks * rates.pricePerWeekPaise +
+        days * rates.pricePerDayPaise +
+        Math.max(0, left - days * 24) * rates.pricePerHourPaise;
+      best = Math.min(best, rent);
+    }
+  }
+  return best;
+}
+
 export function browseWindow(now = new Date()): { pickupAt: string; returnAt: string } {
   const wall = new Date(now.getTime() + IST_OFFSET_MS);
   const pickupUtc =
