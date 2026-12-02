@@ -6,8 +6,9 @@ import { pageMeta } from "../../lib/seo";
 import { breadcrumbList, graph } from "../../lib/structured";
 
 export const metadata: Metadata = pageMeta({
-  title: "How booking works",
-  description: "How a Dwijo booking moves from a phone code to pickup and return.",
+  title: "How to rent a scooter or bike in Guwahati",
+  description:
+    "How a Dwijo booking works, step by step: choose a vehicle, sign in with your phone, pay the booking fee, and collect it from the shop.",
   path: "/how-it-works",
 });
 

@@ -72,6 +72,24 @@ export function rentalKind(type: string): "bike-rental" | "scooty-rental" | null
   return null;
 }
 
+/** "bike, scooty and car", naming only the kinds in the list. */
+export function kindsPhrase(vehicles: readonly { type: string }[]): string {
+  const names = [
+    { type: "bike", name: "bike" },
+    { type: "scooter", name: "scooty" },
+    { type: "car", name: "car" },
+  ]
+    .filter((kind) => vehicles.some((vehicle) => vehicle.type === kind.type))
+    .map((kind) => kind.name);
+  if (names.length < 2) return names[0] ?? "vehicle";
+  return `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+}
+
+export function lowestDayPaise(vehicles: readonly Listing[]): number | null {
+  if (vehicles.length === 0) return null;
+  return Math.min(...vehicles.map((vehicle) => vehicle.pricePerDayPaise));
+}
+
 /** Tomorrow 09:00 Asia/Kolkata, for one day. India has no daylight saving. */
 export function browseWindow(now = new Date()): { pickupAt: string; returnAt: string } {
   const wall = new Date(now.getTime() + IST_OFFSET_MS);
@@ -382,6 +400,13 @@ function selfCheck(): void {
     ratingValue: 4.5,
     reviewCount: 3,
   });
+  assert.equal(kindsPhrase([]), "vehicle");
+  assert.equal(kindsPhrase([{ type: "scooter" }]), "scooty");
+  assert.equal(
+    kindsPhrase([{ type: "car" }, { type: "bike" }, { type: "scooter" }]),
+    "bike, scooty and car",
+  );
+  assert.equal(lowestDayPaise([]), null);
   assert.equal(offerPrice(50000), "500.00");
   assert.equal(offerPrice(123456), "1234.56");
   const id = "a".repeat(24);

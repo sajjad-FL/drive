@@ -16,7 +16,6 @@ import {
   formatPaise,
   fuelLabel,
   idFromSlug,
-  offerPrice,
   partnerPath,
   rentalKind,
   reviewLabel,
@@ -55,9 +54,10 @@ export async function generateMetadata({
     });
   }
   const vehicle = loaded.data;
+  const town = townInAddress(vehicle.pickupPoint.address);
   return pageMeta({
-    title: `${vehicle.brand} ${vehicle.model}`,
-    description: `${vehicle.brand} ${vehicle.model} from ${vehicle.partner.shopName} at ${offerPrice(vehicle.pricePerDayPaise)} INR a day. ${reviewLabel(vehicle.reviewCount, vehicle.rating)}.`,
+    title: `Rent ${vehicle.brand} ${vehicle.model}${town ? ` in ${town.name}` : ""}, ${vehicle.partner.shopName}`,
+    description: `Rent a ${vehicle.brand} ${vehicle.model}${town ? ` in ${town.name}` : ""} from ${vehicle.partner.shopName} at ${formatPaise(vehicle.pricePerDayPaise)} a day, with ${vehicle.includedKmPerDay} km a day included.${vehicle.reviewCount > 0 ? ` Rated ${reviewLabel(vehicle.reviewCount, vehicle.rating)}.` : ""}`,
     path: vehiclePath(vehicle),
     image: vehicle.photos[0]?.url,
   });
@@ -336,7 +336,6 @@ async function Vehicle({
         <TextLink href="/how-it-works">How booking works</TextLink>
         <TextLink href="/login">Sign in with your phone</TextLink>
       </nav>
-      <div className="h-20 md:hidden" aria-hidden="true" />
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden">
         <a
           href={dates.pickup && dates.return ? "#book" : "/search"}

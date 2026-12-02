@@ -7,8 +7,9 @@ import { pageMeta } from "../../lib/seo";
 import { breadcrumbList, graph } from "../../lib/structured";
 
 export const metadata: Metadata = pageMeta({
-  title: "Questions",
-  description: "Common questions about booking a scooter or bike on Dwijo.",
+  title: "Scooter and bike rental questions",
+  description:
+    "Answers about renting a scooter or bike in Guwahati on Dwijo: what you pay in the app, reviews, cars, cancelling, and towns.",
   path: "/faq",
 });
 

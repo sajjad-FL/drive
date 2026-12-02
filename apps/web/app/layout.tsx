@@ -28,6 +28,34 @@ const sans = Inter({
 
 const google = googleSiteVerification();
 
+const FOOTER_GROUPS = [
+  {
+    title: "Rent",
+    extra: true,
+    links: [
+      { href: "/search", label: "Find a vehicle" },
+      { href: "/account", label: "Your bookings" },
+      { href: "/partner", label: "For dealers" },
+    ],
+  },
+  {
+    title: "Help",
+    links: [
+      { href: "/how-it-works", label: "How booking works" },
+      { href: "/faq", label: "Questions" },
+      { href: "/contact", label: "Contact" },
+    ],
+  },
+  {
+    title: "Policies",
+    links: [
+      { href: "/privacy", label: "Privacy" },
+      { href: "/terms", label: "Terms" },
+      { href: "/refunds", label: "Refunds" },
+    ],
+  },
+];
+
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
   title: {
@@ -42,7 +70,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${sans.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col overflow-x-clip bg-mist pb-16 text-navy md:pb-0">
+      <body className="flex min-h-full flex-col overflow-x-clip bg-mist text-navy">
         <header className="site-header sticky top-0 z-20 border-b border-line bg-white/95 backdrop-blur">
           <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-4 py-2 sm:px-6 md:py-3 lg:px-8">
             <Suspense fallback={<MobileMenuFallback />}>
@@ -74,54 +102,35 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {children}
         </div>
         <footer className="site-footer mt-10 border-t border-line bg-white">
-          <div className="footer-brand mx-auto flex w-full max-w-5xl flex-col gap-1 px-4 pt-6 sm:px-6">
-            <Brand />
-            <p className="mt-2 max-w-md text-sm leading-6 text-muted">
-              One app, the town&apos;s verified rental shops. Pay the booking fee in the
-              app and the rest at pickup.
+          <div className="footer-inner mx-auto w-full max-w-5xl px-4 sm:px-6">
+            <div className="footer-brand">
+              <Brand />
+              <p className="mt-3 max-w-xs text-sm leading-6 text-muted">
+                Cars, bikes and scooties from verified rental shops.
+              </p>
+            </div>
+            <nav aria-label="Footer" className="footer-links">
+              {FOOTER_GROUPS.map((group) => (
+                <div key={group.title} className="footer-group" data-extra={group.extra}>
+                  <p className="footer-title">{group.title}</p>
+                  {group.links.map((link) => (
+                    <Link key={link.href} href={link.href} className="footer-link">
+                      {link.label}
+                    </Link>
+                  ))}
+                </div>
+              ))}
+            </nav>
+          </div>
+          <div className="footer-base mx-auto w-full max-w-5xl px-4 sm:px-6">
+            <p>© Dwijo · Guwahati, Assam</p>
+            <p className="footer-emergency">
+              Emergency?{" "}
+              <a href="tel:112" className="footer-link font-semibold">
+                Call 112
+              </a>
             </p>
           </div>
-          <nav
-            aria-label="Policies"
-            className="footer-links mx-auto flex w-full max-w-5xl flex-col px-4 py-3 sm:flex-row sm:flex-wrap sm:gap-x-5 sm:px-6"
-          >
-            <Link
-              href="/how-it-works"
-              className="inline-flex min-h-11 items-center text-sm font-medium text-muted hover:text-navy"
-            >
-              How booking works
-            </Link>
-            <Link
-              href="/faq"
-              className="inline-flex min-h-11 items-center text-sm font-medium text-muted hover:text-navy"
-            >
-              Questions
-            </Link>
-            <Link
-              href="/contact"
-              className="inline-flex min-h-11 items-center text-sm font-medium text-muted hover:text-navy"
-            >
-              Contact
-            </Link>
-            <Link
-              href="/privacy"
-              className="inline-flex min-h-11 items-center text-sm font-medium text-muted hover:text-navy"
-            >
-              Privacy
-            </Link>
-            <Link
-              href="/terms"
-              className="inline-flex min-h-11 items-center text-sm font-medium text-muted hover:text-navy"
-            >
-              Terms
-            </Link>
-            <Link
-              href="/refunds"
-              className="inline-flex min-h-11 items-center text-sm font-medium text-muted hover:text-navy"
-            >
-              Refunds
-            </Link>
-          </nav>
         </footer>
         <nav
           aria-label="App"

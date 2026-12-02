@@ -49,7 +49,7 @@ export function VehicleGallery({
           <Image
             key={photo.url}
             src={photo.url}
-            alt={at === 0 ? name : ""}
+            alt={at === 0 ? name : `${name}, photo ${at + 1}`}
             width={960}
             height={720}
             priority={at === 0}

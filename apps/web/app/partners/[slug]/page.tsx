@@ -11,6 +11,7 @@ import { HourList, Rating } from "../../../components/vehicle-card";
 import { loadShop } from "../../../lib/catalog";
 import {
   idFromSlug,
+  kindsPhrase,
   partnerPath,
   reviewLabel,
   townInAddress,
@@ -45,9 +46,13 @@ export async function generateMetadata({
     });
   }
   const shop = loaded.data;
+  const town = shop.pickupPoints
+    .map((point) => townInAddress(point.address))
+    .find(Boolean);
+  const offer = `${kindsPhrase(shop.vehicles)} rental${town ? ` in ${town.name}` : ""}`;
   return pageMeta({
-    title: shop.shopName,
-    description: `${shop.shopName} in the Dwijo catalogue. ${reviewLabel(shop.reviewCount, shop.rating)}.`,
+    title: `${shop.shopName}, ${offer}`,
+    description: `${shop.shopName} is a verified shop for ${offer}. See prices, address and opening hours, and book on Dwijo.${shop.reviewCount > 0 ? ` Rated ${reviewLabel(shop.reviewCount, shop.rating)}.` : ""}`,
     path: partnerPath(shop),
     image: shop.vehicles[0]?.photos[0]?.url,
   });

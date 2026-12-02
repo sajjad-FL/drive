@@ -2,15 +2,18 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Image from "next/image";
 import { PhotoHero, PhotoHeroWithDates, VehicleTypes } from "../components/home-hero";
+import { CARS_ENABLED } from "@drivekhom/shared";
+import { JsonLd } from "../components/json-ld";
 import { OpenTowns } from "../components/open-towns";
 import { RelatedPages } from "../components/info-page";
 import { PageMain } from "../components/page-main";
+import { TOWNS } from "../lib/listing";
 import { pageMeta } from "../lib/seo";
+import { graph, siteNodes } from "../lib/structured";
 
 export const metadata: Metadata = pageMeta({
-  title: "Rent a scooter or bike from a verified shop · Dwijo",
-  description:
-    "Compare verified rental shops, pay the booking fee in the app, and pay the rest at pickup.",
+  title: `${CARS_ENABLED ? "Bike, scooty and car" : "Bike and scooty"} rental in ${TOWNS[0].name} · Dwijo`,
+  description: `Rent a ${CARS_ENABLED ? "bike, scooty or car" : "bike or scooty"} in ${TOWNS[0].name} from verified local shops. Compare prices, pay the booking fee in the app, and pay the rest at pickup.`,
   path: "/",
 });
 
@@ -42,6 +45,7 @@ const TRUST = [
 export default function Home() {
   return (
     <PageMain plain>
+      <JsonLd data={graph(siteNodes())} />
       <Suspense fallback={<PhotoHero />}>
         <PhotoHeroWithDates />
       </Suspense>

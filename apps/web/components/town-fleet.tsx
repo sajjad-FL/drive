@@ -6,10 +6,10 @@ import { JsonLd } from "./json-ld";
 import Link from "next/link";
 import { Icon } from "./brand";
 import { RelatedPages } from "./info-page";
-import { PageMain, TypeChip } from "./page-main";
+import { PageMain, TextLink, TypeChip } from "./page-main";
 import { BannerBadges, BannerGlyph, PhotoBanner } from "./photo-banner";
 import { ResultCard } from "./result-card";
-import { breadcrumbList, graph } from "../lib/structured";
+import { breadcrumbList, graph, vehicleList } from "../lib/structured";
 
 export async function TownFleet({
   params,
@@ -22,7 +22,19 @@ export async function TownFleet({
   const town = townBySlug(city);
   if (!town) notFound();
   const loaded = await loadFleet(town.locality);
-  if (loaded.status !== "ok" || loaded.data.vehicles.length === 0) notFound();
+  // An outage is not a missing page: a 404 here would drop the town from search engines.
+  if (loaded.status !== "ok") {
+    return (
+      <PageMain>
+        <h1 className="text-4xl font-semibold tracking-tight text-navy">
+          Vehicles in {town.name} could not be loaded
+        </h1>
+        <p className="text-base text-muted">Try again in a minute.</p>
+        <TextLink href="/">Back to the home page</TextLink>
+      </PageMain>
+    );
+  }
+  if (loaded.data.vehicles.length === 0) notFound();
   const fleet = loaded.data;
   const type =
     kind === "bike-rental" ? "bike" : kind === "scooty-rental" ? "scooter" : undefined;
@@ -51,7 +63,7 @@ export async function TownFleet({
   const dates = `pickup=${encodeURIComponent(kolkataWall(fleet.pickupAt))}&return=${encodeURIComponent(kolkataWall(fleet.returnAt))}`;
   return (
     <PageMain plain>
-      <JsonLd data={graph([breadcrumbList(crumbs)])} />
+      <JsonLd data={graph([breadcrumbList(crumbs), vehicleList(title, vehicles)])} />
       <PhotoBanner>
         <div className="flex flex-col gap-4 px-5 pt-[130px] pb-6 sm:px-10 md:pt-12 md:pb-10">
           <p className="text-xs font-bold tracking-[0.16em] text-[#9db9f5] uppercase">

@@ -7,7 +7,8 @@ import { breadcrumbList, graph } from "../../lib/structured";
 
 export const metadata: Metadata = pageMeta({
   title: "Contact",
-  description: "How to reach a Dwijo booking, and the emergency numbers 112 and 108.",
+  description:
+    "How to reach the shop that holds your Dwijo booking in Guwahati, and the emergency numbers 112 and 108.",
   path: "/contact",
 });
 

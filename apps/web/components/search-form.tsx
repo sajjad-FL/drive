@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 type Props = {
   q: string;
@@ -80,22 +80,7 @@ export function SearchForm(props: Props) {
       {props.q ? <input type="hidden" name="q" value={props.q} /> : null}
 
       <div className="grid grid-cols-[1fr_auto] gap-2 sm:gap-3">
-        <label className="relative block min-w-0">
-          <span className="sr-only">Town</span>
-          <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-blue sm:left-4">
-            <PinFilledIcon />
-          </span>
-          <select className="find-select text-navy" name="town" defaultValue={props.town}>
-            {props.towns.map((town) => (
-              <option key={town.slug} value={town.slug}>
-                {town.name}
-              </option>
-            ))}
-          </select>
-          <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-navy sm:right-4">
-            <ChevronDownIcon />
-          </span>
-        </label>
+        <TownPicker towns={props.towns} value={props.town} />
         <button
           type="button"
           onClick={spot ? () => setSpot(null) : locate}
@@ -221,6 +206,117 @@ export function SearchForm(props: Props) {
         <ArrowIcon />
       </button>
     </form>
+  );
+}
+
+/** Town dropdown: the browser's own list cannot be styled, so this draws one to match the card. */
+function TownPicker({ towns, value }: { towns: Props["towns"]; value: string }) {
+  const id = useId();
+  const root = useRef<HTMLDivElement>(null);
+  const [picked, setPicked] = useState(value);
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const index = Math.max(0, towns.findIndex((town) => town.slug === picked));
+  const town = towns[index];
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!root.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [open]);
+
+  function show() {
+    setActive(index);
+    setOpen(true);
+  }
+
+  function choose(position: number) {
+    const next = towns[position];
+    if (next) setPicked(next.slug);
+    setOpen(false);
+  }
+
+  function onKeyDown(event: KeyboardEvent) {
+    const last = towns.length - 1;
+    const moves: Record<string, number> = {
+      ArrowDown: Math.min(last, active + 1),
+      ArrowUp: Math.max(0, active - 1),
+      Home: 0,
+      End: last,
+    };
+    if (event.key in moves) {
+      event.preventDefault();
+      if (open) setActive(moves[event.key]!);
+      else show();
+    } else if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      if (open) choose(active);
+      else show();
+    } else if (event.key === "Escape") {
+      setOpen(false);
+    }
+  }
+
+  return (
+    <div ref={root} className="relative min-w-0">
+      <input type="hidden" name="town" value={town?.slug ?? ""} />
+      <button
+        type="button"
+        role="combobox"
+        aria-label="Town"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={`${id}-list`}
+        aria-activedescendant={open ? `${id}-${active}` : undefined}
+        onClick={() => (open ? setOpen(false) : show())}
+        onKeyDown={onKeyDown}
+        onBlur={() => setOpen(false)}
+        className={`flex min-h-11 w-full items-center gap-2 rounded-[14px] border bg-white px-3 text-left text-[15px] font-bold text-navy sm:min-h-13 sm:gap-3 sm:px-4 sm:text-[17px] ${
+          open ? "border-blue ring-4 ring-blue/10" : "border-[#dfe7f5] hover:border-[#9fc0fb]"
+        }`}
+      >
+        <span className="shrink-0 text-blue">
+          <PinFilledIcon />
+        </span>
+        <span className="min-w-0 flex-1 truncate">{town?.name ?? "Choose a town"}</span>
+        <span className={`shrink-0 ${open ? "rotate-180" : ""}`}>
+          <ChevronDownIcon />
+        </span>
+      </button>
+      <ul
+        id={`${id}-list`}
+        role="listbox"
+        aria-label="Town"
+        hidden={!open}
+        className="absolute top-full right-0 left-0 z-30 mt-2 max-h-64 overflow-y-auto rounded-2xl border border-[#dfe7f5] bg-white p-1.5 shadow-[0_16px_40px_rgba(9,38,91,0.16)]"
+      >
+        {towns.map((option, position) => (
+          <li
+            key={option.slug}
+            id={`${id}-${position}`}
+            role="option"
+            aria-selected={position === index}
+            onPointerEnter={() => setActive(position)}
+            // Keep focus on the button, so its blur does not close the list before the click.
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => choose(position)}
+            className={`flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl px-3 text-[15px] font-semibold ${
+              position === index ? "text-blue" : "text-navy"
+            } ${position === active ? "bg-sky" : ""}`}
+          >
+            <span className="truncate">{option.name}</span>
+            {position === index ? (
+              <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-blue text-white">
+                <CheckIcon />
+              </span>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

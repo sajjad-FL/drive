@@ -215,19 +215,7 @@ button[class*="border-line"] {
   }
 }
 
-/* Find a vehicle: town picker and price boxes, as in the brand mockup. */
-.search-card select.find-select {
-  appearance: none;
-  min-height: 3.25rem;
-  width: 100%;
-  border-radius: 14px;
-  border-color: #dfe7f5;
-  padding: 0.5rem 3rem 0.5rem 3.25rem;
-  font-size: 1.0625rem;
-  font-weight: 700;
-  background: #fff;
-}
-
+/* Find a vehicle: price boxes, as in the brand mockup. */
 .search-card
   input.price-box:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not(
     [type="file"]
@@ -255,26 +243,21 @@ button[class*="border-line"] {
 }
 
 /* Phone screens with their own app bar (results, vehicle details) hide the site header;
-   the vehicle page also hides the tab bar for its Book Now bar. */
+   the vehicle page also hides the tab bar for its Book Now bar.
+   Next keeps visited pages in the DOM with an inline display: none, so ignore markers there. */
 @media (max-width: 47.99rem) {
-  body:has([data-app-bar]) .site-header {
+  body:has([data-app-bar]:not([style*="display: none"], [style*="display: none"] *)) .site-header {
     display: none;
   }
-  body:has([data-hide-tabs]) .tab-bar {
+  body:has([data-hide-tabs]:not([style*="display: none"], [style*="display: none"] *)) .tab-bar {
     display: none;
   }
-  body:has([data-app-bar]) .page-shell {
+  body:has([data-app-bar]:not([style*="display: none"], [style*="display: none"] *)) .page-shell {
     padding-top: 0;
   }
 }
 
 @media (max-width: 39.99rem) {
-  .search-card select.find-select {
-    min-height: 2.75rem;
-    padding-left: 2.5rem;
-    padding-right: 2.25rem;
-    font-size: 0.9375rem;
-  }
   .search-card
     input.price-box:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not(
       [type="file"]
@@ -352,22 +335,119 @@ button[class*="border-line"] {
   }
 }
 
-/* Desk pages (shop, admin, trips): no logo or blurb in the footer, just one row of links. */
-body:has(.desk) .site-footer {
-  margin-top: 1.5rem;
+/* Site footer. */
+.footer-inner {
+  display: grid;
+  gap: 1.5rem;
+  padding-top: 1.75rem;
+  padding-bottom: 1.25rem;
 }
-body:has(.desk) .footer-brand {
+.footer-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem 1rem;
+}
+.footer-group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+/* On phones the tab bar already has these links. */
+.footer-group[data-extra] {
   display: none;
 }
-body:has(.desk) .footer-links {
-  flex-direction: row;
-  flex-wrap: wrap;
-  justify-content: center;
-  column-gap: 1.25rem;
-  padding-top: 0.5rem;
-  padding-bottom: 0.5rem;
+.footer-title {
+  margin-bottom: 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: #101d3a;
 }
-body:has(.desk) .footer-links > a {
-  min-height: 2.5rem;
+.footer-link {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #64748b;
+}
+.footer-link:hover {
+  color: #0755e8;
+}
+.footer-base {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 1rem;
+  padding-bottom: 0.5rem;
   font-size: 0.8125rem;
+  color: #64748b;
+}
+.footer-base .footer-link {
+  font-size: inherit;
+  font-weight: 700;
+  color: #be123c;
+}
+@media (min-width: 48rem) {
+  .footer-inner {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+    padding-top: 2.25rem;
+  }
+  .footer-links {
+    grid-template-columns: repeat(3, auto);
+    justify-content: space-between;
+  }
+  .footer-group[data-extra] {
+    display: flex;
+  }
+  .footer-link {
+    min-height: 2.25rem;
+  }
+}
+
+/* Room for the bottom bar that is on screen, kept inside the footer so it stays white. */
+@media (max-width: 47.99rem) {
+  .site-footer {
+    padding-bottom: calc(4rem + env(safe-area-inset-bottom));
+  }
+  body:has([data-app-bar][data-hide-tabs]:not([style*="display: none"], [style*="display: none"] *)) .site-footer {
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* Desk pages (shop, admin, trips): no logo or blurb, just the links in even columns. */
+body:has(.desk:not([style*="display: none"], [style*="display: none"] *)) .site-footer {
+  margin-top: 1.5rem;
+}
+body:has(.desk:not([style*="display: none"], [style*="display: none"] *)) :is(.footer-brand, .footer-title, .footer-emergency, .footer-group[data-extra]) {
+  display: none;
+}
+body:has(.desk:not([style*="display: none"], [style*="display: none"] *)) .footer-inner {
+  display: block;
+  padding-top: 0.75rem;
+  padding-bottom: 0;
+}
+body:has(.desk:not([style*="display: none"], [style*="display: none"] *)) .footer-links {
+  grid-template-columns: repeat(3, auto);
+  justify-content: space-between;
+  gap: 0 1rem;
+}
+body:has(.desk:not([style*="display: none"], [style*="display: none"] *)) .footer-group {
+  display: contents;
+}
+body:has(.desk:not([style*="display: none"], [style*="display: none"] *)) .footer-links .footer-link {
+  min-height: 2.75rem;
+  font-size: 0.8125rem;
+}
+body:has(.desk:not([style*="display: none"], [style*="display: none"] *)) .footer-base {
+  justify-content: center;
+  padding-top: 0.25rem;
+  padding-bottom: 0.75rem;
+}
+@media (min-width: 48rem) {
+  body:has(.desk:not([style*="display: none"], [style*="display: none"] *)) .footer-links {
+    grid-template-columns: repeat(6, auto);
+    justify-content: center;
+    column-gap: 2rem;
+  }
 }

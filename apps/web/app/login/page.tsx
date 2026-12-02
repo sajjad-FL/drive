@@ -1,7 +1,14 @@
 import { Suspense } from "react";
-import { Brand } from "../../components/brand";
 import { BannerBadges, BannerGlyph, PhotoBanner } from "../../components/photo-banner";
+import { pageMeta } from "../../lib/seo";
 import { LoginForm } from "./login-form";
+
+export const metadata = pageMeta({
+  title: "Sign in",
+  description: "Sign in to Dwijo with your phone number.",
+  path: "/login",
+  index: false,
+});
 
 export default function LoginPage() {
   return (
@@ -28,10 +35,7 @@ export default function LoginPage() {
           />
         </div>
       </PhotoBanner>
-      <div className="flex flex-col gap-5 px-5 py-7 sm:px-10 sm:py-10">
-        <div className="flex justify-center rounded-2xl bg-mist py-5 md:hidden">
-          <Brand />
-        </div>
+      <div className="flex flex-col justify-center gap-6 px-5 py-7 sm:px-10 sm:py-12">
         <Suspense fallback={<p className="text-lg text-navy/70">Loading the form…</p>}>
           <LoginForm />
         </Suspense>

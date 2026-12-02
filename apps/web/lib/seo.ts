@@ -34,22 +34,30 @@ export function pageMeta(input: {
   image?: string;
 }): Metadata {
   const index = input.index !== false;
+  const image = input.image
+    ? { url: input.image, alt: input.title }
+    : { url: "/opengraph-image", alt: "Dwijo" };
   return {
     title: input.title,
     description: input.description,
     alternates: { canonical: input.path },
-    robots: { index, follow: true },
+    robots: index
+      ? { index: true, follow: true, "max-image-preview": "large" }
+      : { index: false, follow: true },
     openGraph: {
       title: input.title,
       description: input.description,
       url: input.path,
       siteName: "Dwijo",
       type: "website",
-      images: [
-        input.image
-          ? { url: input.image, alt: input.title }
-          : { url: "/opengraph-image", alt: "Dwijo" },
-      ],
+      locale: "en_IN",
+      images: [image],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: input.title,
+      description: input.description,
+      images: [image],
     },
   };
 }
