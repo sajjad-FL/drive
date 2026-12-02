@@ -32,6 +32,9 @@ type BookingInfo = {
 
 type Window = { pickup: string; ret: string };
 
+// Not the town centre, so a hard-coded place cannot pass for the rider's own.
+const here = { latitude: 26.1833, longitude: 91.6689 };
+
 let runtime: Runtime;
 let customerContext: BrowserContext;
 let partnerContext: BrowserContext;
@@ -46,7 +49,7 @@ test.beforeAll(async ({ browser }) => {
   runtime = JSON.parse(
     readFileSync(path.join(stateDir, "runtime.json"), "utf8"),
   ) as Runtime;
-  customerContext = await browser.newContext();
+  customerContext = await browser.newContext({ geolocation: here });
   partnerContext = await browser.newContext();
   adminContext = await browser.newContext();
   customer = await customerContext.newPage();
@@ -133,7 +136,21 @@ test("opens an incident from the trip", async () => {
   await pay(id);
   await accept(id);
   await handOver();
-  await customer.getByRole("button", { name: "Send SOS" }).click();
+  const sos = customer.getByRole("button", { name: "Send SOS" });
+
+  // Without location nothing is sent, and the page says so.
+  await customerContext.clearPermissions();
+  await sos.click();
+  await expect(customer.getByText(/^SOS was not sent/)).toBeVisible();
+  expect((await bookingInfo(id)).status).toBe("ON_TRIP");
+
+  // With it, the rider's own position goes out.
+  await customerContext.grantPermissions(["geolocation"]);
+  const sent = customer.waitForRequest((request) =>
+    (request.postData() ?? "").includes(String(here.latitude)),
+  );
+  await sos.click();
+  expect((await sent).postData()).toContain(String(here.longitude));
   await expect(customer.getByText("Incident", { exact: true })).toBeVisible();
 });
 

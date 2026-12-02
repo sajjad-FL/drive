@@ -484,6 +484,23 @@ function Bill({ bookingId }: { bookingId: string }) {
   );
 }
 
+function getPosition(options: PositionOptions): Promise<GeolocationPosition> {
+  return new Promise((resolve, reject) => {
+    navigator.geolocation.getCurrentPosition(resolve, reject, options);
+  });
+}
+
+/** Where the person is now. A slow GPS falls back to a rougher or recent fix. */
+async function currentPosition(): Promise<GeolocationPosition> {
+  if (!("geolocation" in navigator)) throw new Error("No geolocation");
+  try {
+    return await getPosition({ enableHighAccuracy: true, timeout: 10_000 });
+  } catch (error) {
+    if ((error as GeolocationPositionError).code === 1) throw error; // not allowed
+    return getPosition({ enableHighAccuracy: false, timeout: 10_000, maximumAge: 120_000 });
+  }
+}
+
 function SosButton({ bookingId }: { bookingId: string }) {
   const router = useRouter();
   const [error, setError] = useState("");
@@ -494,19 +511,44 @@ function SosButton({ bookingId }: { bookingId: string }) {
         type="button"
         className={buttonClass}
         disabled={pending}
-        onClick={() => {
+        onClick={async () => {
           setPending(true);
           setError("");
-          void sendSos({ bookingId, latitude: 26.4, longitude: 90.27 }).then((result) => {
+          let position: GeolocationPosition;
+          try {
+            position = await currentPosition();
+          } catch {
+            // Never send a made-up place: the shop would go to the wrong spot.
             setPending(false);
-            if (!result.ok) setError(result.error);
-            else router.refresh();
-          });
+            setError(
+              "SOS was not sent: your location is not available. Call 112 now. To send SOS, allow location for this site and try again.",
+            );
+            return;
+          }
+          try {
+            const result = await sendSos({
+              bookingId,
+              latitude: position.coords.latitude,
+              longitude: position.coords.longitude,
+            });
+            if (result.ok) router.refresh();
+            else setError(`SOS was not sent: ${result.error}. Call 112 now.`);
+          } catch {
+            setError("SOS may not have been sent. Call 112 now, then try again.");
+          }
+          setPending(false);
         }}
       >
-        {pending ? "Sending…" : "Send SOS"}
+        {pending ? "Sending your location…" : "Send SOS"}
       </button>
-      {error ? <p className="text-[15px] leading-7 text-navy">{error}</p> : null}
+      {error ? (
+        <p
+          role="alert"
+          className="rounded-xl bg-[#fff1f2] px-3 py-2 text-sm font-medium text-[#9f1239]"
+        >
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }
