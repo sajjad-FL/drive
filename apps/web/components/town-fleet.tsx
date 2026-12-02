@@ -65,14 +65,14 @@ export async function TownFleet({
     <PageMain plain>
       <JsonLd data={graph([breadcrumbList(crumbs), vehicleList(title, vehicles)])} />
       <PhotoBanner>
-        <div className="flex flex-col gap-4 px-5 pt-[130px] pb-6 sm:px-10 md:pt-12 md:pb-10">
+        <div className="flex flex-col gap-4 px-5 pt-[8.125rem] pb-6 sm:px-10 md:pt-12 md:pb-10">
           <p className="text-xs font-bold tracking-[0.16em] text-[#9db9f5] uppercase">
             {town.name} · {vehicles.length} {vehicles.length === 1 ? "vehicle" : "vehicles"} free
           </p>
-          <h1 className="max-w-2xl text-[32px] leading-[1.08] font-black tracking-tight text-white italic sm:text-5xl">
+          <h1 className="max-w-2xl text-[2rem] leading-[1.08] font-black tracking-tight text-white italic sm:text-5xl">
             {title}
           </h1>
-          <p className="max-w-xl text-[15px] leading-6 text-white/90">
+          <p className="max-w-xl text-[0.9375rem] leading-6 text-white/90">
             {kind === "scooty-rental"
               ? "Scooty is the word used here for a scooter. "
               : kind === "bike-rental"

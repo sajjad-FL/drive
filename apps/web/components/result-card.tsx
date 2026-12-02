@@ -55,7 +55,7 @@ export function ResultCard({
           )}
         </div>
         <div className="flex min-w-0 flex-1 flex-col justify-center gap-1">
-          <h3 className="text-[17px] leading-tight font-extrabold text-navy">
+          <h3 className="text-[1.0625rem] leading-tight font-extrabold text-navy">
             <Link
               href={dates ? `${vehiclePath(vehicle)}?${dates}` : vehiclePath(vehicle)}
               className="after:absolute after:inset-0 after:rounded-[20px] after:content-['']"
@@ -78,7 +78,7 @@ export function ResultCard({
               </span>
             )}
           </p>
-          <ul className="flex flex-wrap gap-x-3 gap-y-1 text-[13px] text-navy/80">
+          <ul className="flex flex-wrap gap-x-3 gap-y-1 text-[max(0.8125rem,12px)] text-navy/80">
             <Fact icon={<KindIcon />}>{kind}</Fact>
             <Fact icon={<FuelIcon />}>
               {vehicle.fuelRule === "same_level" ? "Same fuel" : "Full tank"}
@@ -99,10 +99,10 @@ export function ResultCard({
           <StoreIcon />
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-[15px] font-bold text-navy">
+          <span className="truncate text-[0.9375rem] font-bold text-navy">
             {vehicle.partner.shopName}
           </span>
-          <span className="truncate text-[13px] text-navy/75">{where}</span>
+          <span className="truncate text-[max(0.8125rem,12px)] text-navy/75">{where}</span>
         </span>
         <span className="text-navy">
           <ChevronIcon />

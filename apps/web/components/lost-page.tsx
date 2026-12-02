@@ -28,13 +28,13 @@ export function LostPage({ title, text }: { title: string; text: string }) {
         <div className="flex flex-col gap-3 sm:flex-row">
           <Link
             href="/search"
-            className="inline-flex min-h-12 items-center justify-center rounded-xl bg-blue px-6 text-[15px] font-semibold text-white shadow-[0_8px_18px_-8px_rgba(7,85,232,0.7)] hover:bg-ink"
+            className="inline-flex min-h-12 items-center justify-center rounded-xl bg-blue px-6 text-[0.9375rem] font-semibold text-white shadow-[0_8px_18px_-8px_rgba(7,85,232,0.7)] hover:bg-ink"
           >
             Find a vehicle
           </Link>
           <Link
             href="/"
-            className="inline-flex min-h-12 items-center justify-center rounded-xl border border-line bg-white px-6 text-[15px] font-semibold text-navy hover:border-sky-line"
+            className="inline-flex min-h-12 items-center justify-center rounded-xl border border-line bg-white px-6 text-[0.9375rem] font-semibold text-navy hover:border-sky-line"
           >
             Back to the home page
           </Link>

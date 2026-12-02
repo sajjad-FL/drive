@@ -193,7 +193,7 @@ async function Search({
                   {filtered ? (
                     <Link
                       href={browse()}
-                      className="inline-flex min-h-12 shrink-0 items-center rounded-xl bg-blue px-5 text-[15px] font-semibold text-white"
+                      className="inline-flex min-h-12 shrink-0 items-center rounded-xl bg-blue px-5 text-[0.9375rem] font-semibold text-white"
                     >
                       Clear filters
                     </Link>
@@ -201,7 +201,7 @@ async function Search({
                 </div>
               ) : (
                 <>
-                  <h2 className="text-[15px] font-medium text-navy md:text-2xl md:font-extrabold">
+                  <h2 className="text-[0.9375rem] font-medium text-navy md:text-2xl md:font-extrabold">
                     {shown.length} {shown.length === 1 ? "vehicle" : "vehicles"} found
                   </h2>
                   <ResultMap points={points} />
@@ -244,12 +244,12 @@ async function Search({
 
           <section className={`flex flex-col gap-5 ${phoneHide}`}>
             <div className="flex items-end justify-between gap-4">
-              <h2 className="text-2xl font-extrabold tracking-tight sm:text-[28px]">
+              <h2 className="text-2xl font-extrabold tracking-tight sm:text-[1.75rem]">
                 Popular Vehicle Types
               </h2>
               <Link
                 href={browse()}
-                className="inline-flex min-h-11 items-center gap-2 text-[15px] font-semibold text-blue hover:text-ink"
+                className="inline-flex min-h-11 items-center gap-2 text-[0.9375rem] font-semibold text-blue hover:text-ink"
               >
                 View All Vehicles
                 <ArrowIcon />
@@ -300,7 +300,7 @@ function Hero({ town, cars }: { town: string; cars: boolean }) {
   return (
     <section className="relative isolate overflow-hidden bg-[#1d2935] md:bg-[#163821]">
       {/* Phones: the road photo across the top, fading into the dark panel. */}
-      <div className="absolute inset-x-0 top-0 -z-10 h-[250px] md:hidden">
+      <div className="absolute inset-x-0 top-0 -z-10 h-[15.625rem] md:hidden">
         <Image
           src="/art/pack/hero-road-suv-phone.webp"
           alt=""
@@ -331,8 +331,8 @@ function Hero({ town, cars }: { town: string; cars: boolean }) {
         />
       </div>
       <div className="absolute inset-0 -z-10 hidden bg-linear-to-r from-[#0b2214]/85 via-[#0b2214]/45 to-transparent md:block" />
-      <div className="mx-auto w-full max-w-7xl px-5 pt-[150px] pb-28 sm:px-6 md:pt-10 md:pb-36 lg:px-8">
-        <h1 className="text-[40px] leading-[1.05] font-black tracking-tight text-white italic sm:text-[60px]">
+      <div className="mx-auto w-full max-w-7xl px-5 pt-[9.375rem] pb-28 sm:px-6 md:pt-10 md:pb-36 lg:px-8">
+        <h1 className="text-[2.5rem] leading-[1.05] font-black tracking-tight text-white italic sm:text-[3.75rem]">
           Find a{" "}
           <span className="relative inline-block bg-linear-to-r from-[#5fb0ff] to-[#2d7dff] bg-clip-text pr-1 text-transparent">
             Vehicle
@@ -351,7 +351,7 @@ function Hero({ town, cars }: { town: string; cars: boolean }) {
             </svg>
           </span>
         </h1>
-        <p className="mt-4 max-w-xl text-[15px] leading-6 text-white/95 sm:mt-6 sm:text-xl sm:leading-8">
+        <p className="mt-4 max-w-xl text-[0.9375rem] leading-6 text-white/95 sm:mt-6 sm:text-xl sm:leading-8">
           Choose from trusted dealers in {town}.
           <br /> Book your {cars ? "car, bike or scooty" : "bike or scooty"} in
           just a few clicks.
@@ -368,7 +368,7 @@ function Hero({ town, cars }: { town: string; cars: boolean }) {
 
 function Badge({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   return (
-    <li className="inline-flex items-center gap-2 text-[13px] leading-tight font-medium text-white sm:gap-2.5 sm:rounded-xl sm:bg-white/10 sm:py-1.5 sm:pr-4 sm:pl-1.5 sm:text-sm sm:font-semibold sm:backdrop-blur">
+    <li className="inline-flex items-center gap-2 text-[max(0.8125rem,12px)] leading-tight font-medium text-white sm:gap-2.5 sm:rounded-xl sm:bg-white/10 sm:py-1.5 sm:pr-4 sm:pl-1.5 sm:text-sm sm:font-semibold sm:backdrop-blur">
       <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white/12 text-[#7fdcff] sm:size-8 sm:rounded-lg sm:bg-white/15">
         {icon}
       </span>
@@ -440,7 +440,7 @@ function ResultsBar({
               key={chip.label}
               href={chip.href}
               aria-current={on ? "true" : undefined}
-              className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-semibold ${
+              className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[max(0.8125rem,12px)] font-semibold ${
                 on
                   ? "border-blue bg-blue text-white shadow-[0_6px_14px_-6px_rgba(7,85,232,0.7)]"
                   : "border-[#dfe7f5] bg-white text-navy"
@@ -460,7 +460,7 @@ function ResultsBar({
               key={chip.label}
               href={chip.href}
               aria-current={on ? "true" : undefined}
-              className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-semibold ${
+              className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[max(0.8125rem,12px)] font-semibold ${
                 on ? "border-[#cfe0fd] bg-sky text-blue" : "border-[#dfe7f5] bg-white text-navy"
               }`}
             >
@@ -561,7 +561,7 @@ function Waves() {
   return (
     <svg
       aria-hidden="true"
-      className="pointer-events-none absolute inset-x-0 top-0 h-[560px] w-full"
+      className="pointer-events-none absolute inset-x-0 top-0 h-[35rem] w-full"
       viewBox="0 0 1440 560"
       preserveAspectRatio="none"
     >
@@ -629,11 +629,11 @@ function TypeCard({
   return (
     <Link
       href={href}
-      className={`group relative flex min-h-[150px] items-center overflow-hidden rounded-[22px] bg-linear-to-br ${tone} p-6 shadow-[0_8px_28px_rgba(9,38,91,0.06)] transition-shadow hover:shadow-[0_16px_40px_rgba(9,38,91,0.14)]`}
+      className={`group relative flex min-h-[9.375rem] items-center overflow-hidden rounded-[22px] bg-linear-to-br ${tone} p-6 shadow-[0_8px_28px_rgba(9,38,91,0.06)] transition-shadow hover:shadow-[0_16px_40px_rgba(9,38,91,0.14)]`}
     >
       <span className="relative z-10 flex max-w-[48%] flex-col">
         <span className="text-2xl font-extrabold text-navy">{title}</span>
-        <span className="mt-2 text-[15px] leading-5 text-navy/85">{text}</span>
+        <span className="mt-2 text-[0.9375rem] leading-5 text-navy/85">{text}</span>
         <span
           className={`mt-4 inline-flex size-10 items-center justify-center rounded-xl text-white ${button}`}
         >

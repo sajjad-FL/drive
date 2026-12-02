@@ -176,7 +176,7 @@ export function DeskFrame({
         ) : null}
         <div className={`flex flex-wrap items-end justify-between gap-4 ${hideHeader ? "hidden" : ""}`}>
           <div className="flex min-w-0 flex-col gap-2">
-            <h1 className="text-[26px] font-extrabold tracking-tight text-navy sm:text-[34px]">
+            <h1 className="text-[1.625rem] font-extrabold tracking-tight text-navy sm:text-[2.125rem]">
               {phoneTitle ? (
                 <>
                   <span className="md:hidden">{phoneTitle}</span>
@@ -254,7 +254,7 @@ export function StatGrid({ stats }: { stats: DeskStat[] }) {
           ) : null}
           <div className="flex flex-col gap-1.5">
             <p className="text-sm font-semibold text-muted">{stat.label}</p>
-            <p className="text-[28px] leading-none font-extrabold tracking-tight text-navy">
+            <p className="text-[1.75rem] leading-none font-extrabold tracking-tight text-navy">
               {stat.value}
             </p>
             {stat.hint ? <p className="mt-1.5 text-xs text-muted">{stat.hint}</p> : null}

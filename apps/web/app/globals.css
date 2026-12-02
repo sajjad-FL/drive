@@ -13,7 +13,16 @@
   --color-ok: #15803d;
   --color-ok-soft: #dcfce7;
   --color-star: #f5a524;
+  --text-xs: max(0.75rem, 11px);
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Phones: everything sized in rem is about an eighth smaller. Size text, buttons and spacing
+   in rem so it follows. */
+@media (max-width: 47.99rem) {
+  html {
+    font-size: clamp(13.5px, 3.7vw, 14.5px);
+  }
 }
 
 body {
@@ -459,5 +468,16 @@ body:has(.desk:not([style*="display: none"], [style*="display: none"] *)) .foote
     grid-template-columns: repeat(6, auto);
     justify-content: center;
     column-gap: 2rem;
+  }
+}
+
+/* iPhones zoom the whole page in when a focused field is under 16px. */
+@supports (-webkit-touch-callout: none) {
+  @media (max-width: 47.99rem) {
+    input:not([type="checkbox"], [type="radio"], [type="file"]),
+    select,
+    textarea {
+      font-size: 16px !important;
+    }
   }
 }

@@ -14,18 +14,18 @@ const TOWN = TOWNS[0];
 export function PhotoHero({ pickup, ret }: { pickup?: string; ret?: string }) {
   return (
     <PhotoBanner>
-      <div className="flex flex-col gap-5 px-5 pt-[130px] pb-6 sm:px-10 md:pt-14 md:pb-10">
+      <div className="flex flex-col gap-5 px-5 pt-[8.125rem] pb-6 sm:px-10 md:pt-14 md:pb-10">
         <div className="flex flex-col gap-3">
           <p className="text-xs font-bold tracking-[0.16em] text-[#9db9f5] uppercase">
             {TOWN.name} · Verified dealers
           </p>
-          <h1 className="text-[36px] leading-[1.05] font-black tracking-tight text-white italic sm:text-[54px]">
+          <h1 className="text-[2.25rem] leading-[1.05] font-black tracking-tight text-white italic sm:text-[3.375rem]">
             Book your{" "}
             <span className="bg-linear-to-r from-[#5fb0ff] to-[#2d7dff] bg-clip-text pr-1 text-transparent">
               {CARS_ENABLED ? "car, bike or scooty" : "bike or scooty"}
             </span>
           </h1>
-          <p className="max-w-lg text-[15px] leading-6 text-white/90 sm:text-lg">
+          <p className="max-w-lg text-[0.9375rem] leading-6 text-white/90 sm:text-lg">
             From trusted dealers in {TOWN.name}. Pay the booking fee in the app and the
             rest at pickup.
           </p>
@@ -57,7 +57,7 @@ export function PhotoHero({ pickup, ret }: { pickup?: string; ret?: string }) {
           {ret ? <input type="hidden" name="return" value={ret} /> : null}
           <button
             type="submit"
-            className="inline-flex min-h-12 shrink-0 items-center gap-2 rounded-xl bg-linear-to-r from-[#1a7bff] to-[#0a5ff0] px-5 text-[15px] font-bold text-white"
+            className="inline-flex min-h-12 shrink-0 items-center gap-2 rounded-xl bg-linear-to-r from-[#1a7bff] to-[#0a5ff0] px-5 text-[0.9375rem] font-bold text-white"
           >
             Find
             <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
@@ -187,7 +187,7 @@ export async function VehicleTypes() {
               />
             </>
           );
-          const card = `group relative flex min-h-[150px] h-full items-center overflow-hidden rounded-[22px] bg-linear-to-br p-5 shadow-[0_8px_28px_rgba(9,38,91,0.06)] ${tile.tone}`;
+          const card = `group relative flex min-h-[9.375rem] h-full items-center overflow-hidden rounded-[22px] bg-linear-to-br p-5 shadow-[0_8px_28px_rgba(9,38,91,0.06)] ${tile.tone}`;
           return (
             <li key={tile.type}>
               {off ? (

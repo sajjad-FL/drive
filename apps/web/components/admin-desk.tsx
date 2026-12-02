@@ -15,9 +15,9 @@ import { Meter } from "./desk-frame";
 import { formatPaise, kolkataLabel } from "../lib/when";
 
 const buttonClass =
-  "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-blue px-5 text-[15px] font-semibold text-white shadow-[0_8px_18px_-8px_rgba(7,85,232,0.7)] hover:bg-ink disabled:opacity-60";
+  "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-blue px-5 text-[0.9375rem] font-semibold text-white shadow-[0_8px_18px_-8px_rgba(7,85,232,0.7)] hover:bg-ink disabled:opacity-60";
 const quietClass =
-  "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-line bg-white px-5 text-[15px] font-semibold text-navy hover:border-sky-line disabled:opacity-60";
+  "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-line bg-white px-5 text-[0.9375rem] font-semibold text-navy hover:border-sky-line disabled:opacity-60";
 const inputClass = "w-full";
 
 type RuleKey = Exclude<keyof DeskSettings, "carsEnabled" | "documentWarnDays">;
@@ -76,7 +76,7 @@ function Queue({ desk }: { desk: AdminDesk }) {
   return (
     <section id="queue" className="flex flex-col gap-4">
       <h2 className="text-xl font-extrabold tracking-tight text-navy">Verification queue</h2>
-      {empty ? <p className="text-[15px] leading-7 text-navy">Nothing is waiting for review.</p> : null}
+      {empty ? <p className="text-[0.9375rem] leading-7 text-navy">Nothing is waiting for review.</p> : null}
       {desk.users.map((user) => (
         <ReviewCard
           key={user.id}
@@ -148,7 +148,7 @@ function ReviewCard({
       }}
     >
       <h3 className="text-lg font-bold text-navy">{title}</h3>
-      <p className="text-[15px] leading-7 text-navy">{detail}</p>
+      <p className="text-[0.9375rem] leading-7 text-navy">{detail}</p>
       <label className="flex flex-col gap-1.5 text-sm font-semibold text-navy">
         Reason
         <input className={inputClass} name="reason" />
@@ -187,12 +187,12 @@ function Today({ desk }: { desk: AdminDesk }) {
     <section id="today" className="flex flex-col gap-3">
       <h2 className="text-xl font-extrabold tracking-tight text-navy">Today</h2>
       <h3 className="text-lg font-bold text-navy">Pickups</h3>
-      {pickups.length === 0 ? <p className="text-[15px] leading-7 text-navy">No pickups today.</p> : null}
+      {pickups.length === 0 ? <p className="text-[0.9375rem] leading-7 text-navy">No pickups today.</p> : null}
       {pickups.map((booking) => (
         <BookingLine key={booking.id} desk={desk} booking={booking} />
       ))}
       <h3 className="text-lg font-bold text-navy">Returns</h3>
-      {returns.length === 0 ? <p className="text-[15px] leading-7 text-navy">No returns today.</p> : null}
+      {returns.length === 0 ? <p className="text-[0.9375rem] leading-7 text-navy">No returns today.</p> : null}
       {returns.map((booking) => (
         <BookingLine key={`return-${booking.id}`} desk={desk} booking={booking} />
       ))}
@@ -205,9 +205,9 @@ function Bookings({ desk }: { desk: AdminDesk }) {
   return (
     <section id="bookings" className="flex flex-col gap-4">
       <h2 className="text-xl font-extrabold tracking-tight text-navy">Unanswered requests</h2>
-      {waiting.length === 0 ? <p className="text-[15px] leading-7 text-navy">No request is waiting.</p> : null}
+      {waiting.length === 0 ? <p className="text-[0.9375rem] leading-7 text-navy">No request is waiting.</p> : null}
       {waiting.map((booking) => (
-        <article key={booking.id} className="text-[15px] leading-7 text-navy">
+        <article key={booking.id} className="text-[0.9375rem] leading-7 text-navy">
           <BookingLine desk={desk} booking={booking} />
           <p>
             {booking.acceptBy
@@ -217,7 +217,7 @@ function Bookings({ desk }: { desk: AdminDesk }) {
         </article>
       ))}
       <h2 className="text-xl font-extrabold tracking-tight text-navy">All bookings</h2>
-      {desk.bookings.length === 0 ? <p className="text-[15px] leading-7 text-navy">No bookings yet.</p> : null}
+      {desk.bookings.length === 0 ? <p className="text-[0.9375rem] leading-7 text-navy">No bookings yet.</p> : null}
       {desk.bookings.map((booking) => (
         <details key={booking.id} className="rounded-2xl border border-line bg-white p-4 shadow-[0_4px_16px_rgba(9,38,91,0.05)]">
           <summary className="cursor-pointer text-lg">
@@ -225,7 +225,7 @@ function Bookings({ desk }: { desk: AdminDesk }) {
           </summary>
           <ol className="mt-3 flex flex-col gap-2">
             {booking.history.map((event, index) => (
-              <li key={`${booking.id}-${index}`} className="text-[15px] leading-7 text-navy">
+              <li key={`${booking.id}-${index}`} className="text-[0.9375rem] leading-7 text-navy">
                 {event.from ?? "Start"} → {event.to} · {kolkataLabel(event.at)}
                 {event.reason ? ` · ${event.reason}` : ""}
               </li>
@@ -242,7 +242,7 @@ function Cases({ desk }: { desk: AdminDesk }) {
     <section id="cases" className="flex flex-col gap-4">
       <h2 className="text-xl font-extrabold tracking-tight text-navy">Incidents and disputes</h2>
       {desk.cases.length === 0 ? (
-        <p className="text-[15px] leading-7 text-navy">No incidents or disputes.</p>
+        <p className="text-[0.9375rem] leading-7 text-navy">No incidents or disputes.</p>
       ) : null}
       {desk.cases.map((item) => (
         <CaseCard key={item.bookingId} desk={desk} item={item} />
@@ -260,14 +260,14 @@ function CaseCard({ desk, item }: { desk: AdminDesk; item: DeskCase }) {
         {booking ? vehicleName(desk, booking.vehicleId) : item.bookingId}
       </h3>
       {item.incident ? (
-        <p className="text-[15px] leading-7 text-navy">
+        <p className="text-[0.9375rem] leading-7 text-navy">
           {item.incident.kind} · {item.incident.outcome} ·{" "}
           {kolkataLabel(item.incident.at)}
           {item.incident.notes ? ` · ${item.incident.notes}` : ""}
         </p>
       ) : null}
       {item.dispute ? (
-        <p className="text-[15px] leading-7 text-navy">
+        <p className="text-[0.9375rem] leading-7 text-navy">
           Dispute {item.dispute.status}: {item.dispute.reason}
           {item.dispute.resolution ? ` · ${item.dispute.resolution}` : ""}
         </p>
@@ -341,7 +341,7 @@ function CaseCard({ desk, item }: { desk: AdminDesk; item: DeskCase }) {
 }
 
 function PhotoList({ urls }: { urls: string[] }) {
-  if (urls.length === 0) return <p className="text-[15px] leading-7 text-navy">No photos</p>;
+  if (urls.length === 0) return <p className="text-[0.9375rem] leading-7 text-navy">No photos</p>;
   return (
     <div className="flex flex-col gap-2">
       {urls.map((url) => (
@@ -358,10 +358,10 @@ function Refunds({ desk }: { desk: AdminDesk }) {
   return (
     <section id="refunds" className="flex flex-col gap-3">
       <h2 className="text-xl font-extrabold tracking-tight text-navy">Refunds</h2>
-      {desk.refunds.length === 0 ? <p className="text-[15px] leading-7 text-navy">No refunds yet.</p> : null}
+      {desk.refunds.length === 0 ? <p className="text-[0.9375rem] leading-7 text-navy">No refunds yet.</p> : null}
       <ul className="flex flex-col gap-2">
         {desk.refunds.map((refund) => (
-          <li key={refund.id} className="text-[15px] leading-7 text-navy">
+          <li key={refund.id} className="text-[0.9375rem] leading-7 text-navy">
             {formatPaise(refund.amountPaise)} · {refund.status} · {refund.reason}
           </li>
         ))}
@@ -403,10 +403,10 @@ function Coupons({ desk }: { desk: AdminDesk }) {
   return (
     <section id="coupons" className="flex flex-col gap-3">
       <h2 className="text-xl font-extrabold tracking-tight text-navy">Coupons</h2>
-      {desk.coupons.length === 0 ? <p className="text-[15px] leading-7 text-navy">No coupons yet.</p> : null}
+      {desk.coupons.length === 0 ? <p className="text-[0.9375rem] leading-7 text-navy">No coupons yet.</p> : null}
       <ul className="flex flex-col gap-2">
         {desk.coupons.map((coupon) => (
-          <li key={coupon.code} className="text-[15px] leading-7 text-navy">
+          <li key={coupon.code} className="text-[0.9375rem] leading-7 text-navy">
             {coupon.code} · {formatPaise(coupon.amountPaise)} · {coupon.reason} · expires{" "}
             {kolkataLabel(coupon.expiresAt)}
           </li>
@@ -501,7 +501,7 @@ function SettingsForm({ settings }: { settings: DeskSettings }) {
             defaultValue={settings.documentWarnDays.join(", ")}
           />
         </label>
-        <label className="flex min-h-11 items-center gap-3 text-[15px] font-medium text-navy">
+        <label className="flex min-h-11 items-center gap-3 text-[0.9375rem] font-medium text-navy">
           <input
             type="checkbox"
             name="carsEnabled"
@@ -523,10 +523,10 @@ function Audits({ desk }: { desk: AdminDesk }) {
   return (
     <section id="audit" className="flex flex-col gap-3">
       <h2 className="text-xl font-extrabold tracking-tight text-navy">Audit log</h2>
-      {desk.audits.length === 0 ? <p className="text-[15px] leading-7 text-navy">No admin actions yet.</p> : null}
+      {desk.audits.length === 0 ? <p className="text-[0.9375rem] leading-7 text-navy">No admin actions yet.</p> : null}
       <ul className="flex flex-col gap-2">
         {desk.audits.map((audit, index) => (
-          <li key={`${audit.at}-${index}`} className="text-[15px] leading-7 text-navy">
+          <li key={`${audit.at}-${index}`} className="text-[0.9375rem] leading-7 text-navy">
             {kolkataLabel(audit.at)} · {audit.action} · {audit.targetType}{" "}
             {audit.targetId}
             {audit.reason ? ` · ${audit.reason}` : ""}
@@ -550,20 +550,20 @@ function Reports({ desk }: { desk: AdminDesk }) {
       />
       <ul className="flex flex-col gap-2">
         {report.bookings.map((row) => (
-          <li key={row.status} className="text-[15px] leading-7 text-navy">
+          <li key={row.status} className="text-[0.9375rem] leading-7 text-navy">
             {row.status}: {row.count}
           </li>
         ))}
       </ul>
-      <p className="text-[15px] leading-7 text-navy">Revenue {formatPaise(report.revenuePaise)}</p>
-      <p className="text-[15px] leading-7 text-navy">Cancellations {report.cancellations}</p>
+      <p className="text-[0.9375rem] leading-7 text-navy">Revenue {formatPaise(report.revenuePaise)}</p>
+      <p className="text-[0.9375rem] leading-7 text-navy">Cancellations {report.cancellations}</p>
       <h3 className="text-lg font-bold text-navy">Top vehicles</h3>
       {report.topVehicles.length === 0 ? (
-        <p className="text-[15px] leading-7 text-navy">No finished trips yet.</p>
+        <p className="text-[0.9375rem] leading-7 text-navy">No finished trips yet.</p>
       ) : null}
       <ul className="flex flex-col gap-2">
         {report.topVehicles.map((row) => (
-          <li key={row.vehicleId} className="text-[15px] leading-7 text-navy">
+          <li key={row.vehicleId} className="text-[0.9375rem] leading-7 text-navy">
             {vehicleName(desk, row.vehicleId)} · {row.trips}{" "}
             {row.trips === 1 ? "trip" : "trips"} · {formatPaise(row.feePaise)}
           </li>
@@ -656,7 +656,7 @@ function BookingSelect({ desk }: { desk: AdminDesk }) {
 
 function BookingLine({ desk, booking }: { desk: AdminDesk; booking: DeskBooking }) {
   return (
-    <p className="text-[15px] leading-7 text-navy">
+    <p className="text-[0.9375rem] leading-7 text-navy">
       {vehicleName(desk, booking.vehicleId)} · {booking.status} ·{" "}
       {kolkataLabel(booking.pickupAt)} to {kolkataLabel(booking.returnAt)} · fee{" "}
       {formatPaise(booking.bookingFeePaise)}

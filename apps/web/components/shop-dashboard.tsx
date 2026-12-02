@@ -9,7 +9,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const card =
   "rounded-[20px] border border-line bg-white p-4 shadow-[0_8px_28px_rgba(9,38,91,0.06)] sm:p-5";
 const primary =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-linear-to-r from-[#1a7bff] via-[#0a5ff0] to-[#2f4fe0] px-5 text-[15px] font-bold whitespace-nowrap text-white shadow-[0_10px_24px_-8px_rgba(7,85,232,0.6)] hover:brightness-110";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-linear-to-r from-[#1a7bff] via-[#0a5ff0] to-[#2f4fe0] px-5 text-[0.9375rem] font-bold whitespace-nowrap text-white shadow-[0_10px_24px_-8px_rgba(7,85,232,0.6)] hover:brightness-110";
 
 const dayKey = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" });
 const weekday = new Intl.DateTimeFormat("en-IN", { weekday: "short", timeZone: "Asia/Kolkata" });
@@ -48,17 +48,17 @@ export function ShopDashboard({
     return (
       <>
         <div>
-          <h1 className="text-[26px] leading-tight font-extrabold tracking-tight text-navy sm:text-[30px]">
+          <h1 className="text-[1.625rem] leading-tight font-extrabold tracking-tight text-navy sm:text-[1.875rem]">
             Welcome, {desk.shopName}
           </h1>
-          <p className="mt-1 text-[15px] text-muted">Finish these steps to get your first booking</p>
+          <p className="mt-1 text-[0.9375rem] text-muted">Finish these steps to get your first booking</p>
         </div>
         <SetupCard desk={desk} />
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] lg:items-start lg:gap-5">
           {requests}
           <div className={card}>
             <h2>Earnings</h2>
-            <p className="mt-3 text-[26px] leading-none font-extrabold tracking-tight text-navy">
+            <p className="mt-3 text-[1.625rem] leading-none font-extrabold tracking-tight text-navy">
               {formatPaise(desk.earnings.completed.partnerPaise)}
             </p>
             <p className="mt-2 text-sm text-muted">Starts with your first trip</p>
@@ -82,10 +82,10 @@ export function ShopDashboard({
     <>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <div>
-          <h1 className="text-[26px] leading-tight font-extrabold tracking-tight text-navy sm:text-[30px]">
+          <h1 className="text-[1.625rem] leading-tight font-extrabold tracking-tight text-navy sm:text-[1.875rem]">
             Welcome back, {desk.shopName}
           </h1>
-          <p className="mt-1 text-[15px] text-muted">
+          <p className="mt-1 text-[0.9375rem] text-muted">
             {longDay.format(now)}
             {waiting ? ` · ${plural(waiting, "request")} waiting for you` : ""}
           </p>
@@ -188,14 +188,14 @@ function SetupCard({ desk }: { desk: Desk }) {
           <span
             role="img"
             aria-label={`${done} of ${steps.length} steps done`}
-            className="grid size-[58px] shrink-0 place-items-center rounded-full"
+            className="grid size-[3.625rem] shrink-0 place-items-center rounded-full"
             style={{
               background: `conic-gradient(#5fb0ff ${(done / steps.length) * 100}%, rgba(255,255,255,0.18) 0)`,
             }}
           >
             <span
               aria-hidden="true"
-              className="grid size-[46px] place-items-center rounded-full bg-[#0c2c6c] text-sm font-extrabold"
+              className="grid size-[2.875rem] place-items-center rounded-full bg-[#0c2c6c] text-sm font-extrabold"
             >
               {done}/{steps.length}
             </span>
@@ -225,7 +225,7 @@ function SetupCard({ desk }: { desk: Desk }) {
               {index < steps.length - 1 ? (
                 <span
                   aria-hidden="true"
-                  className={`absolute top-1/2 left-[29px] h-[calc(100%+0.25rem)] w-0.5 sm:left-[31px] ${
+                  className={`absolute top-1/2 left-[1.8125rem] h-[calc(100%+0.25rem)] w-0.5 sm:left-[1.9375rem] ${
                     step.done ? "bg-[#86efac]" : "bg-line"
                   } ${now ? "max-sm:hidden" : ""}`}
                 />
@@ -242,10 +242,10 @@ function SetupCard({ desk }: { desk: Desk }) {
                 {step.done ? <CheckGlyph /> : index + 1}
               </span>
               <span className="flex min-w-0 flex-1 flex-col">
-                <span className={`text-[15px] font-bold ${step.done ? "text-muted" : "text-navy"}`}>
+                <span className={`text-[0.9375rem] font-bold ${step.done ? "text-muted" : "text-navy"}`}>
                   {step.done ? step.title : step.todo}
                 </span>
-                {step.done ? null : <span className="text-[13px] text-muted">{step.text}</span>}
+                {step.done ? null : <span className="text-[max(0.8125rem,12px)] text-muted">{step.text}</span>}
               </span>
               {step.done ? (
                 <span className="rounded-full bg-[#e6f8ec] px-2.5 py-1 text-xs font-bold text-[#15803d]">Done</span>
@@ -271,11 +271,11 @@ function StatStrip({ stats }: { stats: { label: string; value: string; hint: str
     <ul className="grid grid-cols-2 gap-px overflow-hidden rounded-[20px] border border-line bg-line shadow-[0_8px_28px_rgba(9,38,91,0.06)] md:grid-cols-4">
       {stats.map((stat) => (
         <li key={stat.label} className="min-w-0 bg-white px-4 py-3.5 sm:px-5 sm:py-4">
-          <p className="text-[13px] font-semibold text-muted">{stat.label}</p>
-          <p className="mt-0.5 text-[22px] leading-8 font-extrabold tracking-tight text-navy sm:text-[25px]">
+          <p className="text-[max(0.8125rem,12px)] font-semibold text-muted">{stat.label}</p>
+          <p className="mt-0.5 text-[1.375rem] leading-8 font-extrabold tracking-tight text-navy sm:text-[1.5625rem]">
             {stat.value}
           </p>
-          <p className="text-[13px] text-muted">{stat.hint}</p>
+          <p className="text-[max(0.8125rem,12px)] text-muted">{stat.hint}</p>
         </li>
       ))}
     </ul>
@@ -288,7 +288,7 @@ function Today({ tasks, now }: { tasks: Task[]; now: Date }) {
     <div className={card}>
       <div className="mb-1 flex items-center justify-between gap-3">
         <h2>Today</h2>
-        <Link href="/partner?view=bookings" className="text-[13px] font-bold text-blue hover:underline">
+        <Link href="/partner?view=bookings" className="text-[max(0.8125rem,12px)] font-bold text-blue hover:underline">
           All bookings →
         </Link>
       </div>
@@ -300,19 +300,19 @@ function Today({ tasks, now }: { tasks: Task[]; now: Date }) {
             const at = new Date(task.at);
             return (
               <li key={`${task.kind}-${task.id}`} className="flex items-center gap-3 py-3 last:pb-0 sm:gap-4">
-                <span className="w-[3.75rem] shrink-0 text-[13px] sm:w-[4.5rem] sm:text-sm font-extrabold text-navy uppercase">
+                <span className="w-[3.75rem] shrink-0 text-[max(0.8125rem,12px)] sm:w-[4.5rem] sm:text-sm font-extrabold text-navy uppercase">
                   {dayKey.format(at) === today ? clock.format(at) : shortDay.format(at)}
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="text-[15px] leading-5 font-bold text-navy">{task.name}</span>
-                  <span className="flex flex-wrap items-center gap-x-2 text-[13px] text-muted">
+                  <span className="text-[0.9375rem] leading-5 font-bold text-navy">{task.name}</span>
+                  <span className="flex flex-wrap items-center gap-x-2 text-[max(0.8125rem,12px)] text-muted">
                     {task.kind === "pickup" ? "Pickup" : "Return"}
                     {task.late ? <span className="font-semibold text-[#b45309]">Overdue</span> : null}
                   </span>
                 </span>
                 <Link
                   href={task.kind === "pickup" ? "/partner?view=handover" : "/partner?view=returns"}
-                  className="inline-flex min-h-10 shrink-0 items-center rounded-[10px] bg-sky px-3 text-[13px] font-bold text-blue hover:bg-blue hover:text-white"
+                  className="inline-flex min-h-10 shrink-0 items-center rounded-[10px] bg-sky px-3 text-[max(0.8125rem,12px)] font-bold text-blue hover:bg-blue hover:text-white"
                 >
                   {task.kind === "pickup" ? "Hand over" : "Take return"}
                   <span aria-hidden="true" className="max-sm:hidden">&nbsp;→</span>
@@ -356,7 +356,7 @@ function Fleet({ free, booked, blocked, hidden }: ReturnType<typeof fleetNow>) {
     <div className={card}>
       <div className="mb-3.5 flex items-center justify-between gap-3">
         <h2>Your vehicles</h2>
-        <Link href="/partner?view=vehicles" className="text-[13px] font-bold text-blue hover:underline">
+        <Link href="/partner?view=vehicles" className="text-[max(0.8125rem,12px)] font-bold text-blue hover:underline">
           View all →
         </Link>
       </div>
@@ -399,13 +399,13 @@ function Week({ bookings, now }: { bookings: DeskBooking[]; now: Date }) {
       <ul className="mt-3.5 grid grid-cols-7 gap-1.5">
         {days.map((day, index) => (
           <li key={day.key} className="text-center">
-            <span aria-hidden="true" className="flex h-[72px] items-end">
+            <span aria-hidden="true" className="flex h-[4.5rem] items-end">
               <span
                 className={`w-full rounded-lg ${index === 0 && day.count ? "bg-blue" : day.count ? "bg-[#cfe0ff]" : "bg-[#e8eef8]"}`}
                 style={{ height: day.count ? `${(day.count / max) * 100}%` : "4px" }}
               />
             </span>
-            <span className="mt-1.5 block text-[13px] font-extrabold text-navy">{day.count}</span>
+            <span className="mt-1.5 block text-[max(0.8125rem,12px)] font-extrabold text-navy">{day.count}</span>
             <span className={`block text-xs font-semibold ${index === 0 ? "text-blue" : "text-muted"}`}>
               {day.label}
             </span>
@@ -467,7 +467,7 @@ function CheckGlyph() {
     <svg
       aria-hidden="true"
       viewBox="0 0 24 24"
-      className="size-[18px]"
+      className="size-[1.125rem]"
       fill="none"
       stroke="currentColor"
       strokeWidth={3}

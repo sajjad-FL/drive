@@ -41,7 +41,7 @@ export function InfoHero({
             {title}
           </h1>
           {lead ? (
-            <p className="max-w-2xl text-base leading-7 text-white/85 sm:text-[17px]">{lead}</p>
+            <p className="max-w-2xl text-base leading-7 text-white/85 sm:text-[1.0625rem]">{lead}</p>
           ) : null}
         </div>
       </div>
