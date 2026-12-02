@@ -25,7 +25,14 @@ export type DeskLink = {
   group?: string;
   badge?: string;
 };
-export type DeskTab = { href: string; label: string; current?: boolean; badge?: string };
+export type DeskTab = {
+  href: string;
+  label: string;
+  current?: boolean;
+  badge?: string;
+  /** Shown above the label on phones. */
+  icon?: DeskIconName;
+};
 export type DeskStat = {
   label: string;
   value: string;
@@ -57,6 +64,7 @@ export function DeskFrame({
   phoneTabs = true,
   phoneTitle,
   wide = false,
+  phoneFooter = true,
 }: {
   kicker?: string;
   title: string;
@@ -79,6 +87,8 @@ export function DeskFrame({
   phoneTitle?: string;
   /** The dealer desk: a short menu beside wide content. */
   wide?: boolean;
+  /** Show the footer under the page on phones. */
+  phoneFooter?: boolean;
 }) {
   const groups: { name: string | undefined; items: DeskLink[] }[] = [];
   for (const item of items) {
@@ -166,7 +176,7 @@ export function DeskFrame({
         ) : null}
         <div className={`flex flex-wrap items-end justify-between gap-4 ${hideHeader ? "hidden" : ""}`}>
           <div className="flex min-w-0 flex-col gap-2">
-            <h1 className="text-[26px] font-extrabold tracking-tight text-navy sm:text-[34px]">
+            <h1 className="text-[1.625rem] font-extrabold tracking-tight text-navy sm:text-[2.125rem]">
               {phoneTitle ? (
                 <>
                   <span className="md:hidden">{phoneTitle}</span>
@@ -182,7 +192,7 @@ export function DeskFrame({
         </div>
         {tabs ? <DeskTabs label={title} tabs={tabs} phone={phoneTabs} /> : null}
         {children}
-        {footer ? <div className="md:hidden">{footer}</div> : null}
+        {footer && phoneFooter ? <div className="md:hidden">{footer}</div> : null}
       </div>
     </div>
   );
@@ -192,7 +202,7 @@ function DeskTabs({ label, tabs, phone }: { label: string; tabs: DeskTab[]; phon
   return (
     <nav
       aria-label={`${label} pages`}
-      className={`w-fit max-w-full gap-0.5 overflow-x-auto rounded-[14px] border border-line bg-white p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
+      className={`w-full gap-1 rounded-[18px] border border-line bg-white p-1.5 shadow-[0_4px_16px_rgba(9,38,91,0.05)] [scrollbar-width:none] md:w-fit md:max-w-full md:gap-0.5 md:overflow-x-auto md:rounded-[14px] md:p-1 md:shadow-none [&::-webkit-scrollbar]:hidden ${
         phone ? "flex" : "hidden md:flex"
       }`}
     >
@@ -201,15 +211,21 @@ function DeskTabs({ label, tabs, phone }: { label: string; tabs: DeskTab[]; phon
           key={tab.href}
           href={tab.href}
           aria-current={tab.current ? "page" : undefined}
-          className={`inline-flex min-h-10 shrink-0 items-center gap-1 rounded-[10px] px-2.5 text-[13px] font-semibold whitespace-nowrap sm:px-4 sm:text-sm ${
+          className={`relative inline-flex items-center justify-center font-semibold whitespace-nowrap max-md:min-h-16 max-md:min-w-0 max-md:flex-1 max-md:flex-col max-md:gap-1.5 max-md:rounded-[13px] max-md:text-xs max-[374px]:text-[10px]! md:min-h-10 md:shrink-0 md:gap-1 md:rounded-[10px] md:px-4 md:text-sm ${
             tab.current ? "bg-blue text-white" : "text-muted hover:bg-mist hover:text-navy"
           }`}
         >
+          {tab.icon ? (
+            <DeskIcon
+              name={tab.icon}
+              className={`size-5 md:hidden ${tab.current ? "text-white" : "text-blue"}`}
+            />
+          ) : null}
           {tab.label}
           {tab.badge ? (
             <span
-              className={`rounded-full px-1.5 text-xs leading-5 font-bold ${
-                tab.current ? "bg-white/20 text-white" : "bg-sky text-blue"
+              className={`rounded-full px-1.5 text-xs leading-5 font-bold max-md:absolute max-md:top-1.5 max-md:left-[calc(50%+0.5rem)] max-md:min-w-4 max-md:bg-[#ef4444] max-md:px-1 max-md:text-center max-md:text-[10px] max-md:leading-4 max-md:text-white ${
+                tab.current ? "md:bg-white/20 md:text-white" : "md:bg-sky md:text-blue"
               }`}
             >
               {tab.badge}
@@ -238,7 +254,7 @@ export function StatGrid({ stats }: { stats: DeskStat[] }) {
           ) : null}
           <div className="flex flex-col gap-1.5">
             <p className="text-sm font-semibold text-muted">{stat.label}</p>
-            <p className="text-[28px] leading-none font-extrabold tracking-tight text-navy">
+            <p className="text-[1.75rem] leading-none font-extrabold tracking-tight text-navy">
               {stat.value}
             </p>
             {stat.hint ? <p className="mt-1.5 text-xs text-muted">{stat.hint}</p> : null}

@@ -170,7 +170,7 @@ async function Vehicle({
         <div className="flex flex-col gap-4 max-md:px-4">
           <div className="flex items-start justify-between gap-3">
             <div className="flex min-w-0 flex-col gap-1.5">
-              <h1 className="text-[26px] leading-tight font-extrabold tracking-tight text-navy sm:text-3xl">
+              <h1 className="text-[1.625rem] leading-tight font-extrabold tracking-tight text-navy sm:text-3xl">
                 {vehicle.brand} {vehicle.model}
               </h1>
               <p className="flex items-center gap-1.5 text-base">
@@ -196,7 +196,7 @@ async function Vehicle({
               <span className="text-sm text-navy">per day</span>
             </p>
           </div>
-          <ul className="grid grid-cols-4 divide-x divide-line border-y border-line py-3 text-[13px] text-navy">
+          <ul className="grid grid-cols-4 divide-x divide-line border-y border-line py-3 text-[max(0.8125rem,12px)] text-navy">
             <Spec icon="kind">{KINDS[vehicle.type] ?? vehicle.type}</Spec>
             <Spec icon="fuel">{vehicle.fuelRule === "same_level" ? "Same fuel" : "Full tank"}</Spec>
             <Spec icon="road">{vehicle.includedKmPerDay} km/day</Spec>
@@ -226,7 +226,7 @@ async function Vehicle({
           </Link>
           <section className="flex flex-col gap-3">
             <h2 className="text-xl font-extrabold tracking-tight text-navy">About this vehicle</h2>
-            <ul className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-[15px] text-navy">
+            <ul className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-[0.9375rem] text-navy">
               <Check>Verified dealer</Check>
               <Check>{vehicle.includedKmPerDay} km a day included</Check>
               <Check>{vehicle.fuelRule === "same_level" ? "Same fuel level back" : "Full tank back"}</Check>

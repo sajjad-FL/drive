@@ -18,7 +18,7 @@ export function PhotoBanner({
     <section
       className={`relative isolate overflow-hidden rounded-[28px] bg-[#1d2935] md:bg-[#163821] ${className}`}
     >
-      <div className="absolute inset-x-0 top-0 -z-10 h-[230px] md:hidden">
+      <div className="absolute inset-x-0 top-0 -z-10 h-[14.375rem] md:hidden">
         <Image
           src="/art/pack/hero-road-suv-phone.webp"
           alt=""
@@ -60,7 +60,7 @@ export function BannerBadges({ items }: { items: { icon: ReactNode; label: strin
       {items.map((item) => (
         <li
           key={item.label}
-          className="inline-flex items-center gap-2 rounded-xl bg-white/10 py-1.5 pr-3.5 pl-1.5 text-[13px] font-semibold text-white backdrop-blur sm:text-sm"
+          className="inline-flex items-center gap-2 rounded-xl bg-white/10 py-1.5 pr-3.5 pl-1.5 text-[max(0.8125rem,12px)] font-semibold text-white backdrop-blur sm:text-sm"
         >
           <span className="flex size-7 items-center justify-center rounded-lg bg-white/15 text-[#7fdcff] sm:size-8">
             {item.icon}

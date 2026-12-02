@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { Icon } from "./brand";
 
 const headerClass =
-  "ml-2 inline-flex min-h-12 items-center gap-2 rounded-xl bg-blue px-5 text-[15px] font-semibold text-white";
+  "ml-2 inline-flex min-h-12 items-center gap-2 rounded-xl bg-blue px-5 text-[0.9375rem] font-semibold text-white";
 
 function UserBadge() {
   return (

@@ -65,8 +65,8 @@ function LoginSteps({ onRestart }: { onRestart: () => void }) {
       ) : null}
 
       <div className="flex flex-col gap-2">
-        <h1 className="text-[28px] font-black text-navy sm:text-[32px]">{title}</h1>
-        <p className="text-[15px] leading-6 text-muted">
+        <h1 className="text-[1.75rem] font-black text-navy sm:text-[2rem]">{title}</h1>
+        <p className="text-[0.9375rem] leading-6 text-muted">
           {onPhone ? (
             "We text a 6-digit code to your mobile number."
           ) : state.step === "totp" ? (
@@ -88,7 +88,7 @@ function LoginSteps({ onRestart }: { onRestart: () => void }) {
         ) : (
           <>
             <input type="hidden" name="phone" value={state.phone} />
-            <label className="flex flex-col gap-2 text-[15px] font-semibold text-navy">
+            <label className="flex flex-col gap-2 text-[0.9375rem] font-semibold text-navy">
               {state.step === "totp" ? "Authenticator code" : "SMS code"}
               <input
                 key={state.step}
@@ -125,7 +125,7 @@ function LoginSteps({ onRestart }: { onRestart: () => void }) {
         <button
           type="submit"
           disabled={pending}
-          className="inline-flex min-h-14 items-center justify-center gap-2.5 rounded-2xl bg-linear-to-r from-[#1a7bff] via-[#0a5ff0] to-[#2f4fe0] px-5 text-[17px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(7,85,232,0.6)] hover:brightness-110 disabled:opacity-60 disabled:shadow-none"
+          className="inline-flex min-h-14 items-center justify-center gap-2.5 rounded-2xl bg-linear-to-r from-[#1a7bff] via-[#0a5ff0] to-[#2f4fe0] px-5 text-[1.0625rem] font-bold text-white shadow-[0_10px_24px_-8px_rgba(7,85,232,0.6)] hover:brightness-110 disabled:opacity-60 disabled:shadow-none"
         >
           {pending ? "Please wait…" : label}
           {pending ? null : (
@@ -139,7 +139,7 @@ function LoginSteps({ onRestart }: { onRestart: () => void }) {
             type="button"
             onClick={onRestart}
             disabled={pending}
-            className="inline-flex min-h-11 items-center justify-center self-center px-3 text-[15px] font-semibold text-blue hover:underline"
+            className="inline-flex min-h-11 items-center justify-center self-center px-3 text-[0.9375rem] font-semibold text-blue hover:underline"
           >
             Use a different number
           </button>
@@ -164,7 +164,7 @@ function ModeTab({
       replace
       scroll={false}
       aria-current={current ? "page" : undefined}
-      className={`inline-flex min-h-11 items-center justify-center rounded-xl px-2 text-[15px] font-semibold whitespace-nowrap ${
+      className={`inline-flex min-h-11 items-center justify-center rounded-xl px-2 text-[0.9375rem] font-semibold whitespace-nowrap ${
         current
           ? "bg-white text-blue shadow-[0_4px_14px_rgba(9,38,91,0.12)]"
           : "text-muted hover:text-navy"
@@ -179,7 +179,7 @@ function PhoneField({ value, invalid }: { value: string; invalid: boolean }) {
   // A number typed with its own country code does not get the +91.
   const [international, setInternational] = useState(value.trim().startsWith("+"));
   return (
-    <label className="flex flex-col gap-2 text-[15px] font-semibold text-navy">
+    <label className="flex flex-col gap-2 text-[0.9375rem] font-semibold text-navy">
       Phone
       <span
         className={`flex min-h-14 items-center rounded-[14px] border bg-white focus-within:border-blue focus-within:ring-4 focus-within:ring-blue/10 ${
@@ -192,7 +192,7 @@ function PhoneField({ value, invalid }: { value: string; invalid: boolean }) {
             <path d="M11 18.5h2" />
           </Glyph>
           {international ? null : (
-            <span className="border-r border-[#dfe7f5] pr-3 text-[17px] font-semibold text-navy">
+            <span className="border-r border-[#dfe7f5] pr-3 text-[1.0625rem] font-semibold text-navy">
               +91
             </span>
           )}
@@ -208,7 +208,7 @@ function PhoneField({ value, invalid }: { value: string; invalid: boolean }) {
           placeholder="98765 43210"
           aria-invalid={invalid}
           aria-describedby={invalid ? "login-error" : undefined}
-          className="min-h-13! w-full min-w-0 flex-1 border-0! bg-transparent! px-3! text-[17px]! font-semibold! shadow-none! placeholder:font-normal placeholder:text-muted/60"
+          className="min-h-13! w-full min-w-0 flex-1 border-0! bg-transparent! px-3! text-[1.0625rem]! font-semibold! shadow-none! placeholder:font-normal placeholder:text-muted/60"
         />
       </span>
     </label>

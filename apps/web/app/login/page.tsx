@@ -24,7 +24,7 @@ export default function LoginPage() {
               Easy.
             </span>
           </p>
-          <p className="max-w-sm text-[15px] leading-6 text-white/90">
+          <p className="max-w-sm text-[0.9375rem] leading-6 text-white/90">
             One phone number is your account. We text a 6-digit code to sign you in.
           </p>
           <BannerBadges

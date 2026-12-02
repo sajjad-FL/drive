@@ -5,7 +5,7 @@ import { presignUpload, saveLicence } from "../app/account/actions";
 import { kolkataIso } from "../lib/when";
 
 const buttonClass =
-  "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-blue px-5 text-[15px] font-semibold text-white shadow-[0_8px_18px_-8px_rgba(7,85,232,0.7)] hover:bg-ink disabled:opacity-60";
+  "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-blue px-5 text-[0.9375rem] font-semibold text-white shadow-[0_8px_18px_-8px_rgba(7,85,232,0.7)] hover:bg-ink disabled:opacity-60";
 const inputClass = "w-full";
 
 export function LicenceForm({ cars, consent }: { cars: boolean; consent: string }) {
@@ -86,7 +86,7 @@ export function LicenceForm({ cars, consent }: { cars: boolean; consent: string 
         Valid until
         <input className={inputClass} type="date" name="expires" required />
       </label>
-      <fieldset className="flex flex-col gap-2 text-[15px]">
+      <fieldset className="flex flex-col gap-2 text-[0.9375rem]">
         <legend>Vehicle types on the licence</legend>
         <label className="inline-flex min-h-12 items-center gap-3">
           <input type="checkbox" name="type" value="scooter" /> Scooty
@@ -100,7 +100,7 @@ export function LicenceForm({ cars, consent }: { cars: boolean; consent: string 
           </label>
         ) : null}
       </fieldset>
-      <label className="inline-flex min-h-11 items-center gap-3 text-[15px] font-medium text-navy">
+      <label className="inline-flex min-h-11 items-center gap-3 text-[0.9375rem] font-medium text-navy">
         <input type="checkbox" name="consent" value="yes" required />
         {consent}
       </label>
@@ -108,12 +108,12 @@ export function LicenceForm({ cars, consent }: { cars: boolean; consent: string 
         {done ? "Licence sent" : pending ? "Uploading…" : "Send the licence"}
       </button>
       {done ? (
-        <p className="text-[15px] leading-7 text-muted">
+        <p className="text-[0.9375rem] leading-7 text-muted">
           It stays private until a reviewer approves it. You can book once it is approved
           and still valid on the return day.
         </p>
       ) : null}
-      {error ? <p className="text-[15px] leading-7 text-navy">{error}</p> : null}
+      {error ? <p className="text-[0.9375rem] leading-7 text-navy">{error}</p> : null}
     </form>
   );
 }

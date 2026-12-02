@@ -85,7 +85,7 @@ export function SearchForm(props: Props) {
           type="button"
           onClick={spot ? () => setSpot(null) : locate}
           aria-pressed={Boolean(spot)}
-          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[14px] border border-sky-line bg-sky/70 px-3 text-[13px] font-semibold text-blue hover:bg-sky sm:min-h-13 sm:gap-2 sm:px-5 sm:text-[15px]"
+          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[14px] border border-sky-line bg-sky/70 px-3 text-[max(0.8125rem,12px)] font-semibold text-blue hover:bg-sky sm:min-h-13 sm:gap-2 sm:px-5 sm:text-[0.9375rem]"
         >
           <LocateIcon />
           {locating ? "Finding you…" : spot ? "Using location" : "Use my location"}
@@ -144,7 +144,7 @@ export function SearchForm(props: Props) {
             <legend className="sr-only">Price per day</legend>
             <span
               aria-hidden="true"
-              className="col-span-3 text-[15px] font-semibold whitespace-nowrap text-navy sm:w-28 sm:text-base xl:w-auto"
+              className="col-span-3 text-[0.9375rem] font-semibold whitespace-nowrap text-navy sm:w-28 sm:text-base xl:w-auto"
             >
               Price per day
             </span>
@@ -156,12 +156,12 @@ export function SearchForm(props: Props) {
           </fieldset>
           <span aria-hidden="true" className="mx-4 hidden h-10 w-px shrink-0 bg-line xl:block" />
           <div className="flex min-h-10 items-center gap-1.5 sm:gap-3 xl:ml-auto">
-            <span className="text-blue [&>svg]:size-[18px] sm:[&>svg]:size-[22px]">
+            <span className="text-blue [&>svg]:size-[1.125rem] sm:[&>svg]:size-[1.375rem]">
               <SendIcon />
             </span>
             <span
               id="near-you"
-              className="text-[13px] font-semibold whitespace-nowrap text-navy sm:text-base"
+              className="text-[max(0.8125rem,12px)] font-semibold whitespace-nowrap text-navy sm:text-base"
             >
               Near you
             </span>
@@ -171,13 +171,13 @@ export function SearchForm(props: Props) {
               aria-checked={Boolean(spot)}
               aria-labelledby="near-you"
               onClick={spot ? () => setSpot(null) : locate}
-              className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors sm:h-8 sm:w-[52px] ${
+              className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors sm:h-8 sm:w-[3.25rem] ${
                 spot ? "bg-blue" : "bg-[#cfd8e6]"
               }`}
             >
               <span
                 className={`absolute size-5 rounded-full bg-white shadow transition-transform sm:size-6 ${
-                  spot ? "translate-x-[22px] sm:translate-x-6" : "translate-x-0.5 sm:translate-x-1"
+                  spot ? "translate-x-[1.375rem] sm:translate-x-6" : "translate-x-0.5 sm:translate-x-1"
                 }`}
               />
             </button>
@@ -198,7 +198,7 @@ export function SearchForm(props: Props) {
       ) : null}
 
       <button
-        className="inline-flex min-h-12 items-center justify-center gap-3 rounded-2xl bg-linear-to-r from-[#1a7bff] via-[#0a5ff0] to-[#2f4fe0] px-6 text-[17px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(7,85,232,0.6)] hover:brightness-110 sm:min-h-14 sm:text-lg"
+        className="inline-flex min-h-12 items-center justify-center gap-3 rounded-2xl bg-linear-to-r from-[#1a7bff] via-[#0a5ff0] to-[#2f4fe0] px-6 text-[1.0625rem] font-bold text-white shadow-[0_10px_24px_-8px_rgba(7,85,232,0.6)] hover:brightness-110 sm:min-h-14 sm:text-lg"
         type="submit"
       >
         <SearchIcon />
@@ -274,7 +274,7 @@ function TownPicker({ towns, value }: { towns: Props["towns"]; value: string }) 
         onClick={() => (open ? setOpen(false) : show())}
         onKeyDown={onKeyDown}
         onBlur={() => setOpen(false)}
-        className={`flex min-h-11 w-full items-center gap-2 rounded-[14px] border bg-white px-3 text-left text-[15px] font-bold text-navy sm:min-h-13 sm:gap-3 sm:px-4 sm:text-[17px] ${
+        className={`flex min-h-11 w-full items-center gap-2 rounded-[14px] border bg-white px-3 text-left text-[0.9375rem] font-bold text-navy sm:min-h-13 sm:gap-3 sm:px-4 sm:text-[1.0625rem] ${
           open ? "border-blue ring-4 ring-blue/10" : "border-[#dfe7f5] hover:border-[#9fc0fb]"
         }`}
       >
@@ -303,7 +303,7 @@ function TownPicker({ towns, value }: { towns: Props["towns"]; value: string }) 
             // Keep focus on the button, so its blur does not close the list before the click.
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => choose(position)}
-            className={`flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl px-3 text-[15px] font-semibold ${
+            className={`flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl px-3 text-[0.9375rem] font-semibold ${
               position === index ? "text-blue" : "text-navy"
             } ${position === active ? "bg-sky" : ""}`}
           >
@@ -335,7 +335,7 @@ function TripEnd({
   const shown = readWall(value);
   return (
     <label
-      className="relative flex min-h-[72px] min-w-0 flex-1 cursor-pointer items-center gap-2 px-2 py-2.5 hover:bg-mist/60 sm:min-h-[84px] sm:gap-3 sm:px-4 sm:py-3 md:gap-4 md:px-7"
+      className="relative flex min-h-[4.5rem] min-w-0 flex-1 cursor-pointer items-center gap-2 px-2 py-2.5 hover:bg-mist/60 sm:min-h-[5.25rem] sm:gap-3 sm:px-4 sm:py-3 md:gap-4 md:px-7"
       onClick={(event) => {
         event.preventDefault();
         const node = input.current;
@@ -348,15 +348,15 @@ function TripEnd({
         }
       }}
     >
-      <span className="hidden text-blue min-[440px]:inline [&>svg]:size-6 sm:[&>svg]:size-[30px]">
+      <span className="hidden text-blue min-[440px]:inline [&>svg]:size-6 sm:[&>svg]:size-[1.875rem]">
         <CalendarIcon />
       </span>
       <span className="flex min-w-0 flex-col">
         <span className="text-xs font-medium text-navy sm:text-sm">{label}</span>
-        <span className="text-[13px] font-bold whitespace-nowrap text-navy min-[400px]:text-sm sm:text-lg md:text-xl">
+        <span className="text-[max(0.8125rem,12px)] font-bold whitespace-nowrap text-navy min-[400px]:text-sm sm:text-lg md:text-xl">
           {shown?.day ?? "Choose a date"}
         </span>
-        <span className="text-[13px] text-navy/80 sm:text-[15px]">{shown?.time ?? "and a time"}</span>
+        <span className="text-[max(0.8125rem,12px)] text-navy/80 sm:text-[0.9375rem]">{shown?.time ?? "and a time"}</span>
       </span>
       <input
         ref={input}
@@ -390,12 +390,12 @@ function ChipGroup({
     : (options[0]?.value ?? "");
   const chip =
     variant === "solid"
-      ? "min-h-10 gap-1 px-2.5 text-[13px] sm:min-h-12 sm:min-w-[7rem] sm:gap-2.5 sm:px-5 xl:min-w-[8.5rem] sm:text-[15px] has-checked:border-blue has-checked:bg-blue has-checked:text-white has-checked:shadow-[0_8px_18px_-8px_rgba(7,85,232,0.7)]"
-      : "min-h-10 gap-1 px-2.5 text-[13px] sm:min-h-11 sm:gap-2 sm:px-5 sm:text-[15px] has-checked:border-[#9fc0fb] has-checked:bg-sky has-checked:text-blue";
+      ? "min-h-10 gap-1 px-2.5 text-[max(0.8125rem,12px)] sm:min-h-12 sm:min-w-[7rem] sm:gap-2.5 sm:px-5 xl:min-w-[8.5rem] sm:text-[0.9375rem] has-checked:border-blue has-checked:bg-blue has-checked:text-white has-checked:shadow-[0_8px_18px_-8px_rgba(7,85,232,0.7)]"
+      : "min-h-10 gap-1 px-2.5 text-[max(0.8125rem,12px)] sm:min-h-11 sm:gap-2 sm:px-5 sm:text-[0.9375rem] has-checked:border-[#9fc0fb] has-checked:bg-sky has-checked:text-blue";
   return (
     <fieldset className="flex min-w-0 flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-3">
       <legend className="sr-only">{legend}</legend>
-      <span aria-hidden="true" className="w-28 shrink-0 text-[15px] font-semibold text-navy sm:text-base">
+      <span aria-hidden="true" className="w-28 shrink-0 text-[0.9375rem] font-semibold text-navy sm:text-base">
         {legend}
       </span>
       <div className="flex min-w-0 flex-wrap gap-1.5 sm:gap-2 xl:flex-nowrap xl:gap-3">
@@ -437,7 +437,7 @@ function PriceInput({
   return (
     <label className="relative block w-[4.5rem] shrink-0 sm:w-24 md:w-[7.5rem] xl:w-24">
       <span className="sr-only">{label}</span>
-      <span className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-sm text-navy sm:left-3.5 sm:text-[15px]">
+      <span className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-sm text-navy sm:left-3.5 sm:text-[0.9375rem]">
         ₹
       </span>
       <input

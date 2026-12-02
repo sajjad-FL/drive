@@ -30,7 +30,7 @@ function SiteNavLinks({ path }: { path: string | null }) {
             key={link.href}
             href={link.href}
             aria-current={current ? "page" : undefined}
-            className={`inline-flex min-h-11 items-center rounded-xl px-5 text-[15px] font-semibold ${
+            className={`inline-flex min-h-11 items-center rounded-xl px-5 text-[0.9375rem] font-semibold ${
               current ? "bg-sky text-blue" : "text-navy hover:bg-mist"
             }`}
           >

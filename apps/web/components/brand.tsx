@@ -13,11 +13,11 @@ export function Brand({ tagline = true }: { tagline?: boolean }) {
         </svg>
       </span>
       <span className="flex flex-col leading-none">
-        <span className="wordmark text-[22px] text-navy md:text-[26px]">
+        <span className="wordmark text-[1.375rem] text-navy md:text-[1.625rem]">
           Dwi<span className="text-blue">jo</span>
         </span>
         {tagline ? (
-          <span className="mt-1 text-xs font-medium text-navy italic md:text-[13px]">
+          <span className="mt-1 text-xs font-medium text-navy italic md:text-[max(0.8125rem,12px)]">
             Book. Drive. Easy.
           </span>
         ) : null}

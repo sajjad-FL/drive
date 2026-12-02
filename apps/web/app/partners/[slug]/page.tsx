@@ -134,7 +134,7 @@ async function Shop({
           ) : null}
         </div>
         <div className="relative flex flex-col gap-2 p-5 pt-12 sm:p-7 sm:pt-14">
-          <span className="absolute -top-9 left-5 flex size-[72px] items-center justify-center rounded-[22px] border-4 border-white bg-sky text-blue shadow-[0_10px_24px_rgba(9,38,91,0.18)] sm:left-7">
+          <span className="absolute -top-9 left-5 flex size-[4.5rem] items-center justify-center rounded-[22px] border-4 border-white bg-sky text-blue shadow-[0_10px_24px_rgba(9,38,91,0.18)] sm:left-7">
             <Icon name="store" className="size-8" />
           </span>
           <p className="inline-flex w-fit items-center gap-1 rounded-full bg-ok-soft px-2.5 py-1 text-xs font-extrabold tracking-wide text-ok">
