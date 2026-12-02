@@ -6,7 +6,7 @@ import { confirmPayment, payBooking } from "../app/account/actions";
 import type { CheckoutOrder } from "../lib/trip-view";
 
 const buttonClass =
-  "inline-flex min-h-14 items-center justify-center rounded-[10px] bg-blue px-5 text-lg font-semibold text-white disabled:opacity-60";
+  "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-blue px-5 text-[15px] font-semibold text-white shadow-[0_8px_18px_-8px_rgba(7,85,232,0.7)] hover:bg-ink disabled:opacity-60";
 
 export function PayButton({ bookingId, label }: { bookingId: string; label: string }) {
   const router = useRouter();
@@ -37,7 +37,7 @@ export function PayButton({ bookingId, label }: { bookingId: string; label: stri
       >
         {pending ? "Opening payment…" : label}
       </button>
-      {error ? <p className="text-lg text-navy">{error}</p> : null}
+      {error ? <p className="text-[15px] text-navy">{error}</p> : null}
     </div>
   );
 }
@@ -59,7 +59,7 @@ export async function openCheckout(
       amount: order.amountPaise,
       currency: order.currency,
       order_id: order.orderId,
-      name: "DriveKhom",
+      name: "Dwijo",
       description: "Booking fee",
       handler(response) {
         void confirmPayment({

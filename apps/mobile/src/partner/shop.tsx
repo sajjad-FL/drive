@@ -1,10 +1,21 @@
 import { useEffect, useState } from "react";
 import { formatPaise, kolkataDay, kolkataLabel } from "@drivekhom/shared";
-import { type Href, Link } from "expo-router";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { type Href, Link, router } from "expo-router";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ApiError } from "@/auth/api";
 import { fill, t } from "@/i18n";
-import { Button, colors, Notice } from "@/ui";
+import {
+  Button,
+  Card,
+  colors,
+  ErrorText,
+  Field,
+  ListRow,
+  Notice,
+  Pill,
+  radius,
+  SectionHeader,
+} from "@/ui";
 import {
   acceptRequest,
   rejectRequest,
@@ -53,10 +64,17 @@ export function ShopDesk() {
   );
 
   return (
-    <View style={page.page}>
-      <Text style={page.title}>{desk.shopName}</Text>
-      {error ? <Text style={page.error}>{error}</Text> : null}
-      <Text style={page.title}>{t("newRequests")}</Text>
+    <View style={styles.desk}>
+      <Card style={styles.shopCard}>
+        <Text style={styles.shopName}>{desk.shopName}</Text>
+        <View style={styles.stats}>
+          <Stat value={String(requests.length)} label={t("newRequests")} />
+          <Stat value={String(pickups.length)} label={t("todayPickups")} />
+          <Stat value={String(returns.length)} label={t("todayReturns")} />
+        </View>
+      </Card>
+      <ErrorText text={error} />
+      <SectionHeader title={t("newRequests")} />
       {requests.length === 0 ? <Text style={page.body}>{t("noRequests")}</Text> : null}
       {requests.map((booking) => (
         <RequestCard
@@ -67,7 +85,7 @@ export function ShopDesk() {
           onDone={reload}
         />
       ))}
-      <Text style={page.title}>{t("todayTitle")}</Text>
+      <SectionHeader title={t("todayTitle")} />
       <Due
         title={t("todayPickups")}
         rows={pickups}
@@ -80,20 +98,23 @@ export function ShopDesk() {
         desk={desk}
         path="/partner/return/[id]"
       />
-      <Text style={page.title}>{t("earnings")}</Text>
+      <SectionHeader title={t("earnings")} />
       <Bucket title={t("earnedDone")} bucket={desk.earnings.completed} shop />
       <Bucket title={t("earnedOpen")} bucket={desk.earnings.open} shop />
       <Bucket title={t("earnedNoShow")} bucket={desk.earnings.noShow} shop={false} />
-      <Link href={"/partner/calendar" as Href} asChild>
-        <Pressable accessibilityRole="link" style={link}>
-          <Text style={linkText}>{t("calendar")}</Text>
-        </Pressable>
-      </Link>
-      <Link href={"/partner/vehicle" as Href} asChild>
-        <Pressable accessibilityRole="link" style={link}>
-          <Text style={linkText}>{t("vehicles")}</Text>
-        </Pressable>
-      </Link>
+      <SectionHeader title={t("manageShop")} />
+      <Card>
+        <ListRow
+          glyph="▦"
+          title={t("calendar")}
+          onPress={() => router.push("/partner/calendar" as Href)}
+        />
+        <ListRow
+          glyph="⛟"
+          title={t("vehicles")}
+          onPress={() => router.push("/partner/vehicle" as Href)}
+        />
+      </Card>
     </View>
   );
 }
@@ -125,8 +146,11 @@ function RequestCard({
   }
 
   return (
-    <View style={page.page}>
-      <Text style={page.title}>{name}</Text>
+    <Card>
+      <View style={styles.cardTop}>
+        <Text style={styles.cardTitle}>{name}</Text>
+        <Pill label={t("statusRequested")} />
+      </View>
       <Text style={page.body}>
         {kolkataLabel(booking.pickupAt)} – {kolkataLabel(booking.returnAt)}
       </Text>
@@ -140,19 +164,19 @@ function RequestCard({
       <Button
         label={pending ? t("pleaseWait") : t("accept")}
         disabled={pending}
+        block
         onPress={() => run(() => acceptRequest(booking.id))}
       />
-      <TextInput
+      <Field
         accessibilityLabel={t("rejectReason")}
         value={reason}
         onChangeText={setReason}
         placeholder={t("rejectReason")}
-        placeholderTextColor={colors.muted}
-        style={input}
       />
       <Button
         label={t("reject")}
-        tone="navy"
+        tone="outline"
+        block
         disabled={pending}
         onPress={() => {
           if (reason.trim() === "") {
@@ -162,8 +186,8 @@ function RequestCard({
           run(() => rejectRequest(booking.id, reason.trim()));
         }}
       />
-      {error ? <Text style={page.error}>{error}</Text> : null}
-    </View>
+      <ErrorText text={error} />
+    </Card>
   );
 }
 
@@ -194,8 +218,8 @@ function Due({
   path: "/partner/handover/[id]" | "/partner/return/[id]";
 }) {
   return (
-    <View style={page.page}>
-      <Text style={page.body}>{title}</Text>
+    <Card>
+      <Text style={styles.cardTitle}>{title}</Text>
       {rows.length === 0 ? <Text style={page.body}>{t("noneToday")}</Text> : null}
       {rows.map((booking) => (
         <Link
@@ -203,14 +227,16 @@ function Due({
           href={{ pathname: path, params: { id: booking.id } } as Href}
           asChild
         >
-          <Pressable accessibilityRole="link">
-            <Text style={page.body}>
-              {vehicleName(desk, booking.vehicleId)} · {kolkataLabel(booking.pickupAt)}
-            </Text>
+          <Pressable accessibilityRole="link" style={styles.dueRow}>
+            <View style={styles.flex}>
+              <Text style={styles.dueName}>{vehicleName(desk, booking.vehicleId)}</Text>
+              <Text style={styles.dueWhen}>{kolkataLabel(booking.pickupAt)}</Text>
+            </View>
+            <Text style={styles.chevron}>›</Text>
           </Pressable>
         </Link>
       ))}
-    </View>
+    </Card>
   );
 }
 
@@ -224,11 +250,13 @@ function Bucket({
   shop: boolean;
 }) {
   return (
-    <View style={page.page}>
-      <Text style={page.body}>{title}</Text>
-      <Text style={page.body}>
-        {fill(t("tripCount"), { count: String(bucket.trips) })}
-      </Text>
+    <Card>
+      <View style={styles.cardTop}>
+        <Text style={styles.cardTitle}>{title}</Text>
+        <Text style={styles.trips}>
+          {fill(t("tripCount"), { count: String(bucket.trips) })}
+        </Text>
+      </View>
       {shop ? (
         <Text style={page.body}>
           {fill(t("shopAmount"), { amount: formatPaise(bucket.partnerPaise) })}
@@ -237,27 +265,54 @@ function Bucket({
       <Text style={page.body}>
         {fill(t("feeAmount"), { amount: formatPaise(bucket.commissionPaise) })}
       </Text>
+    </Card>
+  );
+}
+
+function Stat({ value, label }: { value: string; label: string }) {
+  return (
+    <View style={styles.stat}>
+      <Text style={styles.statValue}>{value}</Text>
+      <Text style={styles.statLabel} numberOfLines={1}>
+        {label}
+      </Text>
     </View>
   );
 }
 
-const link = {
-  minHeight: 56,
-  justifyContent: "center" as const,
-  borderRadius: 999,
-  borderWidth: 2,
-  borderColor: colors.navy,
-  paddingHorizontal: 18,
-};
-
-const linkText = { color: colors.navy, fontSize: 16, fontWeight: "700" as const };
-
-const input = {
-  minHeight: 56,
-  borderRadius: 16,
-  borderWidth: 1,
-  borderColor: colors.line,
-  paddingHorizontal: 16,
-  color: colors.navy,
-  fontSize: 18,
-};
+const styles = StyleSheet.create({
+  desk: { gap: 12 },
+  flex: { flex: 1 },
+  shopCard: { backgroundColor: colors.navy, borderColor: colors.navy },
+  shopName: { color: colors.white, fontSize: 22, fontWeight: "900" },
+  stats: { flexDirection: "row", gap: 8 },
+  stat: {
+    flex: 1,
+    gap: 2,
+    borderRadius: radius.md,
+    backgroundColor: "rgba(255, 255, 255, 0.1)",
+    padding: 10,
+  },
+  statValue: { color: colors.white, fontSize: 22, fontWeight: "900" },
+  statLabel: { color: "#c9d8f8", fontSize: 11, fontWeight: "700" },
+  cardTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+  },
+  cardTitle: { flexShrink: 1, color: colors.navy, fontSize: 17, fontWeight: "800" },
+  trips: { color: colors.muted, fontSize: 13, fontWeight: "700" },
+  dueRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    minHeight: 52,
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+    paddingTop: 8,
+  },
+  dueName: { color: colors.navy, fontSize: 15, fontWeight: "700" },
+  dueWhen: { color: colors.muted, fontSize: 13 },
+  chevron: { color: colors.muted, fontSize: 26, fontWeight: "300" },
+});

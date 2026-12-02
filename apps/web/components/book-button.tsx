@@ -21,7 +21,7 @@ export function BookButton({
     <div className="flex flex-col gap-2">
       <button
         type="button"
-        className="inline-flex min-h-14 w-full items-center justify-center rounded-[10px] bg-blue px-5 text-lg font-semibold text-white disabled:opacity-60"
+        className="w-full inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-blue px-5 text-[15px] font-semibold text-white shadow-[0_8px_18px_-8px_rgba(7,85,232,0.7)] hover:bg-ink disabled:opacity-60"
         disabled={pending}
         onClick={() => {
           setPending(true);
@@ -38,7 +38,7 @@ export function BookButton({
       >
         {pending ? "Starting the booking…" : "Book and pay the fee"}
       </button>
-      {error ? <p className="text-lg text-navy">{error}</p> : null}
+      {error ? <p className="text-[15px] text-navy">{error}</p> : null}
     </div>
   );
 }

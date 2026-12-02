@@ -25,9 +25,9 @@ Expo’s build setup page says you can build and sign with Expo Build, and you c
 
 `app-bundle` runs `:app:bundleRelease` and produces an `.aab`. That is the artifact Play accepts. Source: [EAS Build schema](https://docs.expo.dev/eas/json/).
 
-`EXPO_PUBLIC_EAS_PROJECT_ID` must be set before a cloud build. `app.config.js` reads it from the environment or the repo-root `.env`, and push tokens need the same id. Leave it empty until the Expo project exists. Do not invent one.
+`EXPO_PUBLIC_EAS_PROJECT_ID` must be set before a cloud build. `app.config.js` reads it from the environment or `apps/mobile/.env`, and push tokens need the same id. Leave it empty until the Expo project exists. Do not invent one.
 
-The repo-root `.env` is not uploaded. A cloud build only sees variables stored in Expo for that profile’s environment (`preview` or `production`). Source: [Environment variables in Expo Services](https://docs.expo.dev/eas/environment-variables/).
+`apps/mobile/.env` is not uploaded. A cloud build only sees variables stored in Expo for that profile’s environment (`preview` or `production`). Source: [Environment variables in Expo Services](https://docs.expo.dev/eas/environment-variables/).
 
 `EXPO_PUBLIC_API_URL` still defaults to `http://localhost:4000`. Set it, the same way, to an API the testers’ phones can reach. Do not invent a hostname.
 
@@ -46,7 +46,7 @@ eas login
 eas whoami
 ```
 
-`eas login` is your step. Then set the project id in the repo-root `.env`:
+`eas login` is your step. Then set the project id in `apps/mobile/.env`:
 
 ```
 EXPO_PUBLIC_EAS_PROJECT_ID=
@@ -84,19 +84,19 @@ Paste this into Play Console. Grow users > Store presence > Main store listing. 
 **App name**
 
 ```
-DriveKhom
+Dwijo
 ```
 
 **Short description** (68 characters)
 
 ```
-Book a scooter or bike in Kokrajhar. Fee in the app, rest at pickup.
+Book a scooter or bike in Guwahati. Fee in the app, rest at pickup.
 ```
 
 **Full description**
 
 ```
-DriveKhom books scooters and bikes in Kokrajhar, Assam. You rent from a local shop that has been approved, and the vehicle has been approved too.
+Dwijo books scooters and bikes in Guwahati, Assam. You rent from a local shop that has been approved, and the vehicle has been approved too.
 
 Pick a scooter or a bike, a pickup time, and a return time. Cars are not available.
 
@@ -125,8 +125,8 @@ Publishing also asks for a 512 × 512 PNG icon and a 1024 × 500 feature graphic
 
 Capture in this order. Each shot must show the real screen, not a mock.
 
-1. **Sign in.** The phone field on the signed-out screen. DriveKhom is visible. Cover or omit any real phone number.
-2. **Customer home.** Kokrajhar, the search dates, and scooter or bike. Cars are not in the list.
+1. **Sign in.** The phone field on the signed-out screen. Dwijo is visible. Cover or omit any real phone number.
+2. **Customer home.** Guwahati, the search dates, and scooter or bike. Cars are not in the list.
 3. **Results.** A scooter or bike with the price and the shop name already on that vehicle, or the empty state if there is no vehicle. Do not draw a fake listing or a fake shop name.
 4. **Vehicle.** The price, the booking fee paid in the app, and the rest of the rent plus the deposit paid at pickup. The vehicle is a scooter or a bike.
 5. **A booking.** Status, and the same fee / pay-at-pickup split, on a real test booking.
@@ -155,8 +155,8 @@ Account deletion does not exist for a customer or a partner. `deleteById` only r
 | Phone number                        | The account. A login code is sent to it. Booking messages can go to that number.                                                                                                                                                | Yes, to have an account                 | Not sold. Partner screens in this repo do not show the customer’s phone. The customer can call or WhatsApp the shop when the listing has a shop phone. |
 | Name                                | Stored. A new customer is saved as the name “Customer” and is not asked to type a personal name. A partner types a shop name, which is public on the listing.                                                                   | Shop name, to register a partner        | Shop name is public.                                                                                                                                   |
 | User id                             | Mongo account id on bookings and documents.                                                                                                                                                                                     | Yes                                     | Kept with the booking.                                                                                                                                 |
-| Purchase history                    | Booking-fee amount in paise, Razorpay order id, payment id, and refund id. Card and UPI numbers are not stored in DriveKhom.                                                                                                    | Yes, to pay the fee                     | Razorpay processes the checkout inside the app. Declare that share from Razorpay’s own notice when you fill the form.                                  |
-| Precise location                    | Only after “Use my location”, or when SOS is sent on a trip. SOS sends latitude and longitude to the shop and to DriveKhom admins.                                                                                              | No                                      | SOS is shared with that shop and with admins.                                                                                                          |
+| Purchase history                    | Booking-fee amount in paise, Razorpay order id, payment id, and refund id. Card and UPI numbers are not stored in Dwijo.                                                                                                    | Yes, to pay the fee                     | Razorpay processes the checkout inside the app. Declare that share from Razorpay’s own notice when you fill the form.                                  |
+| Precise location                    | Only after “Use my location”, or when SOS is sent on a trip. SOS sends latitude and longitude to the shop and to Dwijo admins.                                                                                              | No                                      | SOS is shared with that shop and with admins.                                                                                                          |
 | Photos                              | Licence, public listing photos, and pickup, return, and damage photos.                                                                                                                                                          | Licence and trip photos for those steps | Listing photos are public. Trip photos stay on the booking.                                                                                            |
 | Identity documents                  | Driving licence, and the shop’s rental licence, RC, permit, insurance, fitness, and pollution certificate. A licence upload stores consent. Opening a file uses a short-lived link and writes an audit row (`document.access`). | Yes, for approval                       | The file is not public. Admin, or the owner, can open it.                                                                                              |
 | Reviews                             | One review after a completed trip.                                                                                                                                                                                              | No                                      | Shown as that review. Nothing is published that was not left after a completed trip.                                                                   |

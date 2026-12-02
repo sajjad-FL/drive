@@ -32,6 +32,9 @@ type BookingInfo = {
 
 type Window = { pickup: string; ret: string };
 
+// Not the town centre, so a hard-coded place cannot pass for the rider's own.
+const here = { latitude: 26.1833, longitude: 91.6689 };
+
 let runtime: Runtime;
 let customerContext: BrowserContext;
 let partnerContext: BrowserContext;
@@ -46,14 +49,14 @@ test.beforeAll(async ({ browser }) => {
   runtime = JSON.parse(
     readFileSync(path.join(stateDir, "runtime.json"), "utf8"),
   ) as Runtime;
-  customerContext = await browser.newContext();
+  customerContext = await browser.newContext({ geolocation: here });
   partnerContext = await browser.newContext();
   adminContext = await browser.newContext();
   customer = await customerContext.newPage();
   partner = await partnerContext.newPage();
   admin = await adminContext.newPage();
   await signIn(customer, runtime.phones.customer, "Your trips");
-  await signIn(partner, runtime.phones.partner, "Your shop");
+  await signIn(partner, runtime.phones.partner, /^Welcome back/);
   await signIn(admin, runtime.phones.admin, "Admin", true);
 });
 
@@ -83,9 +86,10 @@ test("partner rejects a request", async () => {
   const info = await bookingInfo(id);
   await partner.goto("/partner");
   const card = await requestCard(info.pickupAt);
-  await card.getByLabel("Reason if you reject").fill("The scooter needs a repair");
   await card.getByRole("button", { name: "Reject" }).click();
-  await expect(partner.getByText("No new requests.")).toBeVisible();
+  await card.getByLabel("Reason for rejecting").fill("The scooter needs a repair");
+  await card.getByRole("button", { name: "Reject" }).click();
+  await expect(partner.getByText("No new requests", { exact: true })).toBeVisible();
   await customer.reload();
   await expect(customer.getByText("Rejected", { exact: true })).toBeVisible();
 });
@@ -132,7 +136,21 @@ test("opens an incident from the trip", async () => {
   await pay(id);
   await accept(id);
   await handOver();
-  await customer.getByRole("button", { name: "Send SOS" }).click();
+  const sos = customer.getByRole("button", { name: "Send SOS" });
+
+  // Without location nothing is sent, and the page says so.
+  await customerContext.clearPermissions();
+  await sos.click();
+  await expect(customer.getByText(/^SOS was not sent/)).toBeVisible();
+  expect((await bookingInfo(id)).status).toBe("ON_TRIP");
+
+  // With it, the rider's own position goes out.
+  await customerContext.grantPermissions(["geolocation"]);
+  const sent = customer.waitForRequest((request) =>
+    (request.postData() ?? "").includes(String(here.latitude)),
+  );
+  await sos.click();
+  expect((await sent).postData()).toContain(String(here.longitude));
   await expect(customer.getByText("Incident", { exact: true })).toBeVisible();
 });
 
@@ -186,11 +204,10 @@ async function pay(id: string): Promise<void> {
 async function accept(id: string): Promise<void> {
   const info = await bookingInfo(id);
   await expectAcceptWindow(info);
-  await (
-    await requestCard(info.pickupAt)
-  )
-    .getByRole("button", { name: "Accept" })
-    .click();
+  const card = await requestCard(info.pickupAt);
+  await card.getByRole("button", { name: "Accept" }).click();
+  await expect(card).toHaveCount(0);
+  await partner.goto("/partner?view=handover");
   await expect(partner.getByLabel("Code from the customer")).toBeVisible();
   await customer.reload();
   await expect(customer.getByText("Confirmed", { exact: true })).toBeVisible();
@@ -213,11 +230,12 @@ async function handOver(): Promise<void> {
   });
   await section.getByRole("button", { name: "Show the handover code" }).click();
   const code = (await section.getByText(/^\d{6}$/).textContent())?.trim() ?? "";
-  const form = partner
+  const forms = partner
     .locator("section")
     .filter({ has: partner.getByRole("heading", { name: "Handover" }) })
-    .locator("form")
-    .first();
+    .locator("form");
+  const waiting = await forms.count();
+  const form = forms.first();
   await form.getByRole("checkbox").check();
   await form
     .locator("input[name=photos]")
@@ -230,6 +248,8 @@ async function handOver(): Promise<void> {
   await form.getByLabel("Fuel").fill("Full");
   await form.getByLabel("Code from the customer").fill(code);
   await form.getByRole("button", { name: "Hand over" }).click();
+  await expect(forms).toHaveCount(waiting - 1);
+  await partner.goto("/partner?view=returns");
   await expect(partner.getByRole("button", { name: "Record return" })).toBeVisible();
   await customer.reload();
   await expect(customer.getByText("On the trip", { exact: true })).toBeVisible();
@@ -250,7 +270,8 @@ async function recordReturn(): Promise<void> {
 
 async function requestCard(pickupAt: string) {
   const label = await indiaLabel(partner, pickupAt);
-  return partner.locator("article").filter({ hasText: label });
+  // The dashboard also lists recent bookings, so look only among the new requests.
+  return partner.locator("#requests article").filter({ hasText: label });
 }
 
 function indiaLabel(page: Page, iso: string): Promise<string> {
@@ -309,7 +330,12 @@ async function bookingInfo(id: string): Promise<BookingInfo> {
   return (await response.json()) as BookingInfo;
 }
 
-async function signIn(page: Page, phone: string, home: string, adminLogin = false) {
+async function signIn(
+  page: Page,
+  phone: string,
+  home: string | RegExp,
+  adminLogin = false,
+) {
   await page.goto("/login");
   await page.getByLabel("Phone").fill(phone.replace(/^\+91/, ""));
   await page.getByRole("button", { name: "Send code" }).click();

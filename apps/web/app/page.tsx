@@ -1,51 +1,112 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import Image from "next/image";
+import { PhotoHero, PhotoHeroWithDates, VehicleTypes } from "../components/home-hero";
 import { CARS_ENABLED } from "@drivekhom/shared";
-import Link from "next/link";
-import { PageMain, TextLink } from "../components/page-main";
+import { JsonLd } from "../components/json-ld";
 import { OpenTowns } from "../components/open-towns";
-import { ThreeShowroom } from "../components/three-showroom";
-import { Tilt3D } from "../components/tilt-3d";
+import { RelatedPages } from "../components/info-page";
+import { PageMain } from "../components/page-main";
+import { TOWNS } from "../lib/listing";
 import { pageMeta } from "../lib/seo";
+import { graph, siteNodes } from "../lib/structured";
 
 export const metadata: Metadata = pageMeta({
-  title: "Rent a scooter or bike from a verified shop · DriveKhom",
-  description:
-    "Compare verified rental shops, pay the booking fee in the app, and pay the rest at pickup.",
+  title: `${CARS_ENABLED ? "Bike, scooty and car" : "Bike and scooty"} rental in ${TOWNS[0].name} · Dwijo`,
+  description: `Rent a ${CARS_ENABLED ? "bike, scooty or car" : "bike or scooty"} in ${TOWNS[0].name} from verified local shops. Compare prices, pay the booking fee in the app, and pay the rest at pickup.`,
   path: "/",
 });
 
+const STEPS = [
+  { art: "/art/feature-browse.webp", text: "Browse dealers and vehicles" },
+  { art: "/art/feature-book.webp", text: "Pick your dates and book" },
+  { art: "/art/feature-pay.webp", text: "Pay the booking fee" },
+  { art: "/art/feature-confirmed.webp", text: "Pay the rest at pickup and ride" },
+] as const;
+
+const TRUST = [
+  {
+    art: "/art/feature-verified.webp",
+    title: "Verified shops",
+    body: "Papers checked by Dwijo",
+  },
+  {
+    art: "/art/feature-pay.webp",
+    title: "Fee now, rest at pickup",
+    body: "No full payment upfront",
+  },
+  {
+    art: "/art/feature-reviews.webp",
+    title: "Real reviews only",
+    body: "From completed trips",
+  },
+] as const;
+
 export default function Home() {
   return (
-    <PageMain>
-      <h1 className="text-3xl font-semibold tracking-tight text-navy">
-        Book a bike or scooty from trusted dealers in Kokrajhar
-      </h1>
-      <ThreeShowroom />
-      <p className="max-w-2xl text-base leading-7 text-muted">
-        One app, the town&apos;s rental shops. You pay the booking fee in the app. The
-        rest of the rent and the refundable deposit are paid at pickup.
-        {CARS_ENABLED ? " Cars can be booked too." : ""}
-      </p>
-      <Tilt3D>
-        <Link
-          href="/search"
-          className="btn-3d flex min-h-14 items-center justify-between rounded-2xl bg-blue px-5 text-base font-semibold text-white"
-        >
-          <span>Search by vehicle or dealer</span>
-          <span aria-hidden="true">→</span>
-        </Link>
-      </Tilt3D>
+    <PageMain plain>
+      <JsonLd data={graph(siteNodes())} />
+      <Suspense fallback={<PhotoHero />}>
+        <PhotoHeroWithDates />
+      </Suspense>
+
+      <Suspense fallback={null}>
+        <VehicleTypes />
+      </Suspense>
+
       <Suspense
-        fallback={<p className="text-lg text-navy/70">Checking which towns are open…</p>}
+        fallback={<p className="text-base text-muted">Checking which towns are open…</p>}
       >
         <OpenTowns />
       </Suspense>
-      <nav className="flex flex-col" aria-label="More">
-        <TextLink href="/how-it-works">How booking works</TextLink>
-        <TextLink href="/faq">Questions</TextLink>
-        <TextLink href="/contact">Contact</TextLink>
-      </nav>
+
+      <section className="flex flex-col gap-4">
+        <h2 className="text-2xl font-extrabold tracking-tight">How it works</h2>
+        <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {STEPS.map((step, index) => (
+            <li
+              key={step.text}
+              className="flex items-center gap-3 rounded-[20px] border border-line bg-white p-3 shadow-[0_8px_28px_rgba(9,38,91,0.06)] lg:flex-col lg:items-start lg:p-5"
+            >
+              <Image
+                src={step.art}
+                alt=""
+                width={240}
+                height={224}
+                sizes="5rem"
+                className="w-16 shrink-0 lg:w-20"
+              />
+              <span className="flex items-start gap-2">
+                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-blue text-xs font-extrabold text-white">
+                  {index + 1}
+                </span>
+                <span className="text-sm leading-5 font-semibold">{step.text}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <ul className="grid gap-3 md:grid-cols-3">
+        {TRUST.map((item) => (
+          <li key={item.title} className="flex items-center gap-3 rounded-[20px] bg-white/80 px-5 py-4 ring-1 ring-line">
+            <Image
+              src={item.art}
+              alt=""
+              width={240}
+              height={224}
+              sizes="3rem"
+              className="w-11 shrink-0"
+            />
+            <span className="flex flex-col">
+              <span className="text-sm font-extrabold">{item.title}</span>
+              <span className="text-xs text-muted">{item.body}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+
+      <RelatedPages hrefs={["/how-it-works", "/faq", "/contact"]} />
     </PageMain>
   );
 }

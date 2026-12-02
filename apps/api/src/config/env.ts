@@ -61,11 +61,50 @@ const envSchema = z
       ),
     PRESIGN_TTL_SECONDS: z.coerce.number().int().positive(),
     MAX_UPLOAD_BYTES: z.coerce.number().int().positive(),
-    RAZORPAY_KEY_ID: z.string().min(8),
-    RAZORPAY_KEY_SECRET: z.string().min(8),
-    RAZORPAY_WEBHOOK_SECRET: z.string().min(8),
+    // Razorpay may be left blank outside production. Payments are then off.
+    RAZORPAY_KEY_ID: z.string(),
+    RAZORPAY_KEY_SECRET: z.string(),
+    RAZORPAY_WEBHOOK_SECRET: z.string(),
+    // Development only: these phones always accept DEV_LOGIN_CODE as the SMS
+    // code and, for an admin, as the authenticator code.
+    DEV_LOGIN_PHONES: z.string(),
+    DEV_LOGIN_CODE: z.string().regex(/^\d{6}$/, "DEV_LOGIN_CODE must be 6 digits"),
   })
   .superRefine((env, ctx) => {
+    const devPhones = splitOrigins(env.DEV_LOGIN_PHONES);
+    if (devPhones.length > 0 && env.NODE_ENV === "production") {
+      ctx.addIssue({
+        code: "custom",
+        path: ["DEV_LOGIN_PHONES"],
+        message: "DEV_LOGIN_PHONES must be empty in production",
+      });
+    }
+    for (const phone of devPhones) {
+      if (!/^\+[1-9]\d{7,14}$/.test(phone)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["DEV_LOGIN_PHONES"],
+          message: `Phone must be E.164, like +919876543210: ${phone}`,
+        });
+      }
+    }
+    const razorpay = [
+      "RAZORPAY_KEY_ID",
+      "RAZORPAY_KEY_SECRET",
+      "RAZORPAY_WEBHOOK_SECRET",
+    ] as const;
+    const anySet = razorpay.some((key) => env[key] !== "");
+    if (env.NODE_ENV === "production" || anySet) {
+      for (const key of razorpay) {
+        if (env[key].length < 8) {
+          ctx.addIssue({
+            code: "custom",
+            path: [key],
+            message: `${key} must be at least 8 characters`,
+          });
+        }
+      }
+    }
     const origins = splitOrigins(env.CORS_ORIGINS);
     if (origins.length === 0) {
       ctx.addIssue({
@@ -88,6 +127,9 @@ const envSchema = z
   .transform((env) => ({
     ...env,
     corsOrigins: splitOrigins(env.CORS_ORIGINS),
+    paymentsEnabled: env.RAZORPAY_KEY_ID !== "",
+    devLoginPhones:
+      env.NODE_ENV === "production" ? [] : splitOrigins(env.DEV_LOGIN_PHONES),
   }));
 
 export type Env = z.infer<typeof envSchema>;
@@ -163,9 +205,11 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
       DEFAULTS.PRESIGN_TTL_SECONDS,
     ),
     MAX_UPLOAD_BYTES: blankToDefault(source.MAX_UPLOAD_BYTES, DEFAULTS.MAX_UPLOAD_BYTES),
-    RAZORPAY_KEY_ID: source.RAZORPAY_KEY_ID,
-    RAZORPAY_KEY_SECRET: source.RAZORPAY_KEY_SECRET,
-    RAZORPAY_WEBHOOK_SECRET: source.RAZORPAY_WEBHOOK_SECRET,
+    RAZORPAY_KEY_ID: (source.RAZORPAY_KEY_ID ?? "").trim(),
+    RAZORPAY_KEY_SECRET: (source.RAZORPAY_KEY_SECRET ?? "").trim(),
+    RAZORPAY_WEBHOOK_SECRET: (source.RAZORPAY_WEBHOOK_SECRET ?? "").trim(),
+    DEV_LOGIN_PHONES: (source.DEV_LOGIN_PHONES ?? "").trim(),
+    DEV_LOGIN_CODE: blankToDefault(source.DEV_LOGIN_CODE, "123456"),
   });
 
   if (!parsed.success) {

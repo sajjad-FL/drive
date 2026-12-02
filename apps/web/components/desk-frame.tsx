@@ -1,49 +1,159 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-export type DeskLink = { href: string; label: string; current?: boolean };
-export type DeskStat = { label: string; value: string };
+export type DeskIconName =
+  | "inbox"
+  | "calendar"
+  | "vehicle"
+  | "pin"
+  | "file"
+  | "key"
+  | "return"
+  | "wallet"
+  | "star"
+  | "settings"
+  | "rupee"
+  | "logout"
+  | "plus"
+  | "store";
+
+export type DeskLink = {
+  href: string;
+  label: string;
+  current?: boolean;
+  icon?: DeskIconName;
+  group?: string;
+  badge?: string;
+};
+export type DeskStat = {
+  label: string;
+  value: string;
+  icon?: DeskIconName;
+  tone?: "blue" | "teal" | "green" | "amber";
+  hint?: string;
+};
 export type DeskBar = { label: string; value: number; text?: string };
+
+const TONES = {
+  blue: "bg-sky text-blue",
+  teal: "bg-[#e3f8f4] text-[#0f9a8a]",
+  green: "bg-[#e6f8ec] text-[#16a34a]",
+  amber: "bg-[#fff4dc] text-[#d97706]",
+} as const;
 
 export function DeskFrame({
   kicker,
   title,
+  subtitle,
+  action,
   items,
+  footer,
   children,
+  mobileMenu = true,
+  hideHeader = false,
+  back,
 }: {
   kicker: string;
   title: string;
+  subtitle?: ReactNode;
+  action?: ReactNode;
   items: DeskLink[];
+  footer?: ReactNode;
   children: ReactNode;
+  /** Show the scrolling chip menu on phones. Off when the page has its own tab bar. */
+  mobileMenu?: boolean;
+  /** Skip the title row, for pages that open with their own banner. */
+  hideHeader?: boolean;
+  /** Phones: a back link above the title, for pages reached from a hub. */
+  back?: { href: string; label: string };
 }) {
+  const groups: { name: string | undefined; items: DeskLink[] }[] = [];
+  for (const item of items) {
+    const last = groups.at(-1);
+    if (last && last.name === item.group) last.items.push(item);
+    else groups.push({ name: item.group, items: [item] });
+  }
   return (
-    <div className="desk flex flex-col gap-6 md:flex-row md:items-start">
-      <aside className="md:sticky md:top-20 md:w-48 md:shrink-0">
-        <p className="px-2 text-xs font-semibold tracking-[0.14em] text-muted uppercase">
-          {kicker}
-        </p>
-        <nav
-          aria-label={title}
-          className="mt-2 flex gap-1 overflow-x-auto pb-1 md:flex-col md:overflow-visible"
-        >
-          {items.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`inline-flex min-h-10 shrink-0 items-center rounded-lg px-3 text-sm font-medium ${
-                item.current
-                  ? "bg-white text-navy shadow-[0_1px_2px_rgba(15,23,42,0.06)]"
-                  : "text-navy hover:bg-white"
-              }`}
-            >
-              {item.label}
-            </Link>
-          ))}
-        </nav>
+    <div className="desk flex flex-col gap-6 md:flex-row md:items-start lg:gap-8">
+      <aside className={`md:sticky md:top-24 md:w-60 md:shrink-0 ${mobileMenu ? "" : "max-md:hidden"}`}>
+        <div className="md:rounded-[22px] md:border md:border-line md:bg-white md:p-3 md:shadow-[0_8px_28px_rgba(9,38,91,0.06)]">
+          <p className="hidden px-3 pt-1 text-[11px] font-bold tracking-[0.14em] text-muted uppercase md:block">
+            {kicker}
+          </p>
+          <nav
+            aria-label={title}
+            className="flex gap-2 overflow-x-auto md:mt-2 pb-1 [scrollbar-width:none] md:flex-col md:gap-0 md:overflow-visible md:pb-0 [&::-webkit-scrollbar]:hidden"
+          >
+            {groups.map((group, at) => (
+              <div
+                key={group.name ?? `group-${at}`}
+                className="flex shrink-0 gap-2 md:flex-col md:gap-0.5 md:[&:not(:first-child)]:mt-3"
+              >
+                {group.name ? (
+                  <p className="hidden px-3 pt-1 pb-1 text-xs font-semibold text-muted md:block">
+                    {group.name}
+                  </p>
+                ) : null}
+                {group.items.map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    aria-current={item.current ? "page" : undefined}
+                    className={`inline-flex min-h-11 shrink-0 items-center gap-3 rounded-xl px-3 text-sm font-semibold max-md:border ${
+                      item.current
+                        ? "border-blue bg-blue text-white shadow-[0_8px_18px_-8px_rgba(7,85,232,0.7)]"
+                        : "text-navy hover:bg-mist max-md:border-line max-md:bg-white"
+                    }`}
+                  >
+                    {item.icon ? (
+                      <DeskIcon
+                        name={item.icon}
+                        className={`size-5 shrink-0 ${item.current ? "text-white" : "text-blue"}`}
+                      />
+                    ) : null}
+                    <span className="whitespace-nowrap md:flex-1">{item.label}</span>
+                    {item.badge ? (
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-xs font-bold ${
+                          item.current ? "bg-white/20 text-white" : "bg-sky text-blue"
+                        }`}
+                      >
+                        {item.badge}
+                      </span>
+                    ) : null}
+                  </Link>
+                ))}
+              </div>
+            ))}
+          </nav>
+          {footer ? (
+            <div className="mt-3 hidden border-t border-line pt-3 md:block">{footer}</div>
+          ) : null}
+        </div>
       </aside>
-      <div className="flex min-w-0 flex-1 flex-col gap-5">
-        <h1 className="text-3xl font-semibold tracking-tight text-navy">{title}</h1>
+      <div className="flex min-w-0 flex-1 flex-col gap-4 md:gap-5">
+        {back ? (
+          <Link
+            href={back.href}
+            className="-mb-3 inline-flex min-h-10 w-fit items-center gap-1.5 text-sm font-semibold text-blue md:hidden"
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+              <path d="M19 12H5M11 6l-6 6 6 6" />
+            </svg>
+            {back.label}
+          </Link>
+        ) : null}
+        <div className={`flex flex-wrap items-end justify-between gap-4 ${hideHeader ? "hidden" : ""}`}>
+          <div className="flex min-w-0 flex-col gap-2">
+            <h1 className="text-[26px] font-extrabold tracking-tight text-navy sm:text-[34px]">
+              {title}
+            </h1>
+            {subtitle}
+          </div>
+          {action}
+        </div>
         {children}
+        {footer ? <div className="md:hidden">{footer}</div> : null}
       </div>
     </div>
   );
@@ -51,16 +161,26 @@ export function DeskFrame({
 
 export function StatGrid({ stats }: { stats: DeskStat[] }) {
   return (
-    <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
       {stats.map((stat) => (
         <li
           key={stat.label}
-          className="rounded-[18px] border border-line bg-white px-4 py-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
+          className="flex flex-col gap-3 rounded-[20px] border border-line bg-white p-4 shadow-[0_8px_28px_rgba(9,38,91,0.06)] sm:p-5"
         >
-          <p className="text-sm font-medium text-muted">{stat.label}</p>
-          <p className="mt-2 text-2xl font-semibold tracking-tight text-navy">
-            {stat.value}
-          </p>
+          {stat.icon ? (
+            <span
+              className={`flex size-10 items-center justify-center rounded-xl ${TONES[stat.tone ?? "blue"]}`}
+            >
+              <DeskIcon name={stat.icon} className="size-5" />
+            </span>
+          ) : null}
+          <div className="flex flex-col gap-1.5">
+            <p className="text-sm font-semibold text-muted">{stat.label}</p>
+            <p className="text-[28px] leading-none font-extrabold tracking-tight text-navy">
+              {stat.value}
+            </p>
+            {stat.hint ? <p className="mt-1.5 text-xs text-muted">{stat.hint}</p> : null}
+          </div>
         </li>
       ))}
     </ul>
@@ -86,5 +206,111 @@ export function Meter({ rows }: { rows: DeskBar[] }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+export function DeskIcon({ name, className = "size-5" }: { name: DeskIconName; className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.9}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {PATHS[name]}
+    </svg>
+  );
+}
+
+const PATHS: Record<DeskIconName, ReactNode> = {
+  inbox: (
+    <>
+      <path d="M4 13h4l1.5 3h5L16 13h4" />
+      <path d="M5.5 5h13L21 13v6H3v-6Z" />
+    </>
+  ),
+  calendar: (
+    <>
+      <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
+      <path d="M3.5 10h17M8 3v4M16 3v4" />
+    </>
+  ),
+  vehicle: (
+    <>
+      <circle cx="6" cy="17.5" r="2.5" />
+      <circle cx="18" cy="17.5" r="2.5" />
+      <path d="M8.5 17.5h6.5l-2-8h3l2.5 8M12 9.5h4" />
+    </>
+  ),
+  pin: (
+    <>
+      <path d="M12 21s-6.5-5.7-6.5-11a6.5 6.5 0 0 1 13 0c0 5.3-6.5 11-6.5 11z" />
+      <circle cx="12" cy="10" r="2.2" />
+    </>
+  ),
+  file: (
+    <>
+      <path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8Z" />
+      <path d="M14 3v5h5M9 13h6M9 17h4" />
+    </>
+  ),
+  key: (
+    <>
+      <circle cx="8" cy="15" r="4" />
+      <path d="m10.9 12.1 8.6-8.6M16 7l2.5 2.5M14 9l2 2" />
+    </>
+  ),
+  return: (
+    <>
+      <path d="M9 14 4 9l5-5" />
+      <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+    </>
+  ),
+  wallet: (
+    <>
+      <path d="M19 7V5.5A1.5 1.5 0 0 0 17.5 4h-12A2.5 2.5 0 0 0 3 6.5v11A2.5 2.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15" />
+      <path d="M3 6.5A2.5 2.5 0 0 0 5.5 9h14v6H16a3 3 0 0 1 0-6" />
+    </>
+  ),
+  star: <path d="m12 3 2.8 5.8 6.2.9-4.5 4.4 1 6.2L12 17.3l-5.5 3 1-6.2L3 9.7l6.2-.9z" />,
+  settings: (
+    <>
+      <circle cx="12" cy="12" r="3" />
+      <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" />
+    </>
+  ),
+  rupee: <path d="M6 4h12M6 9h12M9 4c5.5 0 5.5 10 0 10H6l8.5 7" />,
+  logout: (
+    <>
+      <path d="M9 21H5.5A1.5 1.5 0 0 1 4 19.5v-15A1.5 1.5 0 0 1 5.5 3H9" />
+      <path d="m16 17 5-5-5-5M21 12H9" />
+    </>
+  ),
+  plus: <path d="M12 5v14M5 12h14" />,
+  store: (
+    <>
+      <path d="M3 9 5 4h14l2 5" />
+      <path d="M4 9v11h16V9" />
+      <path d="M3 9h18M9 20v-6h6v6" />
+    </>
+  ),
+};
+
+/** Sign out as a quiet row at the foot of the desk menu. */
+export function SignOutButton({ action }: { action: () => Promise<void> }) {
+  return (
+    <form action={action}>
+      <button
+        type="submit"
+        className="inline-flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-semibold text-navy hover:bg-mist max-md:border max-md:border-line max-md:bg-white max-md:justify-center"
+      >
+        <DeskIcon name="logout" className="size-5 text-muted" />
+        Sign out
+      </button>
+    </form>
   );
 }

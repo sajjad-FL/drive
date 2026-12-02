@@ -1,13 +1,17 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
 import { CARS_ENABLED } from "@drivekhom/shared";
 import { JsonLd } from "../../../components/json-ld";
-import { PageMain, TextLink, TypeChip } from "../../../components/page-main";
-import { HourList, VehicleCard } from "../../../components/vehicle-card";
+import { Icon } from "../../../components/brand";
+import { PageMain, TabLink, TextLink } from "../../../components/page-main";
+import { ResultCard } from "../../../components/result-card";
+import { HourList, Rating } from "../../../components/vehicle-card";
 import { loadShop } from "../../../lib/catalog";
 import {
   idFromSlug,
+  kindsPhrase,
   partnerPath,
   reviewLabel,
   townInAddress,
@@ -42,9 +46,13 @@ export async function generateMetadata({
     });
   }
   const shop = loaded.data;
+  const town = shop.pickupPoints
+    .map((point) => townInAddress(point.address))
+    .find(Boolean);
+  const offer = `${kindsPhrase(shop.vehicles)} rental${town ? ` in ${town.name}` : ""}`;
   return pageMeta({
-    title: shop.shopName,
-    description: `${shop.shopName} in the DriveKhom catalogue. ${reviewLabel(shop.reviewCount, shop.rating)}.`,
+    title: `${shop.shopName}, ${offer}`,
+    description: `${shop.shopName} is a verified shop for ${offer}. See prices, address and opening hours, and book on Dwijo.${shop.reviewCount > 0 ? ` Rated ${reviewLabel(shop.reviewCount, shop.rating)}.` : ""}`,
     path: partnerPath(shop),
     image: shop.vehicles[0]?.photos[0]?.url,
   });
@@ -98,41 +106,74 @@ async function Shop({
   const town = shop.pickupPoints
     .map((point) => townInAddress(point.address))
     .find(Boolean);
+  const bannerPhoto = shop.vehicles.find((vehicle) => vehicle.photos[0])?.photos[0];
 
   return (
-    <PageMain>
+    <PageMain plain narrow>
       <JsonLd
         data={graph([
           shopNode(shop, canonical),
           breadcrumbList([
-            { name: "DriveKhom", path: "/" },
+            { name: "Dwijo", path: "/" },
             ...(town ? [{ name: town.name, path: `/${town.slug}` }] : []),
             { name: shop.shopName, path: canonical },
           ]),
         ])}
       />
-      <section className="flex flex-col gap-3 rounded-3xl bg-white p-4 shadow-sm">
-        <p className="text-sm font-semibold tracking-wide text-blue uppercase">Dealer</p>
-        <h1 className="text-3xl font-semibold tracking-tight text-navy">
-          {shop.shopName}
-        </h1>
-        <p className="text-lg text-navy/80">
-          {reviewLabel(shop.reviewCount, shop.rating)}
-        </p>
+      <section className="overflow-hidden rounded-[24px] border border-line bg-white shadow-[0_8px_28px_rgba(9,38,91,0.06)]">
+        <div className="relative flex h-40 items-center justify-center bg-linear-to-br from-[#0b2a6b] via-[#0a4fd0] to-[#2d8cff] sm:h-52">
+          {bannerPhoto ? (
+            <Image
+              src={bannerPhoto.url}
+              alt=""
+              fill
+              sizes="(max-width: 48rem) 100vw, 48rem"
+              priority
+              className="object-cover"
+            />
+          ) : null}
+        </div>
+        <div className="relative flex flex-col gap-2 p-5 pt-12 sm:p-7 sm:pt-14">
+          <span className="absolute -top-9 left-5 flex size-[72px] items-center justify-center rounded-[22px] border-4 border-white bg-sky text-blue shadow-[0_10px_24px_rgba(9,38,91,0.18)] sm:left-7">
+            <Icon name="store" className="size-8" />
+          </span>
+          <p className="inline-flex w-fit items-center gap-1 rounded-full bg-ok-soft px-2.5 py-1 text-xs font-extrabold tracking-wide text-ok">
+            <Icon name="shield" className="size-4" />
+            VERIFIED DEALER
+          </p>
+          <h1 className="text-3xl font-black tracking-tight text-navy">
+            {shop.shopName}
+          </h1>
+          <p className="flex items-center gap-2 text-sm">
+            <Rating count={shop.reviewCount} rating={shop.rating} />
+          </p>
+          <p className="text-sm leading-6 text-muted">
+            A verified rental shop. The prices on each vehicle are the shop&apos;s rates.
+            You pay the booking fee in the app and the rest, plus the refundable deposit,
+            when you collect the vehicle.
+          </p>
+        </div>
       </section>
-      <p className="text-lg leading-8 text-navy/80">
-        A verified rental shop. The prices on each vehicle are the shop&apos;s rates. You
-        pay the booking fee in the app and the rest, plus the refundable deposit, when you
-        collect the vehicle.
-      </p>
       {shop.pickupPoints.map((point) => (
-        <section key={point.id} className="flex flex-col gap-2">
-          <h2 className="text-2xl font-semibold">{point.name}</h2>
-          <p className="text-lg leading-7">{point.address}</p>
-          <HourList hours={point.openingHours} />
+        <section
+          key={point.id}
+          className="flex flex-col gap-4 rounded-[22px] border border-line bg-white p-5 shadow-[0_8px_28px_rgba(9,38,91,0.06)] sm:flex-row sm:gap-6 sm:p-6"
+        >
+          <div className="flex items-start gap-3 sm:w-1/2">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-sky text-blue">
+              <Icon name="pin" className="size-5" />
+            </span>
+            <div className="flex flex-col gap-1">
+              <h2 className="text-lg font-extrabold">{point.name}</h2>
+              <p className="text-sm leading-6 text-muted">{point.address}</p>
+            </div>
+          </div>
+          <div className="rounded-2xl bg-mist px-4 py-2 sm:w-1/2">
+            <HourList hours={point.openingHours} />
+          </div>
         </section>
       ))}
-      <nav className="flex flex-col" aria-label="Related pages">
+      <nav className="flex flex-wrap gap-x-5" aria-label="Related pages">
         {town ? <TextLink href={`/${town.slug}`}>Rentals in {town.name}</TextLink> : null}
         <TextLink href="/how-it-works">How booking works</TextLink>
       </nav>
@@ -162,25 +203,29 @@ function DealerFleet({
     : shop.vehicles;
   return (
     <>
-      <nav className="flex flex-wrap gap-2" aria-label="Vehicle type">
+      <h2 className="-mb-2 text-xl font-extrabold tracking-tight">Vehicles at this shop</h2>
+      <nav
+        className="flex rounded-2xl border border-line bg-white px-2"
+        aria-label="Vehicle type"
+      >
         {kinds.map(([id, label]) => (
-          <TypeChip
+          <TabLink
             key={label}
             href={id ? `${path}?type=${id}` : path}
             current={(selected || "") === id}
           >
             {label}
-          </TypeChip>
+          </TabLink>
         ))}
       </nav>
       {vehicles.length === 0 ? (
-        <p className="text-lg">
+        <p className="text-base text-muted">
           No vehicle of that type is listed at this shop right now.
         </p>
       ) : (
-        <div className="flex flex-col gap-3">
+        <div className="grid gap-4">
           {vehicles.map((vehicle) => (
-            <VehicleCard key={vehicle.id} vehicle={vehicle} />
+            <ResultCard key={vehicle.id} vehicle={vehicle} />
           ))}
         </div>
       )}

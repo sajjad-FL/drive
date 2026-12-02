@@ -1,4 +1,5 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import type { Env } from "../config/env.js";
 import { HttpError } from "../http/errors.js";
 
 const API = "https://api.razorpay.com/v1";
@@ -56,6 +57,47 @@ export function webhookSignatureMatches(
   secret: string,
 ): boolean {
   return safeEqual(webhookSignature(rawBody, secret), signature);
+}
+
+export type RazorpayConfig = {
+  gateway: RazorpayGateway;
+  keyId: string;
+  keySecret: string;
+  webhookSecret: string;
+};
+
+// With no Razorpay keys (allowed outside production), every gateway call fails
+// with 503. The signature secrets are random per process, so no checkout
+// signature or webhook can be forged against an empty key.
+export function razorpayFromEnv(
+  env: Env,
+  fetchImpl: typeof fetch = fetch,
+): RazorpayConfig {
+  if (env.paymentsEnabled) {
+    return {
+      gateway: createRazorpayGateway(
+        env.RAZORPAY_KEY_ID,
+        env.RAZORPAY_KEY_SECRET,
+        fetchImpl,
+      ),
+      keyId: env.RAZORPAY_KEY_ID,
+      keySecret: env.RAZORPAY_KEY_SECRET,
+      webhookSecret: env.RAZORPAY_WEBHOOK_SECRET,
+    };
+  }
+  return {
+    gateway: disabledRazorpayGateway(),
+    keyId: "",
+    keySecret: randomBytes(32).toString("hex"),
+    webhookSecret: randomBytes(32).toString("hex"),
+  };
+}
+
+export function disabledRazorpayGateway(): RazorpayGateway {
+  const off = async (): Promise<never> => {
+    throw new HttpError(503, "Payments are not set up");
+  };
+  return { createOrder: off, refund: off, listPayments: off, listRefunds: off };
 }
 
 export function createRazorpayGateway(

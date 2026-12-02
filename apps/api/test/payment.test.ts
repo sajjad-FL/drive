@@ -27,7 +27,7 @@ import {
 import { HttpError } from "../src/http/errors.js";
 import { loadEnv } from "../src/config/env.js";
 import { Settings, initialSettings } from "../src/models/system.js";
-import { kokrajharOpeningHours } from "../src/seed/kokrajhar.js";
+import { guwahatiOpeningHours } from "../src/seed/guwahati.js";
 import { testEnv } from "./env-fixture.js";
 import { testCatalog } from "./stack.js";
 
@@ -638,7 +638,7 @@ function ready(feeBps?: number) {
     partnerId: "partner-1",
     latitude: 26.4,
     longitude: 90.27,
-    openingHours: kokrajharOpeningHours(),
+    openingHours: guwahatiOpeningHours(),
   });
   store.papers.push(
     ...VEHICLE_PAPERS.map((type) => ({
@@ -717,3 +717,26 @@ function ready(feeBps?: number) {
     ledger: memoryPaymentLedger(store),
   };
 }
+
+describe("Razorpay switched off", () => {
+  it("refuses payment calls and keeps signature secrets unguessable", async () => {
+    const { razorpayFromEnv } = await import("../src/domain/razorpay.js");
+    const off = razorpayFromEnv(
+      loadEnv({
+        ...testEnv,
+        RAZORPAY_KEY_ID: "",
+        RAZORPAY_KEY_SECRET: "",
+        RAZORPAY_WEBHOOK_SECRET: "",
+      }),
+    );
+    await expect(
+      off.gateway.createOrder({ amountPaise: 100, receipt: "r", notes: {} }),
+    ).rejects.toMatchObject({ statusCode: 503 });
+    expect(off.keyId).toBe("");
+    expect(off.webhookSecret.length).toBeGreaterThanOrEqual(32);
+    const raw = Buffer.from("{}");
+    expect(
+      webhookSignatureMatches(raw, webhookSignature(raw, ""), off.webhookSecret),
+    ).toBe(false);
+  });
+});

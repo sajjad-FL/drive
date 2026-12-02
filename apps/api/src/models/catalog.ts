@@ -7,7 +7,7 @@ function isFileKey(value: string): boolean {
 }
 
 /**
- * Opening hours are Kokrajhar wall-clock times (Asia/Kolkata), not UTC instants.
+ * Opening hours are Guwahati wall-clock times (Asia/Kolkata), not UTC instants.
  * A recurring local schedule has no single UTC offset to store.
  */
 const openingHourSchema = new Schema(

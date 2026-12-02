@@ -50,7 +50,7 @@ class MongoUserStore implements UserStore {
         status: "active",
       });
       try {
-        await CustomerProfile.create({ userId: doc._id, city: "Kokrajhar" });
+        await CustomerProfile.create({ userId: doc._id, city: "Guwahati" });
       } catch (error: unknown) {
         await User.deleteOne({ _id: doc._id });
         throw error;

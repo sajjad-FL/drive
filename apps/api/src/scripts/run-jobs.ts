@@ -10,7 +10,7 @@ import { createJobRunner } from "../domain/jobs.js";
 import { createExpoPush, createNotifier, mongoNoticeLog } from "../domain/notifier.js";
 import { mongoPaymentLedger } from "../domain/payment-mongo.js";
 import { createPaymentService } from "../domain/payments.js";
-import { createRazorpayGateway } from "../domain/razorpay.js";
+import { razorpayFromEnv } from "../domain/razorpay.js";
 import { createLogger } from "../http/logger.js";
 import "../models/index.js";
 
@@ -32,10 +32,7 @@ try {
   const payments = createPaymentService({
     bookings,
     ledger: mongoPaymentLedger(),
-    gateway: createRazorpayGateway(env.RAZORPAY_KEY_ID, env.RAZORPAY_KEY_SECRET),
-    keyId: env.RAZORPAY_KEY_ID,
-    keySecret: env.RAZORPAY_KEY_SECRET,
-    webhookSecret: env.RAZORPAY_WEBHOOK_SECRET,
+    ...razorpayFromEnv(env),
   });
   const ran = await createJobRunner({
     queue: mongoJobQueue(),

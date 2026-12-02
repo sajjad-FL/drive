@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { continueLogin, type LoginState } from "./actions";
@@ -14,18 +14,18 @@ const initial: LoginState = {
 };
 
 export function LoginForm() {
+  // A new key starts over at the phone step.
+  const [attempt, setAttempt] = useState(0);
+  return <LoginSteps key={attempt} onRestart={() => setAttempt((count) => count + 1)} />;
+}
+
+function LoginSteps({ onRestart }: { onRestart: () => void }) {
   const params = useSearchParams();
   const next = params.get("next") ?? "";
   const signup = params.get("mode") === "signup";
   const [state, action, pending] = useActionState(continueLogin, initial);
-  const label =
-    state.step === "phone"
-      ? signup
-        ? "Create account"
-        : "Send code"
-      : state.step === "totp"
-        ? "Confirm"
-        : "Sign in";
+  const onPhone = state.step === "phone";
+
   const query = new URLSearchParams();
   if (next) query.set("next", next);
   const signInHref = query.size ? `/login?${query}` : "/login";
@@ -33,94 +33,201 @@ export function LoginForm() {
   signUpQuery.set("mode", "signup");
   const signUpHref = `/login?${signUpQuery}`;
 
+  const title = onPhone
+    ? signup
+      ? "Create your account"
+      : "Sign in to Dwijo"
+    : state.step === "totp"
+      ? "Confirm it is you"
+      : "Enter your code";
+  const label = onPhone
+    ? "Send code"
+    : state.step === "totp"
+      ? "Confirm"
+      : signup
+        ? "Create account"
+        : "Sign in";
+
   return (
     <>
-      <p className="text-sm font-semibold tracking-[0.16em] text-blue uppercase">
-        {signup ? "Sign up" : "Sign in"}
-      </p>
-      <h1 className="text-4xl font-semibold text-navy">
-        {signup ? "Create your account" : "Your phone is the key"}
-      </h1>
-      <p className="text-lg leading-7 text-navy/80">
-        {signup
-          ? "Enter your mobile number. We text a 6-digit code and open a customer account. A 10-digit number uses the India code."
-          : "We text a 6-digit code. A 10-digit mobile number uses the India code."}
-      </p>
-      <nav className="flex gap-2" aria-label="Account">
-        <Link
-          href={signInHref}
-          aria-current={signup ? undefined : "page"}
-          className={`inline-flex min-h-12 items-center rounded-full px-4 text-base font-semibold ${
-            signup ? "border border-line bg-white text-navy" : "bg-navy text-white"
-          }`}
+      {onPhone ? (
+        <nav
+          className="grid grid-cols-2 gap-1 rounded-2xl border border-[#dfe7f5] bg-mist p-1"
+          aria-label="Account"
         >
-          Sign in
-        </Link>
-        <Link
-          href={signUpHref}
-          aria-current={signup ? "page" : undefined}
-          className={`inline-flex min-h-12 items-center rounded-full px-4 text-base font-semibold ${
-            signup ? "bg-navy text-white" : "border border-line bg-white text-navy"
-          }`}
-        >
-          Create account
-        </Link>
-      </nav>
-      <form action={action} className="flex flex-col gap-4">
+          <ModeTab href={signInHref} current={!signup}>
+            Sign in
+          </ModeTab>
+          <ModeTab href={signUpHref} current={signup}>
+            Create account
+          </ModeTab>
+        </nav>
+      ) : null}
+
+      <div className="flex flex-col gap-2">
+        <h1 className="text-[28px] font-black text-navy sm:text-[32px]">{title}</h1>
+        <p className="text-[15px] leading-6 text-muted">
+          {onPhone ? (
+            "We text a 6-digit code to your mobile number."
+          ) : state.step === "totp" ? (
+            "Use the 6-digit code from your authenticator app."
+          ) : (
+            <>
+              Sent to <span className="font-semibold text-navy">{state.phone}</span>
+            </>
+          )}
+        </p>
+      </div>
+
+      <form action={action} className="flex flex-col gap-5">
         <input type="hidden" name="next" value={next} />
         <input type="hidden" name="step" value={state.step} />
         <input type="hidden" name="mfaToken" value={state.mfaToken} />
-        {state.step === "phone" ? (
-          <label className="flex flex-col gap-2 text-base font-semibold text-navy">
-            Phone
-            <input
-              key={`${state.phone}:${state.error}`}
-              name="phone"
-              defaultValue={state.phone}
-              type="tel"
-              inputMode="tel"
-              autoComplete="tel"
-              required
-              placeholder="98765 43210"
-              className="min-h-14 rounded-2xl border border-navy/20 px-4 text-lg font-normal"
-            />
-          </label>
+        {onPhone ? (
+          <PhoneField key={`${state.phone}:${state.error}`} value={state.phone} invalid={Boolean(state.error)} />
         ) : (
           <>
             <input type="hidden" name="phone" value={state.phone} />
-            <p className="text-lg text-navy/80">Code sent to {state.phone}</p>
-            <label className="flex flex-col gap-2 text-base font-semibold text-navy">
+            <label className="flex flex-col gap-2 text-[15px] font-semibold text-navy">
               {state.step === "totp" ? "Authenticator code" : "SMS code"}
               <input
+                key={state.step}
                 name="code"
                 inputMode="numeric"
                 autoComplete="one-time-code"
                 pattern="\d{6}"
+                maxLength={6}
                 required
+                autoFocus
+                placeholder="••••••"
                 defaultValue={state.devCode}
-                className="min-h-14 rounded-2xl border border-navy/20 px-4 text-lg font-normal tracking-[0.3em]"
+                aria-invalid={Boolean(state.error)}
+                aria-describedby={state.error ? "login-error" : undefined}
+                className="min-h-14! w-full rounded-[14px]! border-[#dfe7f5]! pl-[calc(0.875rem+0.35em)]! text-center text-2xl! font-bold! tracking-[0.35em]! placeholder:text-muted/35"
               />
-              {state.devCode ? (
-                <p className="text-base font-semibold text-navy">
-                  Development code {state.devCode}
-                </p>
-              ) : null}
             </label>
+            {state.devCode ? (
+              <p className="-mt-2 text-sm text-muted">
+                Development code <span className="font-semibold text-navy">{state.devCode}</span>
+              </p>
+            ) : null}
           </>
         )}
         {state.error ? (
-          <p role="alert" className="text-base font-semibold text-red-700">
+          <p
+            id="login-error"
+            role="alert"
+            className="-mt-1 rounded-xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700"
+          >
             {state.error}
           </p>
         ) : null}
         <button
           type="submit"
           disabled={pending}
-          className="inline-flex min-h-14 items-center justify-center rounded-[10px] bg-blue px-5 text-lg font-semibold text-white disabled:opacity-60"
+          className="inline-flex min-h-14 items-center justify-center gap-2.5 rounded-2xl bg-linear-to-r from-[#1a7bff] via-[#0a5ff0] to-[#2f4fe0] px-5 text-[17px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(7,85,232,0.6)] hover:brightness-110 disabled:opacity-60 disabled:shadow-none"
         >
-          {pending ? "Please wait" : label}
+          {pending ? "Please wait…" : label}
+          {pending ? null : (
+            <Glyph>
+              <path d="M5 12h14M13 6l6 6-6 6" />
+            </Glyph>
+          )}
         </button>
+        {onPhone ? null : (
+          <button
+            type="button"
+            onClick={onRestart}
+            disabled={pending}
+            className="inline-flex min-h-11 items-center justify-center self-center px-3 text-[15px] font-semibold text-blue hover:underline"
+          >
+            Use a different number
+          </button>
+        )}
       </form>
     </>
+  );
+}
+
+function ModeTab({
+  href,
+  current,
+  children,
+}: {
+  href: string;
+  current: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <Link
+      href={href}
+      replace
+      scroll={false}
+      aria-current={current ? "page" : undefined}
+      className={`inline-flex min-h-11 items-center justify-center rounded-xl px-2 text-[15px] font-semibold whitespace-nowrap ${
+        current
+          ? "bg-white text-blue shadow-[0_4px_14px_rgba(9,38,91,0.12)]"
+          : "text-muted hover:text-navy"
+      }`}
+    >
+      {children}
+    </Link>
+  );
+}
+
+function PhoneField({ value, invalid }: { value: string; invalid: boolean }) {
+  // A number typed with its own country code does not get the +91.
+  const [international, setInternational] = useState(value.trim().startsWith("+"));
+  return (
+    <label className="flex flex-col gap-2 text-[15px] font-semibold text-navy">
+      Phone
+      <span
+        className={`flex min-h-14 items-center rounded-[14px] border bg-white focus-within:border-blue focus-within:ring-4 focus-within:ring-blue/10 ${
+          invalid ? "border-red-300" : "border-[#dfe7f5] hover:border-[#9fc0fb]"
+        }`}
+      >
+        <span aria-hidden="true" className="flex items-center gap-2 pl-4 text-blue">
+          <Glyph>
+            <rect x="6.5" y="2.5" width="11" height="19" rx="2.5" />
+            <path d="M11 18.5h2" />
+          </Glyph>
+          {international ? null : (
+            <span className="border-r border-[#dfe7f5] pr-3 text-[17px] font-semibold text-navy">
+              +91
+            </span>
+          )}
+        </span>
+        <input
+          name="phone"
+          defaultValue={value}
+          onChange={(event) => setInternational(event.target.value.trim().startsWith("+"))}
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel"
+          required
+          placeholder="98765 43210"
+          aria-invalid={invalid}
+          aria-describedby={invalid ? "login-error" : undefined}
+          className="min-h-13! w-full min-w-0 flex-1 border-0! bg-transparent! px-3! text-[17px]! font-semibold! shadow-none! placeholder:font-normal placeholder:text-muted/60"
+        />
+      </span>
+    </label>
+  );
+}
+
+function Glyph({ children }: { children: ReactNode }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      className="size-5 shrink-0"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {children}
+    </svg>
   );
 }

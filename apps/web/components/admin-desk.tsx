@@ -15,10 +15,10 @@ import { Meter } from "./desk-frame";
 import { formatPaise, kolkataLabel } from "../lib/when";
 
 const buttonClass =
-  "inline-flex min-h-14 items-center justify-center rounded-[10px] bg-blue px-5 text-lg font-semibold text-white disabled:opacity-60";
+  "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-blue px-5 text-[15px] font-semibold text-white shadow-[0_8px_18px_-8px_rgba(7,85,232,0.7)] hover:bg-ink disabled:opacity-60";
 const quietClass =
-  "inline-flex min-h-14 items-center justify-center rounded-[10px] border border-line px-5 text-lg font-semibold text-navy disabled:opacity-60";
-const inputClass = "min-h-14 rounded-2xl border border-navy/20 px-4 text-lg";
+  "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-line bg-white px-5 text-[15px] font-semibold text-navy hover:border-sky-line disabled:opacity-60";
+const inputClass = "w-full";
 
 type RuleKey = Exclude<keyof DeskSettings, "carsEnabled" | "documentWarnDays">;
 
@@ -75,8 +75,8 @@ function Queue({ desk }: { desk: AdminDesk }) {
     0;
   return (
     <section id="queue" className="flex flex-col gap-4">
-      <h2 className="text-2xl font-semibold text-navy">Verification queue</h2>
-      {empty ? <p className="text-lg">Nothing is waiting for review.</p> : null}
+      <h2 className="text-xl font-extrabold tracking-tight text-navy">Verification queue</h2>
+      {empty ? <p className="text-[15px] leading-7 text-navy">Nothing is waiting for review.</p> : null}
       {desk.users.map((user) => (
         <ReviewCard
           key={user.id}
@@ -131,7 +131,7 @@ function ReviewCard({
   const form = useForm();
   return (
     <form
-      className="flex flex-col gap-3 rounded-2xl border border-navy/15 p-4"
+      className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-4 shadow-[0_4px_16px_rgba(9,38,91,0.05)] sm:p-5"
       onSubmit={(event) => {
         event.preventDefault();
         const data = new FormData(event.currentTarget);
@@ -147,9 +147,9 @@ function ReviewCard({
         );
       }}
     >
-      <h3 className="text-xl font-semibold text-navy">{title}</h3>
-      <p className="text-lg">{detail}</p>
-      <label className="flex flex-col gap-1 text-lg">
+      <h3 className="text-lg font-bold text-navy">{title}</h3>
+      <p className="text-[15px] leading-7 text-navy">{detail}</p>
+      <label className="flex flex-col gap-1.5 text-sm font-semibold text-navy">
         Reason
         <input className={inputClass} name="reason" />
       </label>
@@ -185,14 +185,14 @@ function Today({ desk }: { desk: AdminDesk }) {
   );
   return (
     <section id="today" className="flex flex-col gap-3">
-      <h2 className="text-2xl font-semibold text-navy">Today</h2>
-      <h3 className="text-xl font-semibold text-navy">Pickups</h3>
-      {pickups.length === 0 ? <p className="text-lg">No pickups today.</p> : null}
+      <h2 className="text-xl font-extrabold tracking-tight text-navy">Today</h2>
+      <h3 className="text-lg font-bold text-navy">Pickups</h3>
+      {pickups.length === 0 ? <p className="text-[15px] leading-7 text-navy">No pickups today.</p> : null}
       {pickups.map((booking) => (
         <BookingLine key={booking.id} desk={desk} booking={booking} />
       ))}
-      <h3 className="text-xl font-semibold text-navy">Returns</h3>
-      {returns.length === 0 ? <p className="text-lg">No returns today.</p> : null}
+      <h3 className="text-lg font-bold text-navy">Returns</h3>
+      {returns.length === 0 ? <p className="text-[15px] leading-7 text-navy">No returns today.</p> : null}
       {returns.map((booking) => (
         <BookingLine key={`return-${booking.id}`} desk={desk} booking={booking} />
       ))}
@@ -204,10 +204,10 @@ function Bookings({ desk }: { desk: AdminDesk }) {
   const waiting = desk.bookings.filter((booking) => booking.status === "REQUESTED");
   return (
     <section id="bookings" className="flex flex-col gap-4">
-      <h2 className="text-2xl font-semibold text-navy">Unanswered requests</h2>
-      {waiting.length === 0 ? <p className="text-lg">No request is waiting.</p> : null}
+      <h2 className="text-xl font-extrabold tracking-tight text-navy">Unanswered requests</h2>
+      {waiting.length === 0 ? <p className="text-[15px] leading-7 text-navy">No request is waiting.</p> : null}
       {waiting.map((booking) => (
-        <article key={booking.id} className="text-lg">
+        <article key={booking.id} className="text-[15px] leading-7 text-navy">
           <BookingLine desk={desk} booking={booking} />
           <p>
             {booking.acceptBy
@@ -216,16 +216,16 @@ function Bookings({ desk }: { desk: AdminDesk }) {
           </p>
         </article>
       ))}
-      <h2 className="text-2xl font-semibold text-navy">All bookings</h2>
-      {desk.bookings.length === 0 ? <p className="text-lg">No bookings yet.</p> : null}
+      <h2 className="text-xl font-extrabold tracking-tight text-navy">All bookings</h2>
+      {desk.bookings.length === 0 ? <p className="text-[15px] leading-7 text-navy">No bookings yet.</p> : null}
       {desk.bookings.map((booking) => (
-        <details key={booking.id} className="rounded-2xl border border-navy/15 p-4">
+        <details key={booking.id} className="rounded-2xl border border-line bg-white p-4 shadow-[0_4px_16px_rgba(9,38,91,0.05)]">
           <summary className="cursor-pointer text-lg">
             <BookingLine desk={desk} booking={booking} />
           </summary>
           <ol className="mt-3 flex flex-col gap-2">
             {booking.history.map((event, index) => (
-              <li key={`${booking.id}-${index}`} className="text-lg">
+              <li key={`${booking.id}-${index}`} className="text-[15px] leading-7 text-navy">
                 {event.from ?? "Start"} → {event.to} · {kolkataLabel(event.at)}
                 {event.reason ? ` · ${event.reason}` : ""}
               </li>
@@ -240,9 +240,9 @@ function Bookings({ desk }: { desk: AdminDesk }) {
 function Cases({ desk }: { desk: AdminDesk }) {
   return (
     <section id="cases" className="flex flex-col gap-4">
-      <h2 className="text-2xl font-semibold text-navy">Incidents and disputes</h2>
+      <h2 className="text-xl font-extrabold tracking-tight text-navy">Incidents and disputes</h2>
       {desk.cases.length === 0 ? (
-        <p className="text-lg">No incidents or disputes.</p>
+        <p className="text-[15px] leading-7 text-navy">No incidents or disputes.</p>
       ) : null}
       {desk.cases.map((item) => (
         <CaseCard key={item.bookingId} desk={desk} item={item} />
@@ -255,31 +255,31 @@ function CaseCard({ desk, item }: { desk: AdminDesk; item: DeskCase }) {
   const form = useForm();
   const booking = desk.bookings.find((row) => row.id === item.bookingId);
   return (
-    <article className="flex flex-col gap-3 rounded-2xl border border-navy/15 p-4">
-      <h3 className="text-xl font-semibold text-navy">
+    <article className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-4 shadow-[0_4px_16px_rgba(9,38,91,0.05)] sm:p-5">
+      <h3 className="text-lg font-bold text-navy">
         {booking ? vehicleName(desk, booking.vehicleId) : item.bookingId}
       </h3>
       {item.incident ? (
-        <p className="text-lg">
+        <p className="text-[15px] leading-7 text-navy">
           {item.incident.kind} · {item.incident.outcome} ·{" "}
           {kolkataLabel(item.incident.at)}
           {item.incident.notes ? ` · ${item.incident.notes}` : ""}
         </p>
       ) : null}
       {item.dispute ? (
-        <p className="text-lg">
+        <p className="text-[15px] leading-7 text-navy">
           Dispute {item.dispute.status}: {item.dispute.reason}
           {item.dispute.resolution ? ` · ${item.dispute.resolution}` : ""}
         </p>
       ) : null}
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <h4 className="text-lg font-semibold text-navy">Pickup</h4>
+          <h4 className="text-base font-bold text-navy">Pickup</h4>
           <PhotoList urls={item.pickupPhotoUrls} />
           {item.incident?.photoUrl ? <PhotoList urls={[item.incident.photoUrl]} /> : null}
         </div>
         <div>
-          <h4 className="text-lg font-semibold text-navy">Return and evidence</h4>
+          <h4 className="text-base font-bold text-navy">Return and evidence</h4>
           <PhotoList
             urls={[...item.returnPhotoUrls, ...(item.dispute?.photoUrls ?? [])]}
           />
@@ -307,11 +307,11 @@ function CaseCard({ desk, item }: { desk: AdminDesk; item: DeskCase }) {
             );
           }}
         >
-          <label className="flex flex-col gap-1 text-lg">
+          <label className="flex flex-col gap-1.5 text-sm font-semibold text-navy">
             Decision
             <input className={inputClass} name="resolution" />
           </label>
-          <label className="flex flex-col gap-1 text-lg">
+          <label className="flex flex-col gap-1.5 text-sm font-semibold text-navy">
             Refund, rupees, if any
             <input className={inputClass} name="amount" inputMode="decimal" />
           </label>
@@ -341,7 +341,7 @@ function CaseCard({ desk, item }: { desk: AdminDesk; item: DeskCase }) {
 }
 
 function PhotoList({ urls }: { urls: string[] }) {
-  if (urls.length === 0) return <p className="text-lg">No photos</p>;
+  if (urls.length === 0) return <p className="text-[15px] leading-7 text-navy">No photos</p>;
   return (
     <div className="flex flex-col gap-2">
       {urls.map((url) => (
@@ -357,11 +357,11 @@ function Refunds({ desk }: { desk: AdminDesk }) {
   const form = useForm();
   return (
     <section id="refunds" className="flex flex-col gap-3">
-      <h2 className="text-2xl font-semibold text-navy">Refunds</h2>
-      {desk.refunds.length === 0 ? <p className="text-lg">No refunds yet.</p> : null}
+      <h2 className="text-xl font-extrabold tracking-tight text-navy">Refunds</h2>
+      {desk.refunds.length === 0 ? <p className="text-[15px] leading-7 text-navy">No refunds yet.</p> : null}
       <ul className="flex flex-col gap-2">
         {desk.refunds.map((refund) => (
-          <li key={refund.id} className="text-lg">
+          <li key={refund.id} className="text-[15px] leading-7 text-navy">
             {formatPaise(refund.amountPaise)} · {refund.status} · {refund.reason}
           </li>
         ))}
@@ -381,11 +381,11 @@ function Refunds({ desk }: { desk: AdminDesk }) {
         }}
       >
         <BookingSelect desk={desk} />
-        <label className="flex flex-col gap-1 text-lg">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold text-navy">
           Reason
           <input className={inputClass} name="reason" />
         </label>
-        <label className="flex flex-col gap-1 text-lg">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold text-navy">
           Amount, rupees. Leave blank for the rest of the fee.
           <input className={inputClass} name="amount" inputMode="decimal" />
         </label>
@@ -402,11 +402,11 @@ function Coupons({ desk }: { desk: AdminDesk }) {
   const form = useForm();
   return (
     <section id="coupons" className="flex flex-col gap-3">
-      <h2 className="text-2xl font-semibold text-navy">Coupons</h2>
-      {desk.coupons.length === 0 ? <p className="text-lg">No coupons yet.</p> : null}
+      <h2 className="text-xl font-extrabold tracking-tight text-navy">Coupons</h2>
+      {desk.coupons.length === 0 ? <p className="text-[15px] leading-7 text-navy">No coupons yet.</p> : null}
       <ul className="flex flex-col gap-2">
         {desk.coupons.map((coupon) => (
-          <li key={coupon.code} className="text-lg">
+          <li key={coupon.code} className="text-[15px] leading-7 text-navy">
             {coupon.code} · {formatPaise(coupon.amountPaise)} · {coupon.reason} · expires{" "}
             {kolkataLabel(coupon.expiresAt)}
           </li>
@@ -427,19 +427,19 @@ function Coupons({ desk }: { desk: AdminDesk }) {
           );
         }}
       >
-        <label className="flex flex-col gap-1 text-lg">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold text-navy">
           Customer id
           <input className={inputClass} name="customerId" />
         </label>
-        <label className="flex flex-col gap-1 text-lg">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold text-navy">
           Amount, rupees
           <input className={inputClass} name="amount" inputMode="decimal" />
         </label>
-        <label className="flex flex-col gap-1 text-lg">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold text-navy">
           Reason
           <input className={inputClass} name="reason" />
         </label>
-        <label className="flex flex-col gap-1 text-lg">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold text-navy">
           Expiry date
           <input className={inputClass} type="date" name="expires" />
         </label>
@@ -456,7 +456,7 @@ function SettingsForm({ settings }: { settings: DeskSettings }) {
   const form = useForm();
   return (
     <section id="settings" className="flex flex-col gap-3">
-      <h2 className="text-2xl font-semibold text-navy">Settings</h2>
+      <h2 className="text-xl font-extrabold tracking-tight text-navy">Settings</h2>
       <form
         className="flex flex-col gap-3"
         onSubmit={(event) => {
@@ -484,7 +484,7 @@ function SettingsForm({ settings }: { settings: DeskSettings }) {
         }}
       >
         {rules.map((rule) => (
-          <label key={rule.key} className="flex flex-col gap-1 text-lg">
+          <label key={rule.key} className="flex flex-col gap-1.5 text-sm font-semibold text-navy">
             {rule.label}
             <input
               className={inputClass}
@@ -493,7 +493,7 @@ function SettingsForm({ settings }: { settings: DeskSettings }) {
             />
           </label>
         ))}
-        <label className="flex flex-col gap-1 text-lg">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold text-navy">
           Document warning days
           <input
             className={inputClass}
@@ -501,7 +501,7 @@ function SettingsForm({ settings }: { settings: DeskSettings }) {
             defaultValue={settings.documentWarnDays.join(", ")}
           />
         </label>
-        <label className="flex min-h-12 items-center gap-3 text-lg">
+        <label className="flex min-h-11 items-center gap-3 text-[15px] font-medium text-navy">
           <input
             type="checkbox"
             name="carsEnabled"
@@ -522,11 +522,11 @@ function SettingsForm({ settings }: { settings: DeskSettings }) {
 function Audits({ desk }: { desk: AdminDesk }) {
   return (
     <section id="audit" className="flex flex-col gap-3">
-      <h2 className="text-2xl font-semibold text-navy">Audit log</h2>
-      {desk.audits.length === 0 ? <p className="text-lg">No admin actions yet.</p> : null}
+      <h2 className="text-xl font-extrabold tracking-tight text-navy">Audit log</h2>
+      {desk.audits.length === 0 ? <p className="text-[15px] leading-7 text-navy">No admin actions yet.</p> : null}
       <ul className="flex flex-col gap-2">
         {desk.audits.map((audit, index) => (
-          <li key={`${audit.at}-${index}`} className="text-lg">
+          <li key={`${audit.at}-${index}`} className="text-[15px] leading-7 text-navy">
             {kolkataLabel(audit.at)} · {audit.action} · {audit.targetType}{" "}
             {audit.targetId}
             {audit.reason ? ` · ${audit.reason}` : ""}
@@ -541,7 +541,7 @@ function Reports({ desk }: { desk: AdminDesk }) {
   const report = desk.reports;
   return (
     <section id="reports" className="flex flex-col gap-3">
-      <h2 className="text-2xl font-semibold text-navy">Reports</h2>
+      <h2 className="text-xl font-extrabold tracking-tight text-navy">Reports</h2>
       <Meter
         rows={report.bookings.map((row) => ({
           label: row.status,
@@ -550,20 +550,20 @@ function Reports({ desk }: { desk: AdminDesk }) {
       />
       <ul className="flex flex-col gap-2">
         {report.bookings.map((row) => (
-          <li key={row.status} className="text-lg">
+          <li key={row.status} className="text-[15px] leading-7 text-navy">
             {row.status}: {row.count}
           </li>
         ))}
       </ul>
-      <p className="text-lg">Revenue {formatPaise(report.revenuePaise)}</p>
-      <p className="text-lg">Cancellations {report.cancellations}</p>
-      <h3 className="text-xl font-semibold text-navy">Top vehicles</h3>
+      <p className="text-[15px] leading-7 text-navy">Revenue {formatPaise(report.revenuePaise)}</p>
+      <p className="text-[15px] leading-7 text-navy">Cancellations {report.cancellations}</p>
+      <h3 className="text-lg font-bold text-navy">Top vehicles</h3>
       {report.topVehicles.length === 0 ? (
-        <p className="text-lg">No finished trips yet.</p>
+        <p className="text-[15px] leading-7 text-navy">No finished trips yet.</p>
       ) : null}
       <ul className="flex flex-col gap-2">
         {report.topVehicles.map((row) => (
-          <li key={row.vehicleId} className="text-lg">
+          <li key={row.vehicleId} className="text-[15px] leading-7 text-navy">
             {vehicleName(desk, row.vehicleId)} · {row.trips}{" "}
             {row.trips === 1 ? "trip" : "trips"} · {formatPaise(row.feePaise)}
           </li>
@@ -637,7 +637,7 @@ function Reports({ desk }: { desk: AdminDesk }) {
 
 function BookingSelect({ desk }: { desk: AdminDesk }) {
   return (
-    <label className="flex flex-col gap-1 text-lg">
+    <label className="flex flex-col gap-1.5 text-sm font-semibold text-navy">
       Booking
       <select
         className={inputClass}
@@ -656,7 +656,7 @@ function BookingSelect({ desk }: { desk: AdminDesk }) {
 
 function BookingLine({ desk, booking }: { desk: AdminDesk; booking: DeskBooking }) {
   return (
-    <p className="text-lg">
+    <p className="text-[15px] leading-7 text-navy">
       {vehicleName(desk, booking.vehicleId)} · {booking.status} ·{" "}
       {kolkataLabel(booking.pickupAt)} to {kolkataLabel(booking.returnAt)} · fee{" "}
       {formatPaise(booking.bookingFeePaise)}
@@ -715,7 +715,7 @@ function useForm() {
 }
 
 function FormNote({ error, note }: { error: string; note: string }) {
-  if (error) return <p className="text-base text-navy/80">{error}</p>;
-  if (note) return <p className="text-base text-navy/80">{note}</p>;
+  if (error) return <p role="alert" className="rounded-xl bg-[#fff1f2] px-3 py-2 text-sm font-medium text-[#9f1239]">{error}</p>;
+  if (note) return <p role="status" className="rounded-xl bg-ok-soft px-3 py-2 text-sm font-medium text-ok">{note}</p>;
   return null;
 }

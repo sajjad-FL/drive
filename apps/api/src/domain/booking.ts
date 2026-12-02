@@ -327,7 +327,7 @@ export function createBookingService(store: BookingStore) {
       });
     },
 
-    /** No handover within the stored no-show window. The fee stays with DriveKhom. */
+    /** No handover within the stored no-show window. The fee stays with Dwijo. */
     markNoShow(bookingId: string, now = new Date()): Promise<BookingView> {
       return store.transaction(async (ops) => {
         const booking = await requiredBooking(ops, bookingId);

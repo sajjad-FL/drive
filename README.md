@@ -1,6 +1,6 @@
-# DriveKhom
+# Dwijo
 
-Vehicle rental booking for Kokrajhar. Customers book from verified local rental partners. Launch catalogue: scooters and bikes. Cars stay in the shared data model and stay off behind `CARS_ENABLED`.
+Vehicle rental booking for Guwahati. Customers book from verified local rental partners. Catalogue: scooters, bikes, and cars. `CARS_ENABLED` in `packages/shared` sets the default, and `Settings.carsEnabled` is the live switch an admin can turn off.
 
 ## Requirements
 
@@ -12,10 +12,20 @@ Vehicle rental booking for Kokrajhar. Customers book from verified local rental 
 
 ```powershell
 pnpm install
-Copy-Item .env.example .env
+Copy-Item apps/api/.env.example apps/api/.env
+Copy-Item apps/web/.env.example apps/web/.env.local
+Copy-Item apps/mobile/.env.example apps/mobile/.env
 ```
 
-Edit `.env`, set `MONGODB_URI`, and generate the auth secrets shown in the example. Set `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, and `RAZORPAY_WEBHOOK_SECRET`. The key secret and the webhook secret stay on the server. Do not commit `.env`.
+Each app has its own settings file and reads no other:
+
+| App | File | Holds |
+| --- | --- | --- |
+| API | `apps/api/.env` | MongoDB, auth secrets, Razorpay, R2, OTP limits, `PORT`, `CORS_ORIGINS` |
+| Website | `apps/web/.env.local` | `API_URL`, `SITE_URL`, `AUTH_ACCESS_SECRET`, `REVALIDATE_SECRET`, `NEXT_PUBLIC_*` |
+| Mobile | `apps/mobile/.env` | `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_MAPBOX_TOKEN`, `EXPO_PUBLIC_EAS_PROJECT_ID`, `SITE_URL` |
+
+In `apps/api/.env`, set `MONGODB_URI` and generate the auth secrets shown in the example. Set `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, and `RAZORPAY_WEBHOOK_SECRET`; the key secret and the webhook secret stay on the server. Copy `AUTH_ACCESS_SECRET` and `REVALIDATE_SECRET` into `apps/web/.env.local` with the same values. Point `API_URL` and `EXPO_PUBLIC_API_URL` at the API's `PORT`. Everything in `apps/mobile/.env` ends up inside the app, so it holds no secrets. Commit none of these files; commit only the `.env.example` files.
 
 ## Scripts
 
@@ -28,7 +38,7 @@ Edit `.env`, set `MONGODB_URI`, and generate the auth secrets shown in the examp
 | `pnpm check-types`                          | Typecheck every package                |
 | `pnpm lint`                                 | Lint every package                     |
 | `pnpm test`                                 | Shared schema tests and API tests      |
-| `pnpm --filter @drivekhom/api seed`         | Load 3 Kokrajhar test partners         |
+| `pnpm --filter @drivekhom/api seed`         | Load 3 Guwahati test partners         |
 | `pnpm --filter @drivekhom/api create-admin` | Create an admin (script only)          |
 | `pnpm --filter @drivekhom/api expiry-check` | Warn and hide expired documents        |
 | `pnpm --filter @drivekhom/api reconcile-payments` | Compare a day's Razorpay payments with the ledger |
@@ -51,6 +61,8 @@ curl http://localhost:4000/health
 ```
 
 A healthy process responds with `status: "ok"` and `db: "connected"`. Tests do not need a database: they call the Express app in process.
+
+The API listens on `PORT` from `apps/api/.env` (4000 in the example). If another app already uses that port, change `PORT` there, `API_URL` in `apps/web/.env.local`, and `EXPO_PUBLIC_API_URL` in `apps/mobile/.env`, add the web and Expo origins to `CORS_ORIGINS`, and use the new port in the `curl` examples below.
 
 ## Sign in
 
@@ -94,7 +106,7 @@ The job reads `documentWarnDays` from Settings (30 and 7 by default), notifies t
 
 ## Search
 
-`GET /search` takes `pickupAt` and `returnAt` as UTC instants. Send `latitude` and `longitude`, or `locality` (`Kokrajhar`, `JD Road`, `Station Road`, `Tengapara`). Optional filters are `type`, `minPricePerDayPaise`, `maxPricePerDayPaise`, and `partnerId`. `sort` is `nearest` (default), `price`, or `rating`.
+`GET /search` takes `pickupAt` and `returnAt` as UTC instants. Send `latitude` and `longitude`, or `locality` (only `Guwahati` for now). Optional filters are `type`, `minPricePerDayPaise`, `maxPricePerDayPaise`, and `partnerId`. `sort` is `nearest` (default), `price`, or `rating`.
 
 Distance is straight-line kilometres from a `$geoNear` on the pickup point. A vehicle is omitted when the partner or the vehicle is not approved, a required paper does not last past the return, or a booking, calendar block, or active lock overlaps the trip. The gap between bookings comes from `bookingGapMinutes` on Settings. `GET /vehicles/:id` and `GET /partners/:id` return the public shop and vehicle. They do not return papers.
 
@@ -102,7 +114,7 @@ Distance is straight-line kilometres from a `$geoNear` on the pickup point. A ve
 curl.exe "http://localhost:4000/search?pickupAt=2026-12-01T04:00:00.000Z&returnAt=2026-12-01T12:00:00.000Z&locality=Station%20Road&sort=nearest"
 ```
 
-Seed data is fake and marked `isTestData`. It upserts 3 partners and 10 scooters and bikes around Kokrajhar. Re-running it refreshes those rows and does not reset a Settings row you have already changed.
+Seed data is fake and marked `isTestData`. It upserts 3 partners and 10 scooters and bikes around Guwahati. Re-running it refreshes those rows and does not reset a Settings row you have already changed.
 
 ```powershell
 pnpm --filter @drivekhom/api seed

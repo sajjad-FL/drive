@@ -71,4 +71,22 @@ describe("loadEnv", () => {
       /CORS_ORIGINS/,
     );
   });
+
+  it("allows blank Razorpay keys outside production and turns payments off", () => {
+    const blank = {
+      ...valid,
+      RAZORPAY_KEY_ID: "",
+      RAZORPAY_KEY_SECRET: "",
+      RAZORPAY_WEBHOOK_SECRET: "",
+    };
+    expect(loadEnv(valid).paymentsEnabled).toBe(true);
+    expect(loadEnv(blank).paymentsEnabled).toBe(false);
+    expect(loadEnv({ ...blank, NODE_ENV: "development" }).paymentsEnabled).toBe(false);
+    expect(() => loadEnv({ ...blank, NODE_ENV: "production" })).toThrow(
+      /RAZORPAY_KEY_ID/,
+    );
+    expect(() => loadEnv({ ...blank, RAZORPAY_KEY_ID: "rzp_test_drivekhom" })).toThrow(
+      /RAZORPAY_WEBHOOK_SECRET/,
+    );
+  });
 });

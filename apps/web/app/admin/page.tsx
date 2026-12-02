@@ -1,6 +1,11 @@
 import { Suspense } from "react";
 import { AdminDeskView } from "../../components/admin-desk";
-import { DeskFrame, StatGrid } from "../../components/desk-frame";
+import {
+  DeskFrame,
+  SignOutButton,
+  StatGrid,
+  type DeskLink,
+} from "../../components/desk-frame";
 import { PageMain } from "../../components/page-main";
 import { signOut } from "../login/actions";
 import { readAdminDesk } from "../../lib/admin-desk";
@@ -15,33 +20,25 @@ export const metadata = pageMeta({
   index: false,
 });
 
-const adminLinks = [
-  { href: "#queue", label: "Queue" },
-  { href: "#today", label: "Today" },
-  { href: "#bookings", label: "Bookings" },
-  { href: "#cases", label: "Disputes" },
-  { href: "#refunds", label: "Refunds" },
-  { href: "#coupons", label: "Coupons" },
-  { href: "#settings", label: "Settings" },
-  { href: "#audit", label: "Audit" },
-  { href: "#reports", label: "Reports" },
+const adminLinks: DeskLink[] = [
+  { href: "#queue", label: "Queue", icon: "inbox", group: "Work" },
+  { href: "#today", label: "Today", icon: "calendar", group: "Work" },
+  { href: "#bookings", label: "Bookings", icon: "key", group: "Work" },
+  { href: "#cases", label: "Disputes", icon: "file", group: "Money" },
+  { href: "#refunds", label: "Refunds", icon: "return", group: "Money" },
+  { href: "#coupons", label: "Coupons", icon: "wallet", group: "Money" },
+  { href: "#settings", label: "Settings", icon: "settings", group: "System" },
+  { href: "#audit", label: "Audit", icon: "star", group: "System" },
+  { href: "#reports", label: "Reports", icon: "rupee", group: "System" },
 ];
 
 export default function AdminPage() {
   return (
     <PageMain plain>
-      <DeskFrame kicker="Admin" title="Admin" items={adminLinks}>
+      <DeskFrame kicker="Admin" title="Admin" items={adminLinks} footer={<SignOutButton action={signOut} />}>
         <Suspense fallback={<p className="text-lg">Loading the desk…</p>}>
           <Board />
         </Suspense>
-        <form action={signOut}>
-          <button
-            type="submit"
-            className="inline-flex min-h-11 items-center justify-center rounded-[10px] border border-line bg-white px-5 text-sm font-semibold text-navy"
-          >
-            Sign out
-          </button>
-        </form>
       </DeskFrame>
     </PageMain>
   );

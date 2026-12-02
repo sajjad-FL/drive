@@ -118,7 +118,7 @@ describe("partner catalogue", () => {
           type: "car",
           registrationNumber: "AS16C1001",
         },
-        settings.carsEnabled,
+        false,
       ),
     ).rejects.toMatchObject({ statusCode: 400 });
     const allowed = await catalog.createVehicle(
@@ -128,7 +128,7 @@ describe("partner catalogue", () => {
         type: "car",
         registrationNumber: "AS16C1002",
       },
-      true,
+      settings.carsEnabled,
     );
     expect(allowed.type).toBe("car");
 

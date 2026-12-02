@@ -1,19 +1,25 @@
 import { useEffect, useState } from "react";
-import { kolkataLabel } from "@drivekhom/shared";
-import { type Href, Link } from "expo-router";
-import { Pressable, ScrollView, StyleSheet, Text } from "react-native";
+import { formatPaise, kolkataLabel } from "@drivekhom/shared";
+import { type Href, router } from "expo-router";
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { art, ratio } from "@/art";
 import { ApiError } from "@/auth/api";
-import { loadTrips, statusText } from "@/customer/data";
+import { getSessionUser } from "@/auth/session";
+import { loadTrips, statusText, statusTone } from "@/customer/data";
 import { t } from "@/i18n";
-import { colors, Notice } from "@/ui";
+import { askSignIn, TabShell } from "@/tab-bar";
+import { TabHeader } from "@/tab-header";
+import { Button, Card, colors, Pill, radius, shadow, type } from "@/ui";
 
-type Row = { id: string; status: Parameters<typeof statusText>[0]; pickupAt: string };
+type Row = Awaited<ReturnType<typeof loadTrips>>[number];
 
 export default function BookingsScreen() {
+  const signedIn = Boolean(getSessionUser());
   const [rows, setRows] = useState<Row[] | null>(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
+    if (!signedIn) return;
     let cancelled = false;
     void loadTrips()
       .then((next) => {
@@ -29,39 +35,123 @@ export default function BookingsScreen() {
     return () => {
       cancelled = true;
     };
-  }, []);
-
-  if (error) return <Notice text={error} />;
-  if (!rows) return <Notice text={t("loading")} />;
-  if (rows.length === 0) return <Notice text={t("emptyBookings")} />;
+  }, [signedIn]);
 
   return (
-    <ScrollView contentContainerStyle={styles.page}>
-      {rows.map((row) => (
-        <Link
-          key={row.id}
-          href={{ pathname: "/bookings/[id]", params: { id: row.id } } as Href}
-          asChild
-        >
-          <Pressable accessibilityRole="link" style={styles.card}>
-            <Text style={styles.title}>{statusText(row.status)}</Text>
-            <Text style={styles.body}>{kolkataLabel(row.pickupAt)}</Text>
-          </Pressable>
-        </Link>
-      ))}
-    </ScrollView>
+    <TabShell active="bookings">
+      <TabHeader title={t("myBookings")} />
+      <ScrollView contentContainerStyle={styles.page}>
+        {!signedIn ? (
+          <Empty
+            title={t("signInTitle")}
+            body={t("bookingsSignIn")}
+            action={t("signIn")}
+            onAction={askSignIn}
+          />
+        ) : error ? (
+          <Empty title={t("somethingWrong")} body={error} />
+        ) : !rows ? (
+          <Text style={type.muted}>{t("loading")}</Text>
+        ) : rows.length === 0 ? (
+          <Empty
+            title={t("emptyBookings")}
+            body={t("emptyBookingsBody")}
+            action={t("findVehicles")}
+            onAction={() => {
+              if (router.canDismiss()) router.dismissAll();
+            }}
+          />
+        ) : (
+          rows.map((row) => (
+            <Pressable
+              key={row.id}
+              accessibilityRole="link"
+              onPress={() =>
+                router.push({
+                  pathname: "/bookings/[id]",
+                  params: { id: row.id },
+                } as Href)
+              }
+              style={({ pressed }) => [styles.card, pressed ? styles.pressed : null]}
+            >
+              <View style={styles.cardTop}>
+                <Pill label={statusText(row.status)} tone={statusTone(row.status)} />
+                <Text style={styles.chevron}>›</Text>
+              </View>
+              <Text style={styles.when}>{kolkataLabel(row.pickupAt)}</Text>
+              <Text style={type.muted}>
+                {t("until")} {kolkataLabel(row.returnAt)}
+              </Text>
+              <View style={styles.cardFoot}>
+                <Text style={styles.idText} numberOfLines={1}>
+                  #{row.id.slice(-8).toUpperCase()}
+                </Text>
+                <Text style={styles.fee}>{formatPaise(row.payNowPaise)}</Text>
+              </View>
+            </Pressable>
+          ))
+        )}
+      </ScrollView>
+    </TabShell>
+  );
+}
+
+function Empty({
+  title,
+  body,
+  action,
+  onAction,
+}: {
+  title: string;
+  body: string;
+  action?: string;
+  onAction?: () => void;
+}) {
+  return (
+    <Card style={styles.empty}>
+      <Image
+        source={art.featureBook}
+        style={styles.emptyArt}
+        resizeMode="contain"
+        accessibilityIgnoresInvertColors
+      />
+      <Text style={[type.h2, styles.center]}>{title}</Text>
+      <Text style={[type.muted, styles.center]}>{body}</Text>
+      {action && onAction ? <Button label={action} block onPress={onAction} /> : null}
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { gap: 12, padding: 24, backgroundColor: colors.canvas },
+  page: { flexGrow: 1, gap: 12, padding: 16, paddingBottom: 32 },
   card: {
     gap: 4,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.line,
-    borderRadius: 16,
+    backgroundColor: colors.white,
     padding: 16,
+    ...shadow,
   },
-  title: { color: colors.navy, fontSize: 20, fontWeight: "700" },
-  body: { color: colors.muted, fontSize: 16 },
+  pressed: { opacity: 0.85 },
+  cardTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  chevron: { color: colors.muted, fontSize: 26, fontWeight: "300" },
+  when: { color: colors.navy, fontSize: 17, fontWeight: "800", marginTop: 4 },
+  cardFoot: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginTop: 8,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+  },
+  idText: { color: colors.muted, fontSize: 13, fontWeight: "700" },
+  fee: { color: colors.navy, fontSize: 14, fontWeight: "800" },
+  empty: { alignItems: "stretch", gap: 10, paddingVertical: 28 },
+  emptyArt: { alignSelf: "center", width: 120, height: 120 / ratio.feature },
+  center: { textAlign: "center" },
 });

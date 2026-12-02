@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { TownFleet } from "../../components/town-fleet";
 import { loadFleet } from "../../lib/catalog";
-import { townBySlug } from "../../lib/listing";
+import { formatPaise, lowestDayPaise, townBySlug } from "../../lib/listing";
 import { pageMeta } from "../../lib/seo";
 
 export async function generateMetadata({
@@ -22,7 +22,7 @@ export async function generateMetadata({
     });
   }
   const fleet = await loadFleet(town.locality);
-  if (fleet.status !== "ok" || fleet.data.vehicles.length === 0) {
+  if (fleet.status === "ok" && fleet.data.vehicles.length === 0) {
     return pageMeta({
       title: "Page not found",
       description: `${town.name} has no vehicle to book right now.`,
@@ -30,11 +30,12 @@ export async function generateMetadata({
       index: false,
     });
   }
+  // When the API is down, keep the page's own title and index state.
+  const low = fleet.status === "ok" ? lowestDayPaise(fleet.data.vehicles) : null;
   return pageMeta({
     title: `Scooter and bike rental in ${town.name}`,
-    description: `Scooters and bikes free to book in ${town.name}, with each shop's own price. ${fleet.data.vehicles.length} vehicles listed.`,
+    description: `Scooter and bike rental in ${town.name} from verified local shops${low == null ? "" : `, from ${formatPaise(low)} a day`}. Pay the booking fee in the app and the rest at pickup.`,
     path,
-    index: false,
   });
 }
 

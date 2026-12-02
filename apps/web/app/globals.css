@@ -1,44 +1,49 @@
 @import "tailwindcss";
 
 @theme {
-  --color-navy: #0f172a;
-  --color-blue: #5b3df5;
-  --color-ink: #3d27b8;
-  --color-mist: #f4f6fa;
-  --color-line: #e7e9f0;
+  --color-navy: #101d3a;
+  --color-navy-deep: #09265b;
+  --color-blue: #0755e8;
+  --color-ink: #0546c2;
+  --color-sky: #eaf2ff;
+  --color-sky-line: #c9dafb;
+  --color-mist: #f5f8ff;
+  --color-line: #e3e8f0;
   --color-muted: #64748b;
-  --color-ok: #066b3f;
+  --color-ok: #15803d;
+  --color-ok-soft: #dcfce7;
+  --color-star: #f5a524;
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
 body {
   font-family: var(--font-sans);
-  background: #f4f6fa;
-  color: #0f172a;
+  background: #f5f8ff;
+  color: #101d3a;
 }
 
 :focus-visible {
-  outline: 2px solid #5b3df5;
+  outline: 2px solid #0755e8;
   outline-offset: 2px;
 }
 
 .stage-3d {
   background: #ffffff;
-  border: 1px solid #e7e9f0;
-  border-radius: 18px;
+  border: 1px solid #e3e8f0;
+  border-radius: 20px;
   box-shadow:
-    0 1px 2px rgba(15, 23, 42, 0.04),
-    0 12px 32px rgba(15, 23, 42, 0.04);
+    0 1px 2px rgba(11, 31, 75, 0.04),
+    0 12px 32px rgba(11, 31, 75, 0.06);
 }
 
 .card-3d {
   box-shadow:
-    0 1px 2px rgba(15, 23, 42, 0.04),
-    0 8px 24px rgba(15, 23, 42, 0.04);
+    0 1px 2px rgba(11, 31, 75, 0.04),
+    0 8px 24px rgba(11, 31, 75, 0.06);
 }
 
 .btn-3d {
-  border-radius: 10px;
+  border-radius: 12px;
   box-shadow: none;
 }
 
@@ -57,14 +62,14 @@ select,
 textarea {
   min-height: 2.75rem;
   border-radius: 10px;
-  border: 1px solid #e7e9f0;
+  border: 1px solid #e3e8f0;
   background: #fff;
   padding: 0.5rem 0.875rem;
   font-size: 1rem;
   font-weight: 400;
   letter-spacing: normal;
-  color: #0f172a;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  color: #101d3a;
+  box-shadow: 0 1px 2px rgba(11, 31, 75, 0.04);
 }
 
 input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not(
@@ -73,19 +78,55 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not(
 select:focus,
 textarea:focus {
   outline: none;
-  border-color: #5b3df5;
-  box-shadow: 0 0 0 3px rgba(91, 61, 245, 0.16);
+  border-color: #0755e8;
+  box-shadow: 0 0 0 3px rgba(7, 85, 232, 0.16);
+}
+
+/* Find a vehicle card. These repeat the :not() list so they outrank the input rule above. */
+/* A field with an icon or ₹ on the left. */
+.search-card
+  input.field-icon:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not(
+    [type="file"]
+  ) {
+  min-height: 2.5rem;
+  padding: 0.375rem 0.75rem 0.375rem 2.25rem;
+  font-size: 0.875rem;
+  background: #f8fafd;
+}
+
+.search-card
+  input.field-icon:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not(
+    [type="file"]
+  ):focus {
+  background: #fff;
+}
+
+/* The trip strip shows a readable date; the real picker input stays in the form, unseen. */
+.search-card
+  input.trip-input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not(
+    [type="file"]
+  ) {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  min-height: 0;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
 }
 
 button[class*="bg-blue"],
 a[class*="bg-blue"] {
-  border-radius: 10px;
-  box-shadow: 0 1px 2px rgba(61, 39, 184, 0.22);
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(15, 70, 179, 0.25);
 }
 
 button[class*="bg-blue"]:hover,
 a[class*="bg-blue"]:hover {
-  background-color: #4a2ee6;
+  background-color: #0546c2;
 }
 
 button[class*="border-line"] {
@@ -93,9 +134,12 @@ button[class*="border-line"] {
   background: #fff;
 }
 
-label {
-  font-size: 0.875rem;
-  font-weight: 600;
+/* In the base layer so a utility class on a label can set its own size. */
+@layer base {
+  label {
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
 }
 
 .desk h2 {
@@ -106,9 +150,304 @@ label {
 
 .desk section {
   scroll-margin-top: 5.5rem;
-  border-radius: 18px;
-  border: 1px solid #e7e9f0;
+  border-radius: 22px;
+  border: 1px solid #e3e8f0;
   background: #fff;
-  padding: 1.25rem;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  padding: 1.5rem;
+  box-shadow: 0 8px 28px rgba(9, 38, 91, 0.06);
+}
+
+.desk section.danger-zone {
+  border-color: #fecdd3;
+}
+
+/* Brand wordmark, as on the app: italic, heavy, two-tone. */
+.wordmark {
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+}
+
+/* Navy hero banner with soft blue rings. */
+.hero-navy {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      circle at 92% -10%,
+      rgba(21, 87, 214, 0.55) 0,
+      rgba(21, 87, 214, 0) 45%
+    ),
+    radial-gradient(
+      circle at 70% 120%,
+      rgba(255, 255, 255, 0.08) 0,
+      rgba(255, 255, 255, 0) 35%
+    ),
+    #0b1f4b;
+  color: #fff;
+}
+
+/* Light card with the road illustration along the bottom edge. */
+.scene-road {
+  background-color: #fff;
+  background-image: url("/art/road-scene.webp");
+  background-repeat: no-repeat;
+  background-position: center bottom;
+  background-size: max(100%, 640px) auto;
+}
+
+/* Road photo under a dark wash, as on the app's home screen. Phones load the
+   square crop, wider screens the wide one. */
+.hero-photo {
+  background-color: #1d2b20;
+  background-image:
+    linear-gradient(rgba(10, 20, 40, 0.45), rgba(10, 20, 40, 0.45)),
+    url("/art/road-photo-680.webp");
+  background-position: center;
+  background-size: cover;
+}
+
+@media (min-width: 48rem) {
+  .hero-photo {
+    background-image:
+      linear-gradient(rgba(10, 20, 40, 0.45), rgba(10, 20, 40, 0.45)),
+      url("/art/road-photo-wide.webp");
+  }
+}
+
+/* Find a vehicle: price boxes, as in the brand mockup. */
+.search-card
+  input.price-box:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not(
+    [type="file"]
+  ) {
+  min-height: 2.75rem;
+  width: 100%;
+  border-radius: 12px;
+  border-color: #dfe7f5;
+  padding: 0.375rem 0.75rem 0.375rem 2.25rem;
+  font-size: 0.9375rem;
+  background: #fff;
+}
+
+/* Road photo on the right, fading into the forest on the left. */
+.find-hero-photo {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 28%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 28%);
+}
+
+@media (max-width: 47.99rem) {
+  .find-hero-photo {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
+
+/* Phone screens with their own app bar (results, vehicle details) hide the site header;
+   the vehicle page also hides the tab bar for its Book Now bar.
+   Next keeps visited pages in the DOM with an inline display: none, so ignore markers there. */
+@media (max-width: 47.99rem) {
+  body:has([data-app-bar]:not([style*="display: none"], [style*="display: none"] *)) .site-header {
+    display: none;
+  }
+  body:has([data-hide-tabs]:not([style*="display: none"], [style*="display: none"] *)) .tab-bar {
+    display: none;
+  }
+  body:has([data-app-bar]:not([style*="display: none"], [style*="display: none"] *)) .page-shell {
+    padding-top: 0;
+  }
+}
+
+@media (max-width: 39.99rem) {
+  .search-card
+    input.price-box:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not(
+      [type="file"]
+    ) {
+    min-height: 2.5rem;
+    padding-left: 1.6rem;
+    padding-right: 0.5rem;
+    font-size: 0.875rem;
+  }
+}
+
+/* Info pages: readable text inside a white card. These pages put no utility classes on
+   these elements, so plain rules are safe here. */
+.info-prose > p {
+  font-size: 1.0625rem;
+  line-height: 1.85;
+  color: rgb(16 29 58 / 0.82);
+}
+.info-prose > * + * {
+  margin-top: 1.1rem;
+}
+.check-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.check-list > li {
+  position: relative;
+  border-radius: 1rem;
+  background: #f5f8ff;
+  padding: 0.9rem 1rem 0.9rem 3rem;
+  font-size: 1rem;
+  line-height: 1.7;
+  color: rgb(16 29 58 / 0.85);
+}
+.check-list > li::before {
+  content: "";
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 999px;
+  background: #0755e8
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12 4 4 8-8'/%3E%3C/svg%3E")
+    center / 0.8rem no-repeat;
+}
+
+/* Checkboxes, radios and file pickers in the brand colour, site-wide. */
+@layer base {
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: #0755e8;
+    width: 1.15rem;
+    height: 1.15rem;
+  }
+  input[type="file"] {
+    width: 100%;
+    border-radius: 14px;
+    border: 1.5px dashed #c9dafb;
+    background: #f5f8ff;
+    padding: 0.6rem;
+    font-size: 0.875rem;
+    color: #64748b;
+  }
+  input[type="file"]::file-selector-button {
+    margin-right: 0.75rem;
+    border: 0;
+    border-radius: 10px;
+    background: #0755e8;
+    padding: 0.55rem 1rem;
+    font-weight: 600;
+    color: #fff;
+    cursor: pointer;
+  }
+}
+
+/* Site footer. */
+.footer-inner {
+  display: grid;
+  gap: 1.5rem;
+  padding-top: 1.75rem;
+  padding-bottom: 1.25rem;
+}
+.footer-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem 1rem;
+}
+.footer-group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+/* On phones the tab bar already has these links. */
+.footer-group[data-extra] {
+  display: none;
+}
+.footer-title {
+  margin-bottom: 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: #101d3a;
+}
+.footer-link {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #64748b;
+}
+.footer-link:hover {
+  color: #0755e8;
+}
+.footer-base {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 1rem;
+  padding-bottom: 0.5rem;
+  font-size: 0.8125rem;
+  color: #64748b;
+}
+.footer-base .footer-link {
+  font-size: inherit;
+  font-weight: 700;
+  color: #be123c;
+}
+@media (min-width: 48rem) {
+  .footer-inner {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+    padding-top: 2.25rem;
+  }
+  .footer-links {
+    grid-template-columns: repeat(3, auto);
+    justify-content: space-between;
+  }
+  .footer-group[data-extra] {
+    display: flex;
+  }
+  .footer-link {
+    min-height: 2.25rem;
+  }
+}
+
+/* Room for the bottom bar that is on screen, kept inside the footer so it stays white. */
+@media (max-width: 47.99rem) {
+  .site-footer {
+    padding-bottom: calc(4rem + env(safe-area-inset-bottom));
+  }
+  body:has([data-app-bar][data-hide-tabs]:not([style*="display: none"], [style*="display: none"] *)) .site-footer {
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* Desk pages (shop, admin, trips): no logo or blurb, just the links in even columns. */
+body:has(.desk:not([style*="display: none"], [style*="display: none"] *)) .site-footer {
+  margin-top: 1.5rem;
+}
+body:has(.desk:not([style*="display: none"], [style*="display: none"] *)) :is(.footer-brand, .footer-title, .footer-emergency, .footer-group[data-extra]) {
+  display: none;
+}
+body:has(.desk:not([style*="display: none"], [style*="display: none"] *)) .footer-inner {
+  display: block;
+  padding-top: 0.75rem;
+  padding-bottom: 0;
+}
+body:has(.desk:not([style*="display: none"], [style*="display: none"] *)) .footer-links {
+  grid-template-columns: repeat(3, auto);
+  justify-content: space-between;
+  gap: 0 1rem;
+}
+body:has(.desk:not([style*="display: none"], [style*="display: none"] *)) .footer-group {
+  display: contents;
+}
+body:has(.desk:not([style*="display: none"], [style*="display: none"] *)) .footer-links .footer-link {
+  min-height: 2.75rem;
+  font-size: 0.8125rem;
+}
+body:has(.desk:not([style*="display: none"], [style*="display: none"] *)) .footer-base {
+  justify-content: center;
+  padding-top: 0.25rem;
+  padding-bottom: 0.75rem;
+}
+@media (min-width: 48rem) {
+  body:has(.desk:not([style*="display: none"], [style*="display: none"] *)) .footer-links {
+    grid-template-columns: repeat(6, auto);
+    justify-content: center;
+    column-gap: 2rem;
+  }
 }

@@ -1,6 +1,6 @@
 # @drivekhom/web
 
-Next.js app for DriveKhom. Setup and scripts are in the repository root README.
+Next.js app for Dwijo. Setup and scripts are in the repository root README.
 
 ```powershell
 pnpm --filter @drivekhom/web dev

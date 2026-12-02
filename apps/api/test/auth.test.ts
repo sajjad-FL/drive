@@ -489,13 +489,13 @@ describe("SMS sender", () => {
     const spy = vi.spyOn(console, "info").mockImplementation(() => undefined);
     await smsSenderFor("development").send(
       "+919100000199",
-      "Your DriveKhom code is 654321.",
+      "Your Dwijo code is 654321.",
     );
     expect(spy).toHaveBeenCalledWith(expect.stringContaining("654321"));
     spy.mockRestore();
 
     await expect(
-      smsSenderFor("production").send("+919100000199", "Your DriveKhom code is 654321."),
+      smsSenderFor("production").send("+919100000199", "Your Dwijo code is 654321."),
     ).rejects.toMatchObject({ statusCode: 503 });
   });
 });
@@ -569,3 +569,62 @@ function protectedApp() {
   tiny.use(errorHandler(env));
   return tiny;
 }
+
+describe("development login code", () => {
+  const devEnv = loadEnv({
+    ...testEnv,
+    DEV_LOGIN_PHONES: "+919000000001,+919000000002",
+    DEV_LOGIN_CODE: "123456",
+  });
+  const devSms = new RecordingSms();
+  const devStores = new MemoryAuthStores();
+  const devAuth = new AuthService(
+    devStores,
+    devSms,
+    authPolicy(devEnv),
+    secretsFromEnv(devEnv),
+  );
+
+  it("sends the fixed code to a listed phone and a random one to others", async () => {
+    await devAuth.requestOtp("+919000000001");
+    expect(devSms.latestCode()).toBe("123456");
+    const result = await devAuth.verifyOtp("+919000000001", "123456");
+    expect(result.kind).toBe("session");
+    await devAuth.requestOtp("+919811111111");
+    expect(devSms.sent.at(-1)?.body).toMatch(/\b\d{6}\b/);
+    await expect(devAuth.verifyOtp("+919811111111", "000000x")).rejects.toThrow();
+  });
+
+  it("accepts the fixed code as the authenticator code for a listed admin only", async () => {
+    await provisionAdmin(
+      { phone: "+919000000002", name: "Dev Admin" },
+      devStores.users,
+      devStores.factors,
+      secretsFromEnv(devEnv).encryptionKey,
+    );
+    await devAuth.requestOtp("+919000000002");
+    const result = await devAuth.verifyOtp("+919000000002", "123456", "123456");
+    expect(result.kind).toBe("session");
+
+    await provisionAdmin(
+      { phone: "+919822222222", name: "Real Admin" },
+      devStores.users,
+      devStores.factors,
+      secretsFromEnv(devEnv).encryptionKey,
+    );
+    await devAuth.requestOtp("+919822222222");
+    const code = devSms.latestCode();
+    const other = await devAuth.verifyOtp("+919822222222", code, "123456");
+    expect(other.kind).toBe("mfa");
+  });
+
+  it("is off unless phones are listed, and refused in production", () => {
+    expect(authPolicy(env).devLogin).toBeUndefined();
+    expect(() =>
+      loadEnv({ ...testEnv, NODE_ENV: "production", DEV_LOGIN_PHONES: "+919000000001" }),
+    ).toThrow(/DEV_LOGIN_PHONES/);
+    expect(() => loadEnv({ ...testEnv, DEV_LOGIN_PHONES: "9000000001" })).toThrow(
+      /E\.164/,
+    );
+  });
+});

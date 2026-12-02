@@ -79,7 +79,7 @@ export async function payBookingFee(
       amount: order.amountPaise,
       currency: order.currency,
       order_id: order.orderId,
-      name: "DriveKhom",
+      name: "Dwijo",
       description: "Booking fee",
     });
   } catch {

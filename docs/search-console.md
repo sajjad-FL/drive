@@ -10,7 +10,7 @@ Do not add a Search Console property while `SITE_URL` is `http://localhost:3000`
 
 When the site is served on the real `https` origin:
 
-1. Set `SITE_URL` in the repo-root `.env` to that origin, with `https`, no path, and no trailing slash. Use the host you control. Do not invent one, and do not use localhost.
+1. Set `SITE_URL` in `apps/web/.env.local` (and the deployed web environment) to that origin, with `https`, no path, and no trailing slash. Use the host you control. Do not invent one, and do not use localhost.
 2. Restart the web server.
 3. Open `{SITE_URL}/robots.txt` and `{SITE_URL}/sitemap.xml` while logged out. Both must load without a login.
 
@@ -18,13 +18,13 @@ When the site is served on the real `https` origin:
 
 Official steps: [Verify your site ownership](https://support.google.com/webmasters/answer/9008080). HTML tag verification works for a URL-prefix property. It does not verify a Domain property. A Domain property needs a DNS record at the registrar. That record cannot be prepared here, because there is no domain yet.
 
-The site can emit the HTML tag before a domain exists. `GOOGLE_SITE_VERIFICATION` in the repo-root `.env` is read at runtime. If the value is 8 to 200 characters of letters, digits, `_`, or `-`, the homepage gets:
+The site can emit the HTML tag before a domain exists. `GOOGLE_SITE_VERIFICATION` in `apps/web/.env.local` is read at runtime. If the value is 8 to 200 characters of letters, digits, `_`, or `-`, the homepage gets:
 
 ```html
 <meta name="google-site-verification" content="the value from Search Console" />
 ```
 
-If the variable is empty, or you paste the whole tag instead of the content value, the meta tag is omitted. No token is stored in source. `.env.example` documents the empty variable. Do not commit `.env`.
+If the variable is empty, or you paste the whole tag instead of the content value, the meta tag is omitted. No token is stored in source. `apps/web/.env.example` documents the empty variable. Do not commit `.env`.
 
 You click the rest:
 
@@ -65,7 +65,7 @@ Behaviour:
 - **Agree:** the gtag script loads, then the config runs. Google may set analytics cookies.
 - **No thanks:** the choice is stored in `localStorage` under `drivekhom-analytics-consent`. The script is not loaded.
 
-The id is not written in source. Set it in the repo-root `.env` and restart the web server. Clear site data to be asked again.
+The id is not written in source. Set it in `apps/web/.env.local` and restart the web server. Clear site data to be asked again.
 
 To check it yourself once an id exists: load the homepage, confirm the network log has no `googletagmanager.com` request, click Agree, then confirm that request appears.
 

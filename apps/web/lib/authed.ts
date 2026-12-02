@@ -1,6 +1,5 @@
 import { cookies } from "next/headers";
-
-const API_URL = process.env.API_URL ?? "http://localhost:4000";
+import { API_URL } from "./api-url";
 
 export async function authed(
   path: string,
@@ -20,7 +19,7 @@ export async function authed(
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     const payload: unknown = await response.json().catch(() => null);
-    if (!response.ok) return { ok: false, error: errorMessage(payload) };
+    if (!response.ok) return { ok: false, error: errorMessage(payload, response.status) };
     return { ok: true, body: payload };
   } catch {
     return { ok: false, error: "The server did not respond" };
@@ -32,11 +31,17 @@ export async function signedIn(): Promise<boolean> {
   return Boolean(token);
 }
 
-function errorMessage(body: unknown): string {
-  if (isRecord(body) && typeof body.error === "string" && body.error.length > 0) {
-    return body.error;
+/** Server-side failures (5xx) get a plain message; the details go to the server log. */
+const SERVER_TROUBLE = "Something went wrong on our side. Try again in a minute.";
+
+function errorMessage(body: unknown, status = 400): string {
+  const raw =
+    isRecord(body) && typeof body.error === "string" && body.error.length > 0 ? body.error : "";
+  if (status >= 500) {
+    if (raw) console.error(`API ${status}: ${raw}`);
+    return SERVER_TROUBLE;
   }
-  return "Request failed";
+  return raw || "Request failed";
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

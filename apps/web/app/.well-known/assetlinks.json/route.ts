@@ -1,11 +1,11 @@
 import { connection } from "next/server";
-import { rootEnv } from "../../../lib/root-env";
+import { envValue } from "../../../lib/env";
 
 const PACKAGE = "in.drivekhom.app";
 
 export async function GET() {
   await connection();
-  const sha = rootEnv("ANDROID_SHA256_CERT_FINGERPRINT");
+  const sha = envValue("ANDROID_SHA256_CERT_FINGERPRINT");
   const statements = sha
     ? [
         {

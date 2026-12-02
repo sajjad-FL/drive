@@ -370,13 +370,18 @@ describe("search rules", () => {
 
   it("reads the cars flag from settings and puts $geoNear first, in kilometres", () => {
     const settings = new Settings(initialSettings);
-    expect(vehicleMatch({ carsEnabled: settings.carsEnabled })).toMatchObject({
+    expect(settings.carsEnabled).toBe(true);
+    expect(
+      Object.keys(vehicleMatch({ carsEnabled: settings.carsEnabled })),
+    ).not.toContain("vehicle.type");
+    const noCars = new Settings(initialSettings);
+    noCars.carsEnabled = false;
+    expect(vehicleMatch({ carsEnabled: noCars.carsEnabled })).toMatchObject({
       "vehicle.status": "approved",
       "vehicle.listed": true,
       "vehicle.type": { $in: [...LAUNCH_VEHICLE_TYPES] },
     });
     const openCars = new Settings(initialSettings);
-    openCars.carsEnabled = true;
     expect(
       vehicleMatch({ carsEnabled: openCars.carsEnabled, type: "car" })["vehicle.type"],
     ).toBe("car");
@@ -396,9 +401,9 @@ describe("search rules", () => {
   });
 
   it("resolves a locality when the request has no coordinates", () => {
-    const place = LOCALITIES.find((item) => item.name === "Station Road");
+    const place = LOCALITIES.find((item) => item.name === "Guwahati");
     if (!place) throw new Error("missing locality");
-    expect(resolveOrigin({ locality: "station road" })).toEqual({
+    expect(resolveOrigin({ locality: "guwahati" })).toEqual({
       latitude: place.latitude,
       longitude: place.longitude,
       locality: place.name,
@@ -409,7 +414,7 @@ describe("search rules", () => {
       locality: null,
     });
     expect(() => resolveOrigin({ latitude: 26.4 })).toThrow(HttpError);
-    expect(() => resolveOrigin({ locality: "Guwahati" })).toThrow(HttpError);
+    expect(() => resolveOrigin({ locality: "Shillong" })).toThrow(HttpError);
   });
 });
 

@@ -1,9 +1,9 @@
 import { connection } from "next/server";
-import { rootEnv } from "../../../lib/root-env";
+import { envValue } from "../../../lib/env";
 
 export async function GET() {
   await connection();
-  const team = rootEnv("APPLE_TEAM_ID");
+  const team = envValue("APPLE_TEAM_ID");
   const details = team
     ? [{ appID: `${team}.in.drivekhom.app`, paths: ["/vehicles/*"] }]
     : [];

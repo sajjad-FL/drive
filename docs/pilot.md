@@ -6,10 +6,10 @@ Cars stay off. Do not publish a rating, a review count, or a partner name you do
 
 ## Google Business Profile
 
-Open Google Business Profile and add DriveKhom for Kokrajhar, Assam. You fill in every fact this list does not already state.
+Open Google Business Profile and add Dwijo for Guwahati, Assam. You fill in every fact this list does not already state.
 
-- [ ] Profile name: DriveKhom.
-- [ ] What you do, in your own words: people book a scooter or a bike in Kokrajhar. The booking fee is paid in the app. The rest of the rent and the refundable deposit are paid at pickup. Cars are not available.
+- [ ] Profile name: Dwijo.
+- [ ] What you do, in your own words: people book a scooter or a bike in Guwahati. The booking fee is paid in the app. The rest of the rent and the refundable deposit are paid at pickup. Cars are not available.
 - [ ] Primary category: you choose it in the category picker. Do not guess a category id here.
 - [ ] Address: you fill this in. Leave it blank if you have no public counter, and use a service area only if the profile lets you.
 - [ ] Phone: you fill this in. Do not invent one.
@@ -17,7 +17,7 @@ Open Google Business Profile and add DriveKhom for Kokrajhar, Assam. You fill in
 - [ ] Website: you fill this in only after `SITE_URL` is the real `https` origin. Do not enter `http://localhost:3000`.
 - [ ] Photos: only pictures you have the right to post. No mock store screenshots, no stock riders, no star badges.
 - [ ] Description: you may reuse the short Play description in `docs/play-store.md`. Do not add “best”, a rating, or a review count.
-- [ ] Service town: Kokrajhar, if you serve the town and the profile asks for an area.
+- [ ] Service town: Guwahati, if you serve the town and the profile asks for an area.
 
 ## Ask for a link
 
@@ -27,7 +27,7 @@ Checklist:
 - [ ] Write down local sites that already know the town (a college page, a news page, a tourism page). You fill in the names.
 - [ ] Wait until `SITE_URL` is the real `https` origin. Put that origin in the message yourself.
 - [ ] Send the message below. One shop or one site at a time.
-- [ ] Ask them to link the name DriveKhom to that origin. Ask them not to add a star rating or a review count.
+- [ ] Ask them to link the name Dwijo to that origin. Ask them not to add a star rating or a review count.
 - [ ] Keep a note of who said yes, who said no, and who did not answer.
 
 Message you can paste. Add the real `https` origin where it says so. Do not add a partner’s name unless you are writing to that shop.
@@ -35,11 +35,11 @@ Message you can paste. Add the real `https` origin where it says so. Do not add 
 ```
 Hello,
 
-DriveKhom is a way to book a scooter or a bike in Kokrajhar. The rider pays the booking fee in the app. The rest of the rent and the refundable deposit are paid at pickup. Cars are not available.
+Dwijo is a way to book a scooter or a bike in Guwahati. The rider pays the booking fee in the app. The rest of the rent and the refundable deposit are paid at pickup. Cars are not available.
 
-If you are willing, please add a link to DriveKhom: YOU FILL IN THE HTTPS ORIGIN.
+If you are willing, please add a link to Dwijo: YOU FILL IN THE HTTPS ORIGIN.
 
-Please use the name DriveKhom, and please do not add a star rating or a review count.
+Please use the name Dwijo, and please do not add a star rating or a review count.
 
 Thank you
 ```
