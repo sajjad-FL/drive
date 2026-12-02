@@ -7,6 +7,7 @@ import {
   DeskFrame,
   DeskIcon,
   SignOutButton,
+  type DeskIconName,
   type DeskLink,
   type DeskTab,
 } from "../../components/desk-frame";
@@ -68,21 +69,22 @@ function shopLinks(current?: Section, newRequests = 0): DeskLink[] {
 
 /** Tabs for the menu items that hold more than one page. */
 function shopTabs(view: PartnerView, desk: Desk | null): DeskTab[] | undefined {
-  const tab = (id: PartnerView, label: string, count = 0): DeskTab => ({
+  const tab = (id: PartnerView, label: string, count = 0, icon?: DeskIconName): DeskTab => ({
     href: `/partner?view=${id}`,
     label,
     current: id === view,
     badge: count > 0 ? String(count) : undefined,
+    icon,
   });
   const status = (name: string) =>
     desk?.bookings.filter((booking) => booking.status === name).length;
   switch (SECTION_OF[view]) {
     case "bookings":
       return [
-        tab("bookings", "All bookings"),
-        tab("calendar", "Calendar"),
-        tab("handover", "Handover", status("CONFIRMED")),
-        tab("returns", "Return", status("ON_TRIP")),
+        tab("bookings", "All bookings", 0, "file"),
+        tab("calendar", "Calendar", 0, "calendar"),
+        tab("handover", "Handover", status("CONFIRMED"), "key"),
+        tab("returns", "Return", status("ON_TRIP"), "return"),
       ];
     case "profile":
       return [
@@ -109,6 +111,7 @@ export default function PartnerPage({ searchParams }: PageProps<"/partner">) {
             items={shopLinks()}
             footer={signOutRow}
             mobileMenu={false}
+            phoneFooter={false}
             wide
           >
             <p className="text-lg">Loading your shop…</p>
@@ -148,6 +151,7 @@ async function Shop({ searchParams }: Pick<PageProps<"/partner">, "searchParams"
         mobileMenu={false}
         items={shopLinks(section, requests)}
         footer={signOutRow}
+        phoneFooter={view === "profile"}
         wide
       >
         {!result.ok ? (

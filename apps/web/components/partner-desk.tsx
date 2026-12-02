@@ -19,7 +19,7 @@ import {
   saveVehicle,
   type ActionResult,
 } from "../app/partner/actions";
-import { Meter } from "./desk-frame";
+import { DeskIcon, Meter } from "./desk-frame";
 import { LocationPicker } from "./result-map";
 import type {
   Desk,
@@ -1317,12 +1317,18 @@ function DocumentForm({ desk, rentalConsent }: { desk: Desk; rentalConsent: stri
 
 function Handovers({ desk }: { desk: Desk }) {
   const rows = desk.bookings.filter((booking) => booking.status === "CONFIRMED");
+  if (rows.length === 0) {
+    return (
+      <EmptyCard
+        icon={<DeskIcon name="key" className="size-7" />}
+        title="Nothing to hand over"
+        text="No vehicle is waiting for handover."
+      />
+    );
+  }
   return (
     <section id="handover" className="flex flex-col gap-4">
       <h2 className="text-xl font-extrabold tracking-tight text-navy">Handover</h2>
-      {rows.length === 0 ? (
-        <p className="text-[15px] leading-7 text-navy">No vehicle is waiting for handover.</p>
-      ) : null}
       {rows.map((booking) => (
         <HandoverForm
           key={booking.id}
@@ -1427,10 +1433,18 @@ function HandoverForm({
 
 function Returns({ desk }: { desk: Desk }) {
   const rows = desk.bookings.filter((booking) => booking.status === "ON_TRIP");
+  if (rows.length === 0) {
+    return (
+      <EmptyCard
+        icon={<DeskIcon name="return" className="size-7" />}
+        title="Nothing to return"
+        text="No vehicle is out on a trip."
+      />
+    );
+  }
   return (
     <section id="returns" className="flex flex-col gap-4">
       <h2 className="text-xl font-extrabold tracking-tight text-navy">Return</h2>
-      {rows.length === 0 ? <p className="text-[15px] leading-7 text-navy">No vehicle is out on a trip.</p> : null}
       {rows.map((booking) => (
         <ReturnForm
           key={booking.id}
@@ -1704,12 +1718,26 @@ function Bookings({ desk }: { desk: Desk }) {
   ].map((t) => ({ ...t, count: desk.bookings.filter(groups[t.id]!).length }));
   return (
     <div id="bookings" className="flex flex-col gap-4">
-      <FilterTabs tabs={tabs} value={tab} onChange={setTab} />
-      {shown.length === 0 ? (
+      {desk.bookings.length > 0 ? <FilterTabs tabs={tabs} value={tab} onChange={setTab} /> : null}
+      {desk.bookings.length === 0 ? (
+        <EmptyCard
+          art="/art/pack/scooty-blue.webp"
+          title="No bookings yet"
+          text={
+            desk.vehicles.length > 0
+              ? "New bookings for your vehicles show up here."
+              : "Add a vehicle so customers can book it."
+          }
+          action={{
+            href: "/partner?view=vehicles",
+            label: desk.vehicles.length > 0 ? "View your vehicles" : "Add a vehicle",
+          }}
+        />
+      ) : shown.length === 0 ? (
         <EmptyCard
           icon={<CalendarGlyph big />}
-          title="No bookings here"
-          text="Bookings for your vehicles show up here as they come in."
+          title={`No ${tab === "other" ? "cancelled" : tab} bookings`}
+          text="Choose another filter to see the rest."
         />
       ) : (
         <ul className="flex flex-col gap-3">
@@ -1847,7 +1875,7 @@ function FilterTabs({
   onChange: (id: string) => void;
 }) {
   return (
-    <div role="tablist" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <div role="tablist" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:-mx-1 sm:px-1 [&::-webkit-scrollbar]:hidden">
       {tabs.map((tab) => {
         const on = tab.id === value;
         return (
@@ -1857,15 +1885,15 @@ function FilterTabs({
             role="tab"
             aria-selected={on}
             onClick={() => onChange(tab.id)}
-            className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold ${
+            className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full! border px-4 text-sm font-semibold ${
               on
-                ? "border-blue bg-blue text-white shadow-[0_6px_14px_-6px_rgba(7,85,232,0.7)]"
+                ? "border-blue! bg-sky! text-blue!"
                 : "border-line bg-white text-navy hover:border-sky-line"
             }`}
           >
             {tab.label}
-            {tab.count != null ? (
-              <span className={`text-xs ${on ? "text-white/80" : "text-muted"}`}>({tab.count})</span>
+            {tab.count ? (
+              <span className={`text-xs font-bold ${on ? "text-blue" : "text-muted"}`}>{tab.count}</span>
             ) : null}
           </button>
         );
@@ -1874,14 +1902,47 @@ function FilterTabs({
   );
 }
 
-function EmptyCard({ icon, title, text }: { icon: ReactNode; title: string; text: string }) {
+function EmptyCard({
+  icon,
+  art,
+  title,
+  text,
+  action,
+}: {
+  icon?: ReactNode;
+  art?: string;
+  title: string;
+  text: string;
+  action?: { href: string; label: string };
+}) {
   return (
-    <div className="flex flex-col items-center gap-2 rounded-2xl bg-mist px-6 py-10 text-center">
-      <span className="flex size-14 items-center justify-center rounded-2xl bg-white text-blue shadow-[0_8px_20px_rgba(9,38,91,0.08)]">
-        {icon}
-      </span>
-      <p className="text-base font-bold text-navy">{title}</p>
-      <p className="max-w-sm text-sm leading-6 text-muted">{text}</p>
+    <div className="flex flex-col items-center gap-2 rounded-[22px] border border-line bg-white px-6 py-10 text-center shadow-[0_8px_28px_rgba(9,38,91,0.06)]">
+      {art ? (
+        <span className="mb-3 flex size-40 items-center justify-center rounded-full bg-[radial-gradient(circle,#dceaff_0%,#f3f8ff_70%)]">
+          <Image
+            src={art}
+            alt=""
+            width={240}
+            height={180}
+            sizes="9rem"
+            className="w-32 object-contain mix-blend-multiply"
+          />
+        </span>
+      ) : (
+        <span className="mb-1 flex size-16 items-center justify-center rounded-[20px] bg-sky text-blue">
+          {icon}
+        </span>
+      )}
+      <p className="text-lg font-extrabold tracking-tight text-navy">{title}</p>
+      <p className="max-w-sm text-[15px] leading-6 text-muted">{text}</p>
+      {action ? (
+        <Link
+          href={action.href}
+          className="mt-3 inline-flex min-h-12 items-center justify-center rounded-[14px] bg-blue px-6 text-[15px] font-bold text-white max-sm:w-full"
+        >
+          {action.label}
+        </Link>
+      ) : null}
     </div>
   );
 }
