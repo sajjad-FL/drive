@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 /** Towns the site knows how to ask the API about. A page exists only when that town has vehicles. */
 export const TOWNS = [
-  { slug: "kokrajhar", name: "Kokrajhar", locality: "Kokrajhar" },
+  { slug: "guwahati", name: "Guwahati", locality: "Guwahati" },
 ] as const;
 
 export type Town = (typeof TOWNS)[number];
@@ -389,8 +389,8 @@ function selfCheck(): void {
   assert.equal(path, `/vehicles/honda-pulsar-150-${id}`);
   assert.equal(idFromSlug(path.slice("/vehicles/".length)), id);
   assert.equal(idFromSlug("honda-activa"), null);
-  assert.equal(townBySlug("kokrajhar")?.locality, "Kokrajhar");
-  assert.equal(townBySlug("guwahati"), null);
+  assert.equal(townBySlug("guwahati")?.locality, "Guwahati");
+  assert.equal(townBySlug("shillong"), null);
   assert.equal(readListing({ id: "x", brand: "Honda" }), null);
 }
 

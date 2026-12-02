@@ -41,7 +41,7 @@ export default function MapScreen() {
   return (
     <View style={styles.fill}>
       <MapView style={styles.fill}>
-        <Camera centerCoordinate={[90.2667, 26.4]} zoomLevel={12} />
+        <Camera centerCoordinate={[91.7362, 26.1445]} zoomLevel={12} />
       </MapView>
     </View>
   );

@@ -11,7 +11,7 @@ import { createHandoverService, type PickupInput } from "../src/domain/handover.
 import { rentedDays } from "../src/domain/settlement.js";
 import { loadEnv } from "../src/config/env.js";
 import { Settings, initialSettings } from "../src/models/system.js";
-import { kokrajharOpeningHours } from "../src/seed/kokrajhar.js";
+import { guwahatiOpeningHours } from "../src/seed/guwahati.js";
 import { MemoryObjectStorage } from "../src/storage/memory.js";
 import { createHandoverPhotos } from "../src/storage/handover-photos.js";
 import { testEnv } from "./env-fixture.js";
@@ -311,7 +311,7 @@ function world() {
     partnerId: "partner-1",
     latitude: 26.4,
     longitude: 90.27,
-    openingHours: kokrajharOpeningHours(),
+    openingHours: guwahatiOpeningHours(),
   });
   store.papers.push(
     ...VEHICLE_PAPERS.map((type) => ({

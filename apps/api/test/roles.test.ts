@@ -19,7 +19,7 @@ import { createPaymentService } from "../src/domain/payments.js";
 import { webhookSignature, type RazorpayGateway } from "../src/domain/razorpay.js";
 import { createTripService } from "../src/domain/trip.js";
 import { Settings, initialSettings } from "../src/models/system.js";
-import { kokrajharOpeningHours } from "../src/seed/kokrajhar.js";
+import { guwahatiOpeningHours } from "../src/seed/guwahati.js";
 import { memoryPushTokens } from "../src/routes/notifications.js";
 import { MemoryObjectStorage } from "../src/storage/memory.js";
 import { createUploadService } from "../src/storage/uploads.js";
@@ -201,7 +201,7 @@ beforeAll(async () => {
     partnerId: shop.id,
     latitude: 26.4,
     longitude: 90.27,
-    openingHours: kokrajharOpeningHours(),
+    openingHours: guwahatiOpeningHours(),
   });
   store.papers.push(
     ...VEHICLE_PAPERS.map((type) => ({

@@ -63,7 +63,7 @@ function MapCanvas({ points }: { points: MapPoint[] }) {
         const created = new mapboxgl.Map({
           container,
           style: "mapbox://styles/mapbox/streets-v12",
-          center: first ? [first.lng, first.lat] : [90.2667, 26.4],
+          center: first ? [first.lng, first.lat] : [91.7362, 26.1445],
           zoom: 12,
           worldview: "IN",
         });

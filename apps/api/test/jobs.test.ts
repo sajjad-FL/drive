@@ -28,7 +28,7 @@ import {
 import { HttpError } from "../src/http/errors.js";
 import { loadEnv } from "../src/config/env.js";
 import { Settings, initialSettings } from "../src/models/system.js";
-import { kokrajharOpeningHours } from "../src/seed/kokrajhar.js";
+import { guwahatiOpeningHours } from "../src/seed/guwahati.js";
 import { testEnv } from "./env-fixture.js";
 import { testCatalog } from "./stack.js";
 
@@ -50,7 +50,7 @@ describe("job plan", () => {
     const acceptBy = acceptDeadline(
       sunday,
       settings.partnerAcceptMinutes,
-      kokrajharOpeningHours(),
+      guwahatiOpeningHours(),
     );
     const requested = planBookingJobs(
       {
@@ -201,7 +201,7 @@ describe("booking jobs", () => {
     const acceptBy = acceptDeadline(
       sunday,
       settings.partnerAcceptMinutes,
-      kokrajharOpeningHours(),
+      guwahatiOpeningHours(),
     );
     await runner.jobs.tick(new Date(acceptBy.getTime() - 60_000));
     expect(store.bookings[0]?.status).toBe("REQUESTED");
@@ -423,7 +423,7 @@ function world() {
     partnerId: "partner-1",
     latitude: 26.4,
     longitude: 90.27,
-    openingHours: kokrajharOpeningHours(),
+    openingHours: guwahatiOpeningHours(),
   });
   store.papers.push(
     ...VEHICLE_PAPERS.map((type) => ({

@@ -31,24 +31,24 @@ const SHOPS: Shop[] = [
     shopName: "TEST Rama Motors",
     owner: "Test Owner Rama",
     phone: "+919100000001",
-    address: "TEST shop, JD Road, Kokrajhar, Assam 783370",
-    coordinates: [90.2667, 26.4014],
+    address: "TEST shop, GS Road, Guwahati, Assam 781005",
+    coordinates: [91.7700, 26.1580],
   },
   {
     n: 2,
     shopName: "TEST Boro Auto",
     owner: "Test Owner Boro",
     phone: "+919100000002",
-    address: "TEST shop, Station Road, Kokrajhar, Assam 783370",
-    coordinates: [90.2718, 26.4086],
+    address: "TEST shop, Paltan Bazaar, Guwahati, Assam 781008",
+    coordinates: [91.7530, 26.1800],
   },
   {
     n: 3,
     shopName: "TEST Assam Wheels",
     owner: "Test Owner Wheels",
     phone: "+919100000003",
-    address: "TEST shop, Tengapara, Kokrajhar, Assam 783370",
-    coordinates: [90.2584, 26.3928],
+    address: "TEST shop, Beltola, Guwahati, Assam 781028",
+    coordinates: [91.7920, 26.1240],
   },
 ];
 
@@ -236,7 +236,7 @@ export function seedObjectId(key: string): Types.ObjectId {
 }
 
 /** Monday–Saturday 09:00–20:00, Sunday closed. Times are Asia/Kolkata wall clocks. */
-export function kokrajharOpeningHours() {
+export function guwahatiOpeningHours() {
   return [0, 1, 2, 3, 4, 5, 6].map((day) =>
     day === 0
       ? { day, closed: true }
@@ -272,7 +272,7 @@ export function buildSeedPlan() {
     name: shop.shopName,
     address: shop.address,
     location: { type: "Point" as const, coordinates: shop.coordinates },
-    openingHours: kokrajharOpeningHours(),
+    openingHours: guwahatiOpeningHours(),
     isTestData: true,
     seedKey: `test:point:${shop.n}`,
   }));
@@ -349,7 +349,7 @@ async function upsert(model: Model<unknown>, doc: { _id: Types.ObjectId }) {
   await model.updateOne({ _id }, { $set: rest }, { upsert: true, runValidators: true });
 }
 
-/** Inserts or refreshes the Kokrajhar test shops. Leaves an existing Settings row alone. */
+/** Inserts or refreshes the Guwahati test shops. Leaves an existing Settings row alone. */
 export async function applySeed(): Promise<{ partners: number; vehicles: number }> {
   const plan = buildSeedPlan();
   for (const user of plan.users) await upsert(User, user);
@@ -372,7 +372,7 @@ export async function applySeed(): Promise<{ partners: number; vehicles: number 
         targetType: "settings",
         targetId: initialSettings.key,
         at: new Date(),
-        reason: "Loaded Kokrajhar test partners and two-wheelers.",
+        reason: "Loaded Guwahati test partners and two-wheelers.",
         isTestData: true,
         seedKey: "test:audit:seed",
       },

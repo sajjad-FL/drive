@@ -27,7 +27,7 @@ import {
 import { HttpError } from "../src/http/errors.js";
 import { loadEnv } from "../src/config/env.js";
 import { Settings, initialSettings } from "../src/models/system.js";
-import { kokrajharOpeningHours } from "../src/seed/kokrajhar.js";
+import { guwahatiOpeningHours } from "../src/seed/guwahati.js";
 import { testEnv } from "./env-fixture.js";
 import { testCatalog } from "./stack.js";
 
@@ -638,7 +638,7 @@ function ready(feeBps?: number) {
     partnerId: "partner-1",
     latitude: 26.4,
     longitude: 90.27,
-    openingHours: kokrajharOpeningHours(),
+    openingHours: guwahatiOpeningHours(),
   });
   store.papers.push(
     ...VEHICLE_PAPERS.map((type) => ({

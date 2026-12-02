@@ -1078,8 +1078,8 @@ function PickupForm({ point }: { point?: DeskPoint }) {
   const open = point?.openingHours.find(
     (hour) => !hour.closed && hour.opens && hour.closes,
   );
-  const [longitude, setLongitude] = useState(point?.longitude ?? 90.2667);
-  const [latitude, setLatitude] = useState(point?.latitude ?? 26.4);
+  const [longitude, setLongitude] = useState(point?.longitude ?? 91.7362);
+  const [latitude, setLatitude] = useState(point?.latitude ?? 26.1445);
   const [placed, setPlaced] = useState(Boolean(point));
   const address = useRef<HTMLInputElement>(null);
   return (
@@ -1189,8 +1189,8 @@ function PickupForm({ point }: { point?: DeskPoint }) {
           </span>
         </div>
         <LocationPicker
-          longitude={point?.longitude ?? 90.2667}
-          latitude={point?.latitude ?? 26.4}
+          longitude={point?.longitude ?? 91.7362}
+          latitude={point?.latitude ?? 26.1445}
           onPick={(lng, lat) => {
             setLongitude(lng);
             setLatitude(lat);

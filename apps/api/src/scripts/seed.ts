@@ -3,7 +3,7 @@ import { loadEnv } from "../config/env.js";
 import { connectDb } from "../db/connect.js";
 import { createLogger } from "../http/logger.js";
 import "../models/index.js";
-import { applySeed } from "../seed/kokrajhar.js";
+import { applySeed } from "../seed/guwahati.js";
 
 const env = loadEnv();
 const logger = createLogger(env.LOG_LEVEL);
@@ -16,7 +16,7 @@ try {
     const model = mongoose.models[name];
     if (model) await model.createIndexes();
   }
-  logger.info(counts, "Seeded Kokrajhar test data");
+  logger.info(counts, "Seeded Guwahati test data");
 } catch (error: unknown) {
   logger.fatal({ err: error }, "Seed failed");
   process.exitCode = 1;

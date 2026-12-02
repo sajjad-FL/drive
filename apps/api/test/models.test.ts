@@ -16,7 +16,7 @@ import {
   pickupPointSchema,
 } from "../src/models/catalog.js";
 import { Settings, initialSettings } from "../src/models/system.js";
-import { buildSeedPlan } from "../src/seed/kokrajhar.js";
+import { buildSeedPlan } from "../src/seed/guwahati.js";
 
 const actor = new Types.ObjectId().toHexString();
 
@@ -361,7 +361,7 @@ describe("catalog schemas", () => {
     const point = new PickupPoint({
       partnerId: new Types.ObjectId(),
       name: "TEST shop",
-      address: "Kokrajhar",
+      address: "Guwahati",
       location: { type: "Point", coordinates: [26.4, 200] },
       openingHours: [{ day: 1, closed: false, opens: "09:00", closes: "20:00" }],
       isTestData: true,
@@ -372,7 +372,7 @@ describe("catalog schemas", () => {
   });
 });
 
-describe("Kokrajhar seed", () => {
+describe("Guwahati seed", () => {
   const plan = buildSeedPlan();
 
   it("loads 3 test partners and 10 two-wheelers", () => {
@@ -389,15 +389,15 @@ describe("Kokrajhar seed", () => {
     );
   });
 
-  it("places every shop in Kokrajhar and keeps money in whole paise", () => {
+  it("places every shop in Guwahati and keeps money in whole paise", () => {
     for (const point of plan.pickupPoints) {
       const longitude = point.location.coordinates[0];
       const latitude = point.location.coordinates[1];
-      expect(longitude).toBeGreaterThan(90.2);
-      expect(longitude).toBeLessThan(90.35);
-      expect(latitude).toBeGreaterThan(26.35);
-      expect(latitude).toBeLessThan(26.45);
-      expect(point.address).toContain("Kokrajhar");
+      expect(longitude).toBeGreaterThan(91.65);
+      expect(longitude).toBeLessThan(91.85);
+      expect(latitude).toBeGreaterThan(26.1);
+      expect(latitude).toBeLessThan(26.22);
+      expect(point.address).toContain("Guwahati");
     }
     for (const vehicle of plan.vehicles) {
       expect(Number.isInteger(vehicle.pricePerHourPaise)).toBe(true);

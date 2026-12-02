@@ -90,13 +90,13 @@ Dwijo
 **Short description** (68 characters)
 
 ```
-Book a scooter or bike in Kokrajhar. Fee in the app, rest at pickup.
+Book a scooter or bike in Guwahati. Fee in the app, rest at pickup.
 ```
 
 **Full description**
 
 ```
-Dwijo books scooters and bikes in Kokrajhar, Assam. You rent from a local shop that has been approved, and the vehicle has been approved too.
+Dwijo books scooters and bikes in Guwahati, Assam. You rent from a local shop that has been approved, and the vehicle has been approved too.
 
 Pick a scooter or a bike, a pickup time, and a return time. Cars are not available.
 
@@ -126,7 +126,7 @@ Publishing also asks for a 512 × 512 PNG icon and a 1024 × 500 feature graphic
 Capture in this order. Each shot must show the real screen, not a mock.
 
 1. **Sign in.** The phone field on the signed-out screen. Dwijo is visible. Cover or omit any real phone number.
-2. **Customer home.** Kokrajhar, the search dates, and scooter or bike. Cars are not in the list.
+2. **Customer home.** Guwahati, the search dates, and scooter or bike. Cars are not in the list.
 3. **Results.** A scooter or bike with the price and the shop name already on that vehicle, or the empty state if there is no vehicle. Do not draw a fake listing or a fake shop name.
 4. **Vehicle.** The price, the booking fee paid in the app, and the rest of the rent plus the deposit paid at pickup. The vehicle is a scooter or a bike.
 5. **A booking.** Status, and the same fee / pay-at-pickup split, on a real test booking.

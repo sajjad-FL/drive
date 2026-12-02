@@ -8,7 +8,7 @@ Which host, which Atlas tier, and which error and uptime tool should be created?
 
 The choice is among the options in this runbook. Staging and production stay separate for Mongo, R2, Mapbox, `SITE_URL`, and `CORS_ORIGINS`. Cars are on; `carsEnabled` is the live switch.
 
-## 1. Hosting near Kokrajhar
+## 1. Hosting near Guwahati
 
 Run the API and the web app as two services. Both public URLs are HTTPS. The API listens on `PORT`. `GET /health` is the check.
 
@@ -43,7 +43,7 @@ HTTPS is the same as a droplet: the VM price is not a certificate. Use a Let's E
 
 [Render pricing](https://render.com/pricing) lists the workspace Hobby tier at $0 per month plus compute. The compute row "Less than 1 CPU", 512 MB, plan `0.5c-512mb`, is $7 per month. A free compute row is $0 per month and 512 MB. The page says free compute has usage limits and is for exploring. Use the $7 instance for the API so Razorpay webhooks are not sitting on the free plan. The same page lists automatic TLS and HTTPS only on every tier, including Hobby.
 
-[Regions](https://render.com/docs/regions) are Oregon, Ohio, Virginia, Frankfurt, and Singapore. Singapore is the published region nearest Kokrajhar. An India region is not on that page.
+[Regions](https://render.com/docs/regions) are Oregon, Ohio, Virginia, Frankfurt, and Singapore. Singapore is the published region nearest Guwahati. An India region is not on that page.
 
 [Managed TLS](https://render.com/docs/tls) says certificates are fully managed and free, including the `onrender.com` hostname and custom domains, and that HTTP is redirected to HTTPS.
 

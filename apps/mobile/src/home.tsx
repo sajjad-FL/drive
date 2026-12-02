@@ -178,7 +178,7 @@ function TopDealers() {
     const window = tomorrowWindow();
     if (!window) return;
     let cancelled = false;
-    void searchVehicles({ ...window, locality: "Kokrajhar" })
+    void searchVehicles({ ...window, locality: "Guwahati" })
       .then((hits) => {
         if (!cancelled) setRows(groupDealers(hits));
       })
@@ -195,7 +195,7 @@ function TopDealers() {
     if (!window) return;
     router.push({
       pathname: "/results",
-      params: { ...window, locality: "Kokrajhar", type: "", latitude: "", longitude: "" },
+      params: { ...window, locality: "Guwahati", type: "", latitude: "", longitude: "" },
     } as Href);
   };
 

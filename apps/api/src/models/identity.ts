@@ -36,7 +36,7 @@ userSchema.index({ role: 1 });
 const customerProfileSchema = new Schema(
   {
     userId: { type: Schema.Types.ObjectId, ref: "User", required: true, unique: true },
-    city: { type: String, required: true, trim: true, default: "Kokrajhar" },
+    city: { type: String, required: true, trim: true, default: "Guwahati" },
     ...testDataFields,
   },
   { timestamps: true, collection: "customer_profiles" },

@@ -401,9 +401,9 @@ describe("search rules", () => {
   });
 
   it("resolves a locality when the request has no coordinates", () => {
-    const place = LOCALITIES.find((item) => item.name === "Station Road");
+    const place = LOCALITIES.find((item) => item.name === "Guwahati");
     if (!place) throw new Error("missing locality");
-    expect(resolveOrigin({ locality: "station road" })).toEqual({
+    expect(resolveOrigin({ locality: "guwahati" })).toEqual({
       latitude: place.latitude,
       longitude: place.longitude,
       locality: place.name,
@@ -414,7 +414,7 @@ describe("search rules", () => {
       locality: null,
     });
     expect(() => resolveOrigin({ latitude: 26.4 })).toThrow(HttpError);
-    expect(() => resolveOrigin({ locality: "Guwahati" })).toThrow(HttpError);
+    expect(() => resolveOrigin({ locality: "Shillong" })).toThrow(HttpError);
   });
 });
 

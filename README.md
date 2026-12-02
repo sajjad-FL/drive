@@ -1,6 +1,6 @@
 # Dwijo
 
-Vehicle rental booking for Kokrajhar. Customers book from verified local rental partners. Catalogue: scooters, bikes, and cars. `CARS_ENABLED` in `packages/shared` sets the default, and `Settings.carsEnabled` is the live switch an admin can turn off.
+Vehicle rental booking for Guwahati. Customers book from verified local rental partners. Catalogue: scooters, bikes, and cars. `CARS_ENABLED` in `packages/shared` sets the default, and `Settings.carsEnabled` is the live switch an admin can turn off.
 
 ## Requirements
 
@@ -38,7 +38,7 @@ In `apps/api/.env`, set `MONGODB_URI` and generate the auth secrets shown in the
 | `pnpm check-types`                          | Typecheck every package                |
 | `pnpm lint`                                 | Lint every package                     |
 | `pnpm test`                                 | Shared schema tests and API tests      |
-| `pnpm --filter @drivekhom/api seed`         | Load 3 Kokrajhar test partners         |
+| `pnpm --filter @drivekhom/api seed`         | Load 3 Guwahati test partners         |
 | `pnpm --filter @drivekhom/api create-admin` | Create an admin (script only)          |
 | `pnpm --filter @drivekhom/api expiry-check` | Warn and hide expired documents        |
 | `pnpm --filter @drivekhom/api reconcile-payments` | Compare a day's Razorpay payments with the ledger |
@@ -106,7 +106,7 @@ The job reads `documentWarnDays` from Settings (30 and 7 by default), notifies t
 
 ## Search
 
-`GET /search` takes `pickupAt` and `returnAt` as UTC instants. Send `latitude` and `longitude`, or `locality` (`Kokrajhar`, `JD Road`, `Station Road`, `Tengapara`). Optional filters are `type`, `minPricePerDayPaise`, `maxPricePerDayPaise`, and `partnerId`. `sort` is `nearest` (default), `price`, or `rating`.
+`GET /search` takes `pickupAt` and `returnAt` as UTC instants. Send `latitude` and `longitude`, or `locality` (only `Guwahati` for now). Optional filters are `type`, `minPricePerDayPaise`, `maxPricePerDayPaise`, and `partnerId`. `sort` is `nearest` (default), `price`, or `rating`.
 
 Distance is straight-line kilometres from a `$geoNear` on the pickup point. A vehicle is omitted when the partner or the vehicle is not approved, a required paper does not last past the return, or a booking, calendar block, or active lock overlaps the trip. The gap between bookings comes from `bookingGapMinutes` on Settings. `GET /vehicles/:id` and `GET /partners/:id` return the public shop and vehicle. They do not return papers.
 
@@ -114,7 +114,7 @@ Distance is straight-line kilometres from a `$geoNear` on the pickup point. A ve
 curl.exe "http://localhost:4000/search?pickupAt=2026-12-01T04:00:00.000Z&returnAt=2026-12-01T12:00:00.000Z&locality=Station%20Road&sort=nearest"
 ```
 
-Seed data is fake and marked `isTestData`. It upserts 3 partners and 10 scooters and bikes around Kokrajhar. Re-running it refreshes those rows and does not reset a Settings row you have already changed.
+Seed data is fake and marked `isTestData`. It upserts 3 partners and 10 scooters and bikes around Guwahati. Re-running it refreshes those rows and does not reset a Settings row you have already changed.
 
 ```powershell
 pnpm --filter @drivekhom/api seed

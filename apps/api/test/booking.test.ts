@@ -18,7 +18,7 @@ import { distanceMetres, quotePrice } from "../src/domain/price.js";
 import { HttpError } from "../src/http/errors.js";
 import { loadEnv } from "../src/config/env.js";
 import { Settings, initialSettings } from "../src/models/system.js";
-import { kokrajharOpeningHours } from "../src/seed/kokrajhar.js";
+import { guwahatiOpeningHours } from "../src/seed/guwahati.js";
 import { testEnv } from "./env-fixture.js";
 import { testCatalog } from "./stack.js";
 
@@ -140,7 +140,7 @@ describe("price quote", () => {
 
   it("starts the accept timer at opening when the shop is closed", () => {
     const settings = new Settings(initialSettings);
-    const hours = kokrajharOpeningHours();
+    const hours = guwahatiOpeningHours();
     const open = new Date("2026-11-30T04:30:00.000Z");
     expect(
       acceptDeadline(open, settings.partnerAcceptMinutes, hours).getTime() -
@@ -576,7 +576,7 @@ function ready(gapMinutes?: number) {
     partnerId: "partner-1",
     latitude: 26.4,
     longitude: 90.27,
-    openingHours: kokrajharOpeningHours(),
+    openingHours: guwahatiOpeningHours(),
   });
   store.papers.push(
     ...VEHICLE_PAPERS.map((type) => ({

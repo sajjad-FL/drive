@@ -32,7 +32,7 @@ import { selectAvailable, type OwnedPaper } from "../domain/availability.js";
 import type { SearchHandlers } from "../routes/search.js";
 import { Settings, initialSettings } from "../models/system.js";
 import { memoryPushTokens } from "../routes/notifications.js";
-import { kokrajharOpeningHours } from "../seed/kokrajhar.js";
+import { guwahatiOpeningHours } from "../seed/guwahati.js";
 import { createHandoverPhotos } from "../storage/handover-photos.js";
 import { MemoryObjectStorage } from "../storage/memory.js";
 import type { ObjectStorage } from "../storage/r2.js";
@@ -363,10 +363,10 @@ async function seed(): Promise<{ handlers: SearchHandlers; vehicleId: string }> 
   );
   const point = await catalog.addPickupPoint(partner, {
     name: "Station Road shop",
-    address: "Station Road, Kokrajhar",
-    latitude: 26.4,
-    longitude: 90.27,
-    openingHours: kokrajharOpeningHours(),
+    address: "Station Road, Guwahati",
+    latitude: 26.1445,
+    longitude: 91.7362,
+    openingHours: guwahatiOpeningHours(),
   });
   const vehicle = await catalog.createVehicle(
     partner,

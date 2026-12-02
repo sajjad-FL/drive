@@ -5,7 +5,7 @@ alwaysApply: true
 
 # Dwijo product
 
-Vehicle rental booking for Kokrajhar, Assam. Customers rent from verified local Rental Partners.
+Vehicle rental booking for Guwahati, Assam. Customers rent from verified local Rental Partners.
 
 Vehicles: scooters, bikes, and cars. Cars are on: `CARS_ENABLED` sets the default and `Settings.carsEnabled` is the live switch.
 
