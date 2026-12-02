@@ -7,7 +7,7 @@ import { breadcrumbList, graph } from "../../lib/structured";
 
 export const metadata: Metadata = pageMeta({
   title: "How booking works",
-  description: "How a DriveKhom booking moves from a phone code to pickup and return.",
+  description: "How a Dwijo booking moves from a phone code to pickup and return.",
   path: "/how-it-works",
 });
 
@@ -17,7 +17,7 @@ export default function HowItWorksPage() {
       <JsonLd
         data={graph([
           breadcrumbList([
-            { name: "DriveKhom", path: "/" },
+            { name: "Dwijo", path: "/" },
             { name: "How booking works", path: "/how-it-works" },
           ]),
         ])}

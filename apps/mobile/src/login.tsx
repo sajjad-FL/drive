@@ -88,7 +88,7 @@ export function Login({
           <Text style={styles.logoGlyph}>◢</Text>
         </View>
         <Text style={styles.title}>
-          Drive<Text style={styles.accent}>Khom</Text>
+          Dwi<Text style={styles.accent}>jo</Text>
         </Text>
         <Text style={styles.tagline}>{t("tagline")}</Text>
       </View>

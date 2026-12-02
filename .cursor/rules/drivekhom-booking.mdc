@@ -1,5 +1,5 @@
 ---
-description: DriveKhom booking statuses, state machine, and admin-editable business rules.
+description: Dwijo booking statuses, state machine, and admin-editable business rules.
 alwaysApply: true
 ---
 
@@ -17,7 +17,7 @@ Only the server changes status, through one state-machine function. Every transi
 
 Store these as admin-editable settings. Never hard-code the numbers.
 
-- Online booking fee = DriveKhom commission = 15% of rent, including extensions. Customer pays the rest of the rent and the refundable deposit to the partner at pickup.
+- Online booking fee = Dwijo commission = 15% of rent, including extensions. Customer pays the rest of the rent and the refundable deposit to the partner at pickup.
 - Vehicle is held for 10 minutes during payment.
 - Partner accepts within 30 minutes. If the shop is closed, the timer starts at opening. Reject or timeout = full refund of the booking fee.
 - 2 hour gap between bookings of the same vehicle.

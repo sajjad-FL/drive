@@ -8,7 +8,7 @@ export interface SmsSender {
 /** Development and test only. Production must plug in a real provider. */
 export class ConsoleSmsSender implements SmsSender {
   async send(phone: string, body: string): Promise<void> {
-    console.info(`DriveKhom SMS to ${phone}: ${body}`);
+    console.info(`Dwijo SMS to ${phone}: ${body}`);
   }
 }
 

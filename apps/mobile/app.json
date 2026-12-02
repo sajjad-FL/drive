@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "DriveKhom",
+    "name": "Dwijo",
     "slug": "drivekhom",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -40,13 +40,13 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "DriveKhom uses your location to find nearby vehicles, and only when you ask."
+          "locationWhenInUsePermission": "Dwijo uses your location to find nearby vehicles, and only when you ask."
         }
       ],
       [
         "expo-image-picker",
         {
-          "cameraPermission": "DriveKhom uses the camera to photograph your licence or a breakdown."
+          "cameraPermission": "Dwijo uses the camera to photograph your licence or a breakdown."
         }
       ],
       [

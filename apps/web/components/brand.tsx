@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-/** DriveKhom logo: blue tile with a car, and the two-tone wordmark. */
+/** Dwijo logo: blue tile with a car, and the two-tone wordmark. */
 export function Brand({ tagline = true }: { tagline?: boolean }) {
   return (
     <span className="inline-flex items-center gap-3">
@@ -14,7 +14,7 @@ export function Brand({ tagline = true }: { tagline?: boolean }) {
       </span>
       <span className="flex flex-col leading-none">
         <span className="wordmark text-[22px] text-navy md:text-[26px]">
-          Drive<span className="text-blue">Khom</span>
+          Dwi<span className="text-blue">jo</span>
         </span>
         {tagline ? (
           <span className="mt-1 text-xs font-medium text-navy italic md:text-[13px]">

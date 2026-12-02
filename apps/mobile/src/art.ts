@@ -1,6 +1,6 @@
 import type { ImageSourcePropType } from "react-native";
 
-/** Illustrations cropped from the DriveKhom asset pack. Sizes keep their ratios. */
+/** Illustrations cropped from the Dwijo asset pack. Sizes keep their ratios. */
 export const art: Record<
   | "roadScene"
   | "roadPhoto"

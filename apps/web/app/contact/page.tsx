@@ -7,7 +7,7 @@ import { breadcrumbList, graph } from "../../lib/structured";
 
 export const metadata: Metadata = pageMeta({
   title: "Contact",
-  description: "How to reach a DriveKhom booking, and the emergency numbers 112 and 108.",
+  description: "How to reach a Dwijo booking, and the emergency numbers 112 and 108.",
   path: "/contact",
 });
 
@@ -17,7 +17,7 @@ export default function ContactPage() {
       <JsonLd
         data={graph([
           breadcrumbList([
-            { name: "DriveKhom", path: "/" },
+            { name: "Dwijo", path: "/" },
             { name: "Contact", path: "/contact" },
           ]),
         ])}
@@ -37,7 +37,7 @@ export default function ContactPage() {
             <h2 className="text-xl font-extrabold text-navy">Emergency</h2>
             <p className="text-base leading-7 text-navy/80">
               For police, fire, or an accident, call 112. For an ambulance, call 108. On a
-              trip in the app, SOS shares your location with the shop and with DriveKhom.
+              trip in the app, SOS shares your location with the shop and with Dwijo.
             </p>
           </div>
         </div>

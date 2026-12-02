@@ -59,7 +59,7 @@ export async function openCheckout(
       amount: order.amountPaise,
       currency: order.currency,
       order_id: order.orderId,
-      name: "DriveKhom",
+      name: "Dwijo",
       description: "Booking fee",
       handler(response) {
         void confirmPayment({

@@ -1,4 +1,4 @@
-# DriveKhom launch runbook
+# Dwijo launch runbook
 
 Prices below were read from the linked official pages on Friday 27 November 2026. Amounts are in US dollars unless the page says otherwise. Tax is not included unless the page says it is. Where a page does not publish a number, this runbook says so. No host, cluster, bucket, database user, or monitoring account was created. Nothing was billed.
 
@@ -57,7 +57,7 @@ Certificates on that pricing page: the first 10 single-hostname certificates are
 
 ## MongoDB Atlas, Mumbai replica set
 
-DriveKhom booking writes use `session.withTransaction` in `apps/api/src/domain/booking-mongo.ts`. The database has to be a replica set that accepts a multi-document transaction. Use a separate cluster for staging and for production. One free cluster per project cannot hold both safely.
+Dwijo booking writes use `session.withTransaction` in `apps/api/src/domain/booking-mongo.ts`. The database has to be a replica set that accepts a multi-document transaction. Use a separate cluster for staging and for production. One free cluster per project cannot hold both safely.
 
 ### Published cluster prices
 

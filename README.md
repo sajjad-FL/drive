@@ -1,4 +1,4 @@
-# DriveKhom
+# Dwijo
 
 Vehicle rental booking for Kokrajhar. Customers book from verified local rental partners. Catalogue: scooters, bikes, and cars. `CARS_ENABLED` in `packages/shared` sets the default, and `Settings.carsEnabled` is the live switch an admin can turn off.
 

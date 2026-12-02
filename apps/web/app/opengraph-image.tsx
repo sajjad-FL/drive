@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-export const alt = "DriveKhom, scooter and bike rental";
+export const alt = "Dwijo, scooter and bike rental";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -18,7 +18,7 @@ export default function OpenGraphImage() {
         padding: "80px",
       }}
     >
-      <div style={{ fontSize: 36, color: "#1d6bff" }}>DriveKhom</div>
+      <div style={{ fontSize: 36, color: "#1d6bff" }}>Dwijo</div>
       <div style={{ fontSize: 72, fontWeight: 600, marginTop: 16 }}>
         Rent a scooter or bike from a verified shop
       </div>

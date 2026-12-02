@@ -7,7 +7,7 @@ import { breadcrumbList, graph } from "../../lib/structured";
 
 export const metadata: Metadata = pageMeta({
   title: "Refunds and cancellation",
-  description: "When a DriveKhom booking fee is refunded, and when it is kept.",
+  description: "When a Dwijo booking fee is refunded, and when it is kept.",
   path: "/refunds",
 });
 
@@ -17,7 +17,7 @@ export default function RefundsPage() {
       <JsonLd
         data={graph([
           breadcrumbList([
-            { name: "DriveKhom", path: "/" },
+            { name: "Dwijo", path: "/" },
             { name: "Refunds and cancellation", path: "/refunds" },
           ]),
         ])}

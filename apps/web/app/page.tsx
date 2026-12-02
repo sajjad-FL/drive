@@ -8,7 +8,7 @@ import { PageMain } from "../components/page-main";
 import { pageMeta } from "../lib/seo";
 
 export const metadata: Metadata = pageMeta({
-  title: "Rent a scooter or bike from a verified shop · DriveKhom",
+  title: "Rent a scooter or bike from a verified shop · Dwijo",
   description:
     "Compare verified rental shops, pay the booking fee in the app, and pay the rest at pickup.",
   path: "/",
@@ -25,7 +25,7 @@ const TRUST = [
   {
     art: "/art/feature-verified.webp",
     title: "Verified shops",
-    body: "Papers checked by DriveKhom",
+    body: "Papers checked by Dwijo",
   },
   {
     art: "/art/feature-pay.webp",

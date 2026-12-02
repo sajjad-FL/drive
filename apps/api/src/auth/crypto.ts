@@ -86,10 +86,10 @@ export function totpMatches(secret: Buffer, code: string, now: Date): boolean {
 }
 
 export function otpauthUri(account: string, secret: Buffer): string {
-  const label = encodeURIComponent(`DriveKhom:${account}`);
+  const label = encodeURIComponent(`Dwijo:${account}`);
   const params = new URLSearchParams({
     secret: base32Encode(secret),
-    issuer: "DriveKhom",
+    issuer: "Dwijo",
     algorithm: "SHA1",
     digits: "6",
     period: "30",

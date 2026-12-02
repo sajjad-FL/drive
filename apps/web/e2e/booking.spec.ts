@@ -53,7 +53,7 @@ test.beforeAll(async ({ browser }) => {
   partner = await partnerContext.newPage();
   admin = await adminContext.newPage();
   await signIn(customer, runtime.phones.customer, "Your trips");
-  await signIn(partner, runtime.phones.partner, "Your shop");
+  await signIn(partner, runtime.phones.partner, /^Welcome back/);
   await signIn(admin, runtime.phones.admin, "Admin", true);
 });
 
@@ -83,9 +83,10 @@ test("partner rejects a request", async () => {
   const info = await bookingInfo(id);
   await partner.goto("/partner");
   const card = await requestCard(info.pickupAt);
-  await card.getByLabel("Reason if you reject").fill("The scooter needs a repair");
   await card.getByRole("button", { name: "Reject" }).click();
-  await expect(partner.getByText("No new requests.")).toBeVisible();
+  await card.getByLabel("Reason for rejecting").fill("The scooter needs a repair");
+  await card.getByRole("button", { name: "Reject" }).click();
+  await expect(partner.getByText("No new requests", { exact: true })).toBeVisible();
   await customer.reload();
   await expect(customer.getByText("Rejected", { exact: true })).toBeVisible();
 });
@@ -252,7 +253,8 @@ async function recordReturn(): Promise<void> {
 
 async function requestCard(pickupAt: string) {
   const label = await indiaLabel(partner, pickupAt);
-  return partner.locator("article").filter({ hasText: label });
+  // The dashboard also lists recent bookings, so look only among the new requests.
+  return partner.locator("#requests article").filter({ hasText: label });
 }
 
 function indiaLabel(page: Page, iso: string): Promise<string> {
@@ -311,7 +313,12 @@ async function bookingInfo(id: string): Promise<BookingInfo> {
   return (await response.json()) as BookingInfo;
 }
 
-async function signIn(page: Page, phone: string, home: string, adminLogin = false) {
+async function signIn(
+  page: Page,
+  phone: string,
+  home: string | RegExp,
+  adminLogin = false,
+) {
   await page.goto("/login");
   await page.getByLabel("Phone").fill(phone.replace(/^\+91/, ""));
   await page.getByRole("button", { name: "Send code" }).click();

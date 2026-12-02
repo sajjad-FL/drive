@@ -35,7 +35,7 @@ export function AppHeader({ subtitle }: { subtitle?: string }) {
         </View>
         <View>
           <Text style={styles.logoText}>
-            Drive<Text style={styles.logoAccent}>Khom</Text>
+            Dwi<Text style={styles.logoAccent}>jo</Text>
           </Text>
           <Text style={styles.logoTag}>{subtitle ?? t("tagline")}</Text>
         </View>

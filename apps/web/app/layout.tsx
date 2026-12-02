@@ -31,11 +31,11 @@ const google = googleSiteVerification();
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
   title: {
-    default: "DriveKhom",
-    template: "%s · DriveKhom",
+    default: "Dwijo",
+    template: "%s · Dwijo",
   },
   description: "Book a scooter or bike from a verified rental partner.",
-  openGraph: { siteName: "DriveKhom", type: "website" },
+  openGraph: { siteName: "Dwijo", type: "website" },
   ...(google ? { verification: { google } } : {}),
 };
 
@@ -50,7 +50,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </Suspense>
             <Link
               href="/search"
-              aria-label="DriveKhom home"
+              aria-label="Dwijo home"
               className="inline-flex min-h-11 items-center"
             >
               <Brand />

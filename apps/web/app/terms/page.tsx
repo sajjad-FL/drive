@@ -8,7 +8,7 @@ import { breadcrumbList, graph } from "../../lib/structured";
 
 export const metadata: Metadata = pageMeta({
   title: "Terms",
-  description: "The terms for booking a vehicle from a verified shop on DriveKhom.",
+  description: "The terms for booking a vehicle from a verified shop on Dwijo.",
   path: "/terms",
 });
 
@@ -18,7 +18,7 @@ export default function TermsPage() {
       <JsonLd
         data={graph([
           breadcrumbList([
-            { name: "DriveKhom", path: "/" },
+            { name: "Dwijo", path: "/" },
             { name: "Terms", path: "/terms" },
           ]),
         ])}
@@ -27,7 +27,7 @@ export default function TermsPage() {
         icon="file"
         eyebrow="The rules"
         title="Terms"
-        lead="DriveKhom lets you book a vehicle from a verified local shop. The shop hands the vehicle over and takes it back. A town is listed only when it has a vehicle you can book."
+        lead="Dwijo lets you book a vehicle from a verified local shop. The shop hands the vehicle over and takes it back. A town is listed only when it has a vehicle you can book."
       />
       <InfoCard>
         <p>

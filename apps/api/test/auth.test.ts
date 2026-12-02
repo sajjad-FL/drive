@@ -489,13 +489,13 @@ describe("SMS sender", () => {
     const spy = vi.spyOn(console, "info").mockImplementation(() => undefined);
     await smsSenderFor("development").send(
       "+919100000199",
-      "Your DriveKhom code is 654321.",
+      "Your Dwijo code is 654321.",
     );
     expect(spy).toHaveBeenCalledWith(expect.stringContaining("654321"));
     spy.mockRestore();
 
     await expect(
-      smsSenderFor("production").send("+919100000199", "Your DriveKhom code is 654321."),
+      smsSenderFor("production").send("+919100000199", "Your Dwijo code is 654321."),
     ).rejects.toMatchObject({ statusCode: 503 });
   });
 });

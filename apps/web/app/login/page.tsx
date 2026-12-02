@@ -9,7 +9,7 @@ export default function LoginPage() {
       <PhotoBanner className="hidden rounded-none md:flex" priority={false}>
         <div className="flex min-h-full flex-col justify-end gap-4 p-10">
           <p className="text-xs font-bold tracking-[0.16em] text-[#9db9f5] uppercase">
-            DriveKhom
+            Dwijo
           </p>
           <p className="text-4xl leading-[1.1] font-black tracking-tight text-white italic">
             Book. Drive.{" "}

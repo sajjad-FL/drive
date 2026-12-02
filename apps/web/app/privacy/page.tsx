@@ -7,7 +7,7 @@ import { breadcrumbList, graph } from "../../lib/structured";
 
 export const metadata: Metadata = pageMeta({
   title: "Privacy",
-  description: "What DriveKhom stores, and how identity documents stay private.",
+  description: "What Dwijo stores, and how identity documents stay private.",
   path: "/privacy",
 });
 
@@ -17,7 +17,7 @@ export default function PrivacyPage() {
       <JsonLd
         data={graph([
           breadcrumbList([
-            { name: "DriveKhom", path: "/" },
+            { name: "Dwijo", path: "/" },
             { name: "Privacy", path: "/privacy" },
           ]),
         ])}

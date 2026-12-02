@@ -11,7 +11,7 @@ import {
   type ViewStyle,
 } from "react-native";
 
-/** DriveKhom palette: deep navy brand, royal blue actions, soft blue surfaces. */
+/** Dwijo palette: deep navy brand, royal blue actions, soft blue surfaces. */
 export const colors = {
   navy: "#0b1f4b",
   navyDeep: "#071637",

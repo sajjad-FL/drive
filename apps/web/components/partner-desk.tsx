@@ -190,7 +190,7 @@ function RequestCard({
           <p className="text-xs font-semibold text-muted">{shortId(booking.id)}</p>
           <p className="flex items-center gap-1.5 text-sm text-navy">
             <CalendarGlyph />
-            {dayRange(booking.pickupAt, booking.returnAt)}
+            {kolkataLabel(booking.pickupAt)} to {kolkataLabel(booking.returnAt)}
           </p>
         </div>
       </div>
@@ -1579,7 +1579,7 @@ function Earnings({ earnings }: { earnings: Desk["earnings"] }) {
       <div className="grid gap-3 sm:grid-cols-3">
         <Bucket title="Completed trips" text="Recorded for the shop." bucket={earnings.completed} partner />
         <Bucket title="Open bookings" text="Locked on unfinished trips." bucket={earnings.open} partner />
-        <Bucket title="No-shows" text="Booking fee kept by DriveKhom." bucket={earnings.noShow} partner={false} />
+        <Bucket title="No-shows" text="Booking fee kept by Dwijo." bucket={earnings.noShow} partner={false} />
       </div>
     </div>
   );

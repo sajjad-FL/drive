@@ -81,7 +81,7 @@ export class AuthService {
     const minutes = Math.max(1, Math.round(this.policy.otpTtlMs / 60_000));
     await this.sms.send(
       phone,
-      `Your DriveKhom code is ${code}. It expires in ${minutes} minutes.`,
+      `Your Dwijo code is ${code}. It expires in ${minutes} minutes.`,
     );
     return { expiresIn: Math.ceil(this.policy.otpTtlMs / 1000), code };
   }

@@ -43,7 +43,7 @@ export async function TownFleet({
 
   const path = kind === "all" ? `/${town.slug}` : `/${town.slug}/${kind}`;
   const crumbs = [
-    { name: "DriveKhom", path: "/" },
+    { name: "Dwijo", path: "/" },
     { name: town.name, path: `/${town.slug}` },
   ];
   if (kind !== "all") crumbs.push({ name: title, path });

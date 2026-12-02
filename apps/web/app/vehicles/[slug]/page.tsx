@@ -121,7 +121,7 @@ async function Vehicle({
         data={graph([
           vehicleNode(vehicle, canonical),
           breadcrumbList([
-            { name: "DriveKhom", path: "/" },
+            { name: "Dwijo", path: "/" },
             ...(town ? [{ name: town.name, path: `/${town.slug}` }] : []),
             ...(town && rental
               ? [
@@ -278,7 +278,7 @@ async function Vehicle({
             href={`drivekhom://vehicles/${vehicle.id}`}
             className="inline-flex min-h-11 items-center text-sm font-bold text-blue"
           >
-            Open in the DriveKhom app for home delivery
+            Open in the Dwijo app for home delivery
           </a>
         </section>
 

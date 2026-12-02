@@ -74,7 +74,7 @@ export function SearchForm(props: Props) {
 
   return (
     <form
-      className="search-card relative z-10 mx-auto grid w-full max-w-[1270px] gap-4 rounded-[28px] border border-white bg-white/95 p-4 shadow-[0_24px_60px_-20px_rgba(9,38,91,0.25)] backdrop-blur sm:gap-5 sm:p-8"
+      className="search-card relative z-10 mx-auto grid w-full grid-cols-1 max-w-[1270px] gap-4 rounded-[28px] border border-white bg-white/95 p-4 shadow-[0_24px_60px_-20px_rgba(9,38,91,0.25)] backdrop-blur sm:gap-5 sm:p-8"
       action="/search"
     >
       {props.q ? <input type="hidden" name="q" value={props.q} /> : null}
@@ -109,13 +109,13 @@ export function SearchForm(props: Props) {
 
       <div className="grid grid-cols-[1fr_auto_1fr] items-stretch overflow-hidden rounded-2xl border border-[#dfe7f5] bg-white shadow-[0_4px_14px_rgba(9,38,91,0.05)]">
         <TripEnd label="Pick-up" name="pickup" value={pickup} onChange={setPickup} />
-        <div className="flex items-center sm:gap-1 sm:pr-5">
+        <div className="flex items-center sm:gap-1 sm:pr-2 md:pr-5">
           <button
             type="button"
             aria-label="One day shorter"
             disabled={days == null || days <= 1}
             onClick={() => stepDays(-1)}
-            className="inline-flex size-7 items-center justify-center rounded-full text-navy hover:bg-mist disabled:opacity-30 sm:size-9"
+            className="inline-flex size-6 items-center justify-center rounded-full text-navy hover:bg-mist disabled:opacity-30 min-[400px]:size-7 sm:size-9"
           >
             <ChevronLeftIcon />
           </button>
@@ -127,7 +127,7 @@ export function SearchForm(props: Props) {
             aria-label="One day longer"
             disabled={days == null}
             onClick={() => stepDays(1)}
-            className="inline-flex size-7 items-center justify-center rounded-full text-navy hover:bg-mist disabled:opacity-30 sm:size-9"
+            className="inline-flex size-6 items-center justify-center rounded-full text-navy hover:bg-mist disabled:opacity-30 min-[400px]:size-7 sm:size-9"
           >
             <ChevronRightIcon />
           </button>
@@ -145,7 +145,7 @@ export function SearchForm(props: Props) {
         variant="solid"
       />
 
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:gap-0">
+      <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:gap-0">
         <ChipGroup
           legend="Sort By"
           name="sort"
@@ -153,13 +153,13 @@ export function SearchForm(props: Props) {
           value={props.sort}
           variant="soft"
         />
-        <span aria-hidden="true" className="mx-5 hidden h-10 w-px shrink-0 bg-line lg:block" />
-        <div className="flex items-end justify-between gap-3 lg:contents">
-          <fieldset className="grid shrink-0 grid-cols-[auto_auto_auto] items-center gap-2 sm:flex sm:flex-wrap sm:gap-3 lg:flex-nowrap">
+        <span aria-hidden="true" className="mx-4 hidden h-10 w-px shrink-0 bg-line xl:block" />
+        <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2 sm:items-center xl:contents">
+          <fieldset className="grid shrink-0 grid-cols-[auto_auto_auto] items-center gap-2 sm:flex sm:gap-3">
             <legend className="sr-only">Price per day</legend>
             <span
               aria-hidden="true"
-              className="col-span-3 text-[15px] font-semibold whitespace-nowrap text-navy sm:w-28 sm:text-base lg:w-auto"
+              className="col-span-3 text-[15px] font-semibold whitespace-nowrap text-navy sm:w-28 sm:text-base xl:w-auto"
             >
               Price per day
             </span>
@@ -169,8 +169,8 @@ export function SearchForm(props: Props) {
             </span>
             <PriceInput name="max" label="Maximum a day, rupees" value={props.max} />
           </fieldset>
-          <span aria-hidden="true" className="mx-5 hidden h-10 w-px shrink-0 bg-line lg:block" />
-          <div className="flex min-h-10 items-center gap-1.5 sm:gap-3 lg:ml-auto">
+          <span aria-hidden="true" className="mx-4 hidden h-10 w-px shrink-0 bg-line xl:block" />
+          <div className="flex min-h-10 items-center gap-1.5 sm:gap-3 xl:ml-auto">
             <span className="text-blue [&>svg]:size-[18px] sm:[&>svg]:size-[22px]">
               <SendIcon />
             </span>
@@ -239,7 +239,7 @@ function TripEnd({
   const shown = readWall(value);
   return (
     <label
-      className="relative flex min-h-[72px] min-w-0 flex-1 cursor-pointer items-center gap-2 px-2.5 py-2.5 hover:bg-mist/60 sm:min-h-[84px] sm:gap-4 sm:px-7 sm:py-3"
+      className="relative flex min-h-[72px] min-w-0 flex-1 cursor-pointer items-center gap-2 px-2 py-2.5 hover:bg-mist/60 sm:min-h-[84px] sm:gap-3 sm:px-4 sm:py-3 md:gap-4 md:px-7"
       onClick={(event) => {
         event.preventDefault();
         const node = input.current;
@@ -252,12 +252,12 @@ function TripEnd({
         }
       }}
     >
-      <span className="hidden text-blue min-[400px]:inline [&>svg]:size-6 sm:[&>svg]:size-[30px]">
+      <span className="hidden text-blue min-[440px]:inline [&>svg]:size-6 sm:[&>svg]:size-[30px]">
         <CalendarIcon />
       </span>
       <span className="flex min-w-0 flex-col">
         <span className="text-xs font-medium text-navy sm:text-sm">{label}</span>
-        <span className="text-sm font-bold whitespace-nowrap text-navy sm:text-xl">
+        <span className="text-[13px] font-bold whitespace-nowrap text-navy min-[400px]:text-sm sm:text-lg md:text-xl">
           {shown?.day ?? "Choose a date"}
         </span>
         <span className="text-[13px] text-navy/80 sm:text-[15px]">{shown?.time ?? "and a time"}</span>
@@ -294,15 +294,15 @@ function ChipGroup({
     : (options[0]?.value ?? "");
   const chip =
     variant === "solid"
-      ? "min-h-10 gap-1 px-2.5 text-[13px] sm:min-h-12 sm:min-w-[8.5rem] sm:gap-2.5 sm:px-6 sm:text-[15px] has-checked:border-blue has-checked:bg-blue has-checked:text-white has-checked:shadow-[0_8px_18px_-8px_rgba(7,85,232,0.7)]"
+      ? "min-h-10 gap-1 px-2.5 text-[13px] sm:min-h-12 sm:min-w-[7rem] sm:gap-2.5 sm:px-5 xl:min-w-[8.5rem] sm:text-[15px] has-checked:border-blue has-checked:bg-blue has-checked:text-white has-checked:shadow-[0_8px_18px_-8px_rgba(7,85,232,0.7)]"
       : "min-h-10 gap-1 px-2.5 text-[13px] sm:min-h-11 sm:gap-2 sm:px-5 sm:text-[15px] has-checked:border-[#9fc0fb] has-checked:bg-sky has-checked:text-blue";
   return (
-    <fieldset className="flex shrink-0 flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-3">
+    <fieldset className="flex min-w-0 flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-3">
       <legend className="sr-only">{legend}</legend>
       <span aria-hidden="true" className="w-28 shrink-0 text-[15px] font-semibold text-navy sm:text-base">
         {legend}
       </span>
-      <div className="flex flex-wrap gap-1.5 sm:gap-3 lg:flex-nowrap">
+      <div className="flex min-w-0 flex-wrap gap-1.5 sm:gap-2 xl:flex-nowrap xl:gap-3">
         {options.map((option) => (
           <label
             key={option.value}
@@ -339,7 +339,7 @@ function PriceInput({
   value: string;
 }) {
   return (
-    <label className="relative block w-[4.5rem] shrink-0 sm:w-[7.5rem]">
+    <label className="relative block w-[4.5rem] shrink-0 sm:w-24 md:w-[7.5rem] xl:w-24">
       <span className="sr-only">{label}</span>
       <span className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-sm text-navy sm:left-3.5 sm:text-[15px]">
         ₹

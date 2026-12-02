@@ -43,12 +43,12 @@ export function pageMeta(input: {
       title: input.title,
       description: input.description,
       url: input.path,
-      siteName: "DriveKhom",
+      siteName: "Dwijo",
       type: "website",
       images: [
         input.image
           ? { url: input.image, alt: input.title }
-          : { url: "/opengraph-image", alt: "DriveKhom" },
+          : { url: "/opengraph-image", alt: "Dwijo" },
       ],
     },
   };

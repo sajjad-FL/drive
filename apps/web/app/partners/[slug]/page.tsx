@@ -47,7 +47,7 @@ export async function generateMetadata({
   const shop = loaded.data;
   return pageMeta({
     title: shop.shopName,
-    description: `${shop.shopName} in the DriveKhom catalogue. ${reviewLabel(shop.reviewCount, shop.rating)}.`,
+    description: `${shop.shopName} in the Dwijo catalogue. ${reviewLabel(shop.reviewCount, shop.rating)}.`,
     path: partnerPath(shop),
     image: shop.vehicles[0]?.photos[0]?.url,
   });
@@ -109,7 +109,7 @@ async function Shop({
         data={graph([
           shopNode(shop, canonical),
           breadcrumbList([
-            { name: "DriveKhom", path: "/" },
+            { name: "Dwijo", path: "/" },
             ...(town ? [{ name: town.name, path: `/${town.slug}` }] : []),
             { name: shop.shopName, path: canonical },
           ]),

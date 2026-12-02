@@ -20,4 +20,4 @@ Booking alerts need a development build too. After sign-in the app explains why,
 
 A vehicle page on the website links to `drivekhom://vehicles/<id>`. That opens the app when it is installed. Https app links also need `SITE_URL` on a real https host, plus `ANDROID_SHA256_CERT_FINGERPRINT` or `APPLE_TEAM_ID`.
 
-Login talks to the DriveKhom API. If port 4000 answers with an HTML page, that process is not this API.
+Login talks to the Dwijo API. If port 4000 answers with an HTML page, that process is not this API.
