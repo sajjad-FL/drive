@@ -55,7 +55,7 @@ test.beforeAll(async ({ browser }) => {
   customer = await customerContext.newPage();
   partner = await partnerContext.newPage();
   admin = await adminContext.newPage();
-  await signIn(customer, runtime.phones.customer, "Your trips");
+  await signIn(customer, runtime.phones.customer, "My trips");
   await signIn(partner, runtime.phones.partner, /^Welcome back/);
   await signIn(admin, runtime.phones.admin, "Admin", true);
 });

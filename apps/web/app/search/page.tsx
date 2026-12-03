@@ -10,6 +10,13 @@ import {
   FilterSheet,
   type FilterState,
 } from "../../components/result-filters";
+import {
+  InRange,
+  RangeCount,
+  RangeNote,
+  RangeProvider,
+} from "../../components/result-range";
+import { ResultsLoader } from "../../components/loader";
 import { TripSearch } from "../../components/search-form";
 import { ART } from "../../components/result-card";
 import { ResultRow } from "../../components/result-row";
@@ -24,7 +31,7 @@ import {
 import { pageMeta } from "../../lib/seo";
 import { kolkataIso, kolkataWall, rupeesToPaise } from "../../lib/when";
 import { API_URL } from "../../lib/api-url";
-import { KM_MAX, PRICE_MAX } from "../../lib/search-limits";
+import { KM_MAX, KM_MIN, PRICE_MAX } from "../../lib/search-limits";
 
 export const metadata: Metadata = pageMeta({
   title: "Find a vehicle",
@@ -39,9 +46,7 @@ export default function SearchPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   return (
-    <Suspense
-      fallback={<p className="mx-auto max-w-lg px-4 py-8 text-lg">Loading search…</p>}
-    >
+    <Suspense fallback={<ResultsLoader />}>
       <Search searchParams={searchParams} />
     </Suspense>
   );
@@ -65,9 +70,8 @@ async function Search({
   const min = Number(text(query.min)) === 0 ? "" : text(query.min);
   const max = Number(text(query.max)) >= PRICE_MAX ? "" : text(query.max);
   const kmAsked = Number(text(query.km));
-  const km = kmAsked > 0 && kmAsked < KM_MAX ? kmAsked : null;
-  const lat = text(query.lat);
-  const lng = text(query.lng);
+  const km =
+    kmAsked > 0 ? Math.min(KM_MAX, Math.max(KM_MIN, Math.round(kmAsked))) : KM_MAX;
   const loaded = await searchFleet({
     pickup: pickupWall,
     return: returnWall,
@@ -76,21 +80,18 @@ async function Search({
     sort,
     min,
     max,
-    lat,
-    lng,
   });
 
   const needle = q.toLowerCase();
-  const shown = loaded.vehicles.filter(
-    (vehicle) =>
-      (km == null || vehicle.distanceKm == null || vehicle.distanceKm <= km) &&
-      `${vehicle.brand} ${vehicle.model} ${vehicle.partner.shopName}`
-        .toLowerCase()
-        .includes(needle),
+  // Distance is left to the slider, which hides and shows these as it moves.
+  const shown = loaded.vehicles.filter((vehicle) =>
+    `${vehicle.brand} ${vehicle.model} ${vehicle.partner.shopName}`
+      .toLowerCase()
+      .includes(needle),
   );
 
   const dates = `pickup=${encodeURIComponent(pickupWall)}&return=${encodeURIComponent(returnWall)}`;
-  const filtered = Boolean(q || type || min || max || km);
+  const filtered = Boolean(q || type || min || max);
   // Phones show the result list, like the app. ?edit=1 shows the search fields instead.
   const editing = text(query.edit) === "1";
   const link = (change: Record<string, string | null>) => {
@@ -122,7 +123,7 @@ async function Search({
     { label: "Lowest price", value: "price" },
     { label: "Rating", value: "rating" },
   ].map((row) => ({ ...row, href: link({ sort: row.value }), on: row.value === sort }));
-  const clearHref = link({ q: null, type: null, min: null, max: null, km: null, lat: null, lng: null });
+  const clearHref = link({ q: null, type: null, min: null, max: null, km: null });
   const filters: FilterState = {
     params: link({}).split("?")[1] ?? "",
     clearHref,
@@ -131,10 +132,8 @@ async function Search({
     q,
     min,
     max,
-    km: km ? String(km) : "",
-    near: Boolean(lat && lng),
   };
-  const count = `${shown.length} ${shown.length === 1 ? "vehicle" : "vehicles"}`;
+  const distances = shown.map((vehicle) => vehicle.distanceKm);
   const pickupAt = kolkataIso(pickupWall);
   const returnAt = kolkataIso(returnWall);
   const length = tripLength(pickupWall, returnWall);
@@ -163,17 +162,25 @@ async function Search({
       )}
 
       <h1 className="sr-only">Available vehicles</h1>
-      <div className={`border-line md:border-b md:bg-white ${editing ? "" : "max-md:hidden"}`}>
+      <div
+        className={`border-line md:border-b md:bg-white ${editing ? "" : "max-md:hidden"}`}
+      >
         <div className="mx-auto w-full max-w-7xl px-4 py-3.5 sm:px-6 lg:px-8">
           <TripSearch
             // Start again from the URL after each search.
-            key={JSON.stringify(query)}
+            key={`${pickupWall}|${returnWall}|${town.slug}|${q}`}
             q={q}
             town={town.slug}
             towns={TOWNS}
             pickup={pickupWall}
             return={returnWall}
-            keep={{ type, sort: text(query.sort), min, max, km: km ? String(km) : "", lat, lng }}
+            keep={{
+              type,
+              sort: text(query.sort),
+              min,
+              max,
+              km: km < KM_MAX ? String(km) : "",
+            }}
           />
         </div>
       </div>
@@ -181,94 +188,117 @@ async function Search({
       <div
         className={`mx-auto grid w-full max-w-7xl items-start gap-5 px-4 pt-3 pb-16 sm:px-6 md:pt-6 md:pb-10 lg:grid-cols-[17rem_minmax(0,1fr)] lg:px-8 ${editing ? "max-md:hidden" : ""}`}
       >
-        <FilterPanel {...filters} />
-        <section id="results" className="flex min-w-0 flex-col gap-3 md:gap-4">
-          <FilterSheet {...filters} heading={`${count} in ${town.name}`} />
-          <div className="hidden items-center justify-between gap-4 lg:flex">
-            <div>
-              <h2 className="text-[1.375rem] font-extrabold tracking-tight">
-                {count} in {town.name}
-              </h2>
-              <p className="text-sm text-muted">
-                Available {weekDay(pickupWall)} to {weekDay(returnWall)}
-              </p>
-            </div>
-            <nav aria-label="Sort by" className="flex rounded-[14px] border border-line bg-white p-1">
-              {sorts.map((row) => (
-                <Link
-                  key={row.label}
-                  href={row.href}
-                  scroll={false}
-                  aria-current={row.on ? "true" : undefined}
-                  className={`inline-flex min-h-9 items-center rounded-[10px] px-3.5 text-sm font-semibold whitespace-nowrap ${
-                    row.on ? "bg-sky text-blue" : "text-muted hover:text-navy"
-                  }`}
-                >
-                  {row.label}
-                </Link>
-              ))}
-            </nav>
-          </div>
-        {loaded.error ? (
-          <p className="rounded-2xl border border-line bg-white p-5 text-base">{loaded.error}</p>
-        ) : shown.length === 0 ? (
-          <div className="flex flex-col items-center gap-5 rounded-[24px] border border-line bg-white p-6 text-center shadow-[0_8px_28px_rgba(9,38,91,0.08)] sm:flex-row sm:p-8 sm:text-left">
-            <Image
-              src="/art/pack/no-availability.webp"
-              alt=""
-              width={110}
-              height={100}
-              className="shrink-0"
+        <RangeProvider km={km}>
+          <FilterPanel {...filters} />
+          <section id="results" className="flex min-w-0 flex-col gap-3 md:gap-4">
+            <FilterSheet
+              {...filters}
+              heading={<RangeCount distances={distances} town={town.name} />}
             />
-            <div className="flex flex-1 flex-col gap-1">
-              <h2 className="text-xl font-extrabold">
-                {q ? `No “${q}” is free for those dates` : "Nothing is free for those dates"}
-              </h2>
-              <p className="text-base text-muted">
-                {filtered
-                  ? "Clear the filters to see every vehicle in " + town.name + ", or try other dates."
-                  : "Try a later pickup or a shorter trip."}
-              </p>
-            </div>
-            {filtered ? (
-              <Link
-                href={clearHref}
-                className="inline-flex min-h-12 shrink-0 items-center rounded-xl bg-blue px-5 text-[0.9375rem] font-semibold text-white"
-              >
-                Clear filters
-              </Link>
-            ) : null}
-          </div>
-        ) : (
-          <>
-            {shown.map((vehicle) => (
-              <ResultRow
-                key={vehicle.id}
-                vehicle={vehicle}
-                dates={dates}
-                town={town.name}
-                near={filters.near}
-                total={pickupAt && returnAt ? rentPaise(vehicle, pickupAt, returnAt) : null}
-                length={length}
-              />
-            ))}
-            {shown.length < 3 ? (
-              <div className="flex items-center gap-3.5 rounded-[20px] border-[1.5px] border-dashed border-sky-line bg-white/60 px-4 py-3.5">
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-[14px] bg-sky text-blue">
-                  <CalendarGlyph />
-                </span>
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="text-[0.9375rem] font-bold">Want more choice?</span>
-                  <span className="text-[max(0.8125rem,12px)] text-muted">
-                    Try other dates to see more vehicles.
-                  </span>
-                </span>
-                <ChangeDates editHref={link({ edit: "1" })} />
+            <div className="hidden items-center justify-between gap-4 lg:flex">
+              <div>
+                <h2 className="text-[1.375rem] font-extrabold tracking-tight">
+                  <RangeCount distances={distances} town={town.name} />
+                </h2>
+                <p className="text-sm text-muted">
+                  Available {weekDay(pickupWall)} to {weekDay(returnWall)}
+                </p>
               </div>
-            ) : null}
-          </>
-        )}
-        </section>
+              <nav
+                aria-label="Sort by"
+                className="flex rounded-[14px] border border-line bg-white p-1"
+              >
+                {sorts.map((row) => (
+                  <Link
+                    key={row.label}
+                    href={row.href}
+                    scroll={false}
+                    aria-current={row.on ? "true" : undefined}
+                    className={`inline-flex min-h-9 items-center rounded-[10px] px-3.5 text-sm font-semibold whitespace-nowrap ${
+                      row.on ? "bg-sky text-blue" : "text-muted hover:text-navy"
+                    }`}
+                  >
+                    {row.label}
+                  </Link>
+                ))}
+              </nav>
+            </div>
+            {loaded.error ? (
+              <p className="rounded-2xl border border-line bg-white p-5 text-base">
+                {loaded.error}
+              </p>
+            ) : shown.length === 0 ? (
+              <div className="flex flex-col items-center gap-5 rounded-[24px] border border-line bg-white p-6 text-center shadow-[0_8px_28px_rgba(9,38,91,0.08)] sm:flex-row sm:p-8 sm:text-left">
+                <Image
+                  src="/art/pack/no-availability.webp"
+                  alt=""
+                  width={110}
+                  height={100}
+                  className="shrink-0"
+                />
+                <div className="flex flex-1 flex-col gap-1">
+                  <h2 className="text-xl font-extrabold">
+                    {q
+                      ? `No “${q}” is free for those dates`
+                      : "Nothing is free for those dates"}
+                  </h2>
+                  <p className="text-base text-muted">
+                    {filtered
+                      ? "Clear the filters to see every vehicle in " +
+                        town.name +
+                        ", or try other dates."
+                      : "Try a later pickup or a shorter trip."}
+                  </p>
+                </div>
+                {filtered ? (
+                  <Link
+                    href={clearHref}
+                    className="inline-flex min-h-12 shrink-0 items-center rounded-xl bg-blue px-5 text-[0.9375rem] font-semibold text-white"
+                  >
+                    Clear filters
+                  </Link>
+                ) : null}
+              </div>
+            ) : (
+              <>
+                {shown.map((vehicle) => (
+                  <InRange key={vehicle.id} distance={vehicle.distanceKm}>
+                    <ResultRow
+                      vehicle={vehicle}
+                      dates={dates}
+                      town={town.name}
+                      total={
+                        pickupAt && returnAt
+                          ? rentPaise(vehicle, pickupAt, returnAt)
+                          : null
+                      }
+                      length={length}
+                    />
+                  </InRange>
+                ))}
+                <RangeNote
+                  distances={distances}
+                  few={
+                    <div className="flex items-center gap-3.5 rounded-[20px] border-[1.5px] border-dashed border-sky-line bg-white/60 px-4 py-3.5">
+                      <span className="flex size-11 shrink-0 items-center justify-center rounded-[14px] bg-sky text-blue">
+                        <CalendarGlyph />
+                      </span>
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <span className="text-[0.9375rem] font-bold">
+                          Want more choice?
+                        </span>
+                        <span className="text-[max(0.8125rem,12px)] text-muted">
+                          Try other dates to see more vehicles.
+                        </span>
+                      </span>
+                      <ChangeDates editHref={link({ edit: "1" })} />
+                    </div>
+                  }
+                />
+              </>
+            )}
+          </section>
+        </RangeProvider>
       </div>
     </div>
   );
@@ -291,7 +321,10 @@ function ResultsBar({
   types: FilterState["types"];
 }) {
   return (
-    <div data-app-bar className="sticky top-0 z-20 bg-white shadow-[0_1px_0_#e3e8f0] md:hidden">
+    <div
+      data-app-bar
+      className="sticky top-0 z-20 bg-white shadow-[0_1px_0_#e3e8f0] md:hidden"
+    >
       <div className="flex items-center gap-1 px-2 pt-2">
         <Link
           href="/"
@@ -318,14 +351,19 @@ function ResultsBar({
           </span>
         </Link>
       </div>
-      <nav aria-label="Vehicle type" className="flex gap-2 overflow-x-auto px-4 py-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <nav
+        aria-label="Vehicle type"
+        className="flex gap-2 overflow-x-auto px-4 py-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
         {types.map((chip) => (
           <Link
             key={chip.label}
             href={chip.href}
             aria-current={chip.on ? "true" : undefined}
             className={`inline-flex min-h-10 shrink-0 items-center rounded-full! border px-4 text-sm font-semibold ${
-              chip.on ? "border-blue bg-blue text-white" : "border-[#dfe7f5] bg-white text-navy"
+              chip.on
+                ? "border-blue bg-blue text-white"
+                : "border-[#dfe7f5] bg-white text-navy"
             }`}
           >
             {chip.label === "All vehicles" ? "All" : chip.label}
@@ -340,15 +378,23 @@ function ResultsBar({
 function dayMonth(wall: string): string {
   const parts = /^(\d{4})-(\d{2})-(\d{2})/.exec(wall);
   if (!parts) return wall;
-  const date = new Date(Date.UTC(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3])));
-  return date.toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
+  const date = new Date(
+    Date.UTC(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3])),
+  );
+  return date.toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  });
 }
 
 /** "2026-12-04T09:00" → "Fri, 4 Dec". */
 function weekDay(wall: string): string {
   const parts = /^(\d{4})-(\d{2})-(\d{2})/.exec(wall);
   if (!parts) return wall;
-  const date = new Date(Date.UTC(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3])));
+  const date = new Date(
+    Date.UTC(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3])),
+  );
   return `${date.toLocaleDateString("en-IN", { weekday: "short", timeZone: "UTC" })}, ${dayMonth(wall)}`;
 }
 
@@ -412,8 +458,6 @@ async function searchFleet(input: {
   sort: string;
   min: string;
   max: string;
-  lat: string;
-  lng: string;
 }): Promise<{ vehicles: Listing[]; error?: string }> {
   const pickupAt = kolkataIso(input.pickup);
   const returnAt = kolkataIso(input.return);
@@ -441,14 +485,7 @@ async function searchFleet(input: {
     return { vehicles: [], error: "Maximum price is not a rupee amount" };
   if (minPaise != null) url.searchParams.set("minPricePerDayPaise", String(minPaise));
   if (maxPaise != null) url.searchParams.set("maxPricePerDayPaise", String(maxPaise));
-  const latitude = Number(input.lat);
-  const longitude = Number(input.lng);
-  if (input.lat && input.lng && Number.isFinite(latitude) && Number.isFinite(longitude)) {
-    url.searchParams.set("latitude", String(latitude));
-    url.searchParams.set("longitude", String(longitude));
-  } else {
-    url.searchParams.set("locality", input.locality);
-  }
+  url.searchParams.set("locality", input.locality);
   try {
     const response = await fetch(url, { cache: "no-store" });
     const body: unknown = await response.json().catch(() => null);

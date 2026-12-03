@@ -18,7 +18,7 @@ export function PayButton({ bookingId, label }: { bookingId: string; label: stri
       <button
         type="button"
         className={buttonClass}
-        disabled={pending}
+        disabled={pending} aria-busy={pending}
         onClick={() => {
           setPending(true);
           setError("");

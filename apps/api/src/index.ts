@@ -13,6 +13,7 @@ import { mongoPaymentLedger } from "./domain/payment-mongo.js";
 import { mongoJobQueue, mongoJobSource, mongoPushTokens } from "./domain/job-mongo.js";
 import { createJobRunner } from "./domain/jobs.js";
 import { createExpoPush, createNotifier, mongoNoticeLog } from "./domain/notifier.js";
+import { mongoInbox } from "./routes/notifications.js";
 import { createPaymentService } from "./domain/payments.js";
 import { razorpayFromEnv } from "./domain/razorpay.js";
 import { createCatalogService } from "./domain/catalog.js";
@@ -46,7 +47,7 @@ try {
     expiresIn: env.PRESIGN_TTL_SECONDS,
   });
   const notifier = createNotifier({
-    sms: smsSenderFor(env.NODE_ENV),
+    sms: smsSenderFor(env),
     push: createExpoPush(),
     log: mongoNoticeLog(),
   });
@@ -88,7 +89,7 @@ try {
   };
   const app = createApp(
     env,
-    createMongoAuth(env, smsSenderFor(env.NODE_ENV)),
+    createMongoAuth(env, smsSenderFor(env)),
     createCatalogService(mongoCatalogStores()),
     uploads,
     carsEnabled,
@@ -97,6 +98,9 @@ try {
     mongoPushTokens(),
     handovers,
     trips,
+    undefined,
+    undefined,
+    mongoInbox(),
   );
   const jobs = createJobRunner({
     queue: mongoJobQueue(),

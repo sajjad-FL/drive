@@ -20,7 +20,7 @@ const logger = createLogger(env.LOG_LEVEL);
 try {
   await connectDb(env.MONGODB_URI, logger);
   const notifier = createNotifier({
-    sms: smsSenderFor(env.NODE_ENV),
+    sms: smsSenderFor(env),
     push: createExpoPush(),
     log: mongoNoticeLog(),
   });

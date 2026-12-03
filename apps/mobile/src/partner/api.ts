@@ -13,6 +13,8 @@ export type ShopVehicle = {
   pricePerHourPaise: number;
   pricePerDayPaise: number;
   pricePerWeekPaise: number;
+  /** Rent for 12 hours. */
+  pricePerHalfDayPaise: number;
   depositPaise: number;
   includedKmPerDay: number;
   extraKmRatePaise: number;
@@ -66,6 +68,7 @@ export type VehicleInput = {
   pricePerHourPaise: number;
   pricePerDayPaise: number;
   pricePerWeekPaise: number;
+  pricePerHalfDayPaise: number;
   depositPaise: number;
   includedKmPerDay: number;
   extraKmRatePaise: number;
@@ -243,6 +246,10 @@ function readVehicle(value: unknown): ShopVehicle | null {
     pricePerHourPaise: row.pricePerHourPaise as number,
     pricePerDayPaise: row.pricePerDayPaise as number,
     pricePerWeekPaise: row.pricePerWeekPaise as number,
+    pricePerHalfDayPaise:
+      typeof row.pricePerHalfDayPaise === "number"
+        ? row.pricePerHalfDayPaise
+        : Math.round((row.pricePerDayPaise as number) / 2),
     depositPaise: row.depositPaise as number,
     includedKmPerDay: row.includedKmPerDay as number,
     extraKmRatePaise: row.extraKmRatePaise as number,

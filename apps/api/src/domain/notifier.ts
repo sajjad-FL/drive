@@ -84,9 +84,10 @@ export interface NoticeLog {
   claim(input: {
     key: string;
     userId: string;
-    channel: "push" | "sms";
+    channel: "push" | "sms" | "in_app";
     title: string;
     body: string;
+    href?: string;
   }): Promise<boolean>;
   release(key: string): Promise<void>;
 }
@@ -135,6 +136,15 @@ export function createNotifier(input: {
       const notice = message.notice ?? renderTemplate(message.template, message.when);
       const pushNotice = message.path ? { ...notice, path: message.path } : notice;
       const keyed = { ...message, template: message.eventKey ?? message.template };
+      // The website bell reads this row. Push and SMS stay optional.
+      await input.log.claim({
+        key: `${keyed.template}:${keyed.bookingId}:${keyed.userId}:in_app`,
+        userId: message.userId,
+        channel: "in_app",
+        title: notice.title,
+        body: notice.body,
+        href: message.path ?? "",
+      });
       if (message.pushToken && TOKEN.test(message.pushToken)) {
         await deliver(input, keyed, "push", notice, () =>
           input.push.send(message.pushToken ?? "", pushNotice),
@@ -175,10 +185,21 @@ async function deliver(
 }
 
 export function memoryNoticeLog(): NoticeLog & {
-  rows: { key: string; channel: "push" | "sms"; title: string; body: string }[];
+  rows: {
+    key: string;
+    channel: "push" | "sms" | "in_app";
+    title: string;
+    body: string;
+    href: string;
+  }[];
 } {
-  const rows: { key: string; channel: "push" | "sms"; title: string; body: string }[] =
-    [];
+  const rows: {
+    key: string;
+    channel: "push" | "sms" | "in_app";
+    title: string;
+    body: string;
+    href: string;
+  }[] = [];
   return {
     rows,
     async claim(input) {
@@ -188,6 +209,7 @@ export function memoryNoticeLog(): NoticeLog & {
         channel: input.channel,
         title: input.title,
         body: input.body,
+        href: input.href ?? "",
       });
       return true;
     },
@@ -207,6 +229,7 @@ export function mongoNoticeLog(): NoticeLog {
           channel: input.channel,
           title: input.title,
           body: input.body,
+          href: input.href ?? "",
           dedupeKey: input.key,
         });
         return true;

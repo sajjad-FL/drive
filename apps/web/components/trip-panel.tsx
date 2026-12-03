@@ -67,7 +67,7 @@ function CancelForm({ bookingId }: { bookingId: string }) {
       <button
         type="button"
         className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-line bg-white px-5 text-[0.9375rem] font-semibold text-navy hover:border-sky-line disabled:opacity-60"
-        disabled={pending}
+        disabled={pending} aria-busy={pending}
         onClick={() => {
           setPending(true);
           setError("");
@@ -128,7 +128,7 @@ function DateForm({ bookingId }: { bookingId: string }) {
         Return
         <input className={inputClass} type="datetime-local" name="return" required />
       </label>
-      <button className={buttonClass} type="submit" disabled={pending}>
+      <button className={buttonClass} type="submit" disabled={pending} aria-busy={pending}>
         {pending ? "Checking the vehicle…" : "Change the date"}
       </button>
       {error ? <p className="text-[0.9375rem] leading-7 text-navy">{error}</p> : null}
@@ -187,7 +187,7 @@ function ExtendForm({
         New return
         <input className={inputClass} type="datetime-local" name="return" required />
       </label>
-      <button className={buttonClass} type="submit" disabled={pending}>
+      <button className={buttonClass} type="submit" disabled={pending} aria-busy={pending}>
         {pending ? "Checking the fee…" : "Extend the trip"}
       </button>
       {error ? <p className="text-[0.9375rem] leading-7 text-navy">{error}</p> : null}
@@ -296,7 +296,7 @@ function Help({ bookingId, canReport }: { bookingId: string; canReport: boolean 
               required
             />
           </label>
-          <button className={buttonClass} type="submit" disabled={pending}>
+          <button className={buttonClass} type="submit" disabled={pending} aria-busy={pending}>
             {pending ? "Sending…" : "Tell the shop"}
           </button>
         </form>
@@ -353,7 +353,7 @@ function ReviewForm({ bookingId }: { bookingId: string }) {
           maxLength={1000}
         />
       </label>
-      <button className={buttonClass} type="submit" disabled={pending}>
+      <button className={buttonClass} type="submit" disabled={pending} aria-busy={pending}>
         {pending ? "Saving…" : "Send the review"}
       </button>
       {error ? <p className="text-[0.9375rem] leading-7 text-navy">{error}</p> : null}
@@ -374,7 +374,7 @@ function HandoverCode({ bookingId }: { bookingId: string }) {
       <button
         type="button"
         className={buttonClass}
-        disabled={pending}
+        disabled={pending} aria-busy={pending}
         onClick={() => {
           setPending(true);
           setError("");
@@ -414,7 +414,7 @@ function Bill({ bookingId }: { bookingId: string }) {
       <button
         type="button"
         className={buttonClass}
-        disabled={pending}
+        disabled={pending} aria-busy={pending}
         onClick={() => {
           const box = document.querySelector<HTMLInputElement>("input[name=deposit]");
           if (!box?.checked) {
@@ -475,7 +475,7 @@ function Bill({ bookingId }: { bookingId: string }) {
             accept="image/jpeg,image/png"
           />
         </label>
-        <button type="submit" className={buttonClass} disabled={pending}>
+        <button type="submit" className={buttonClass} disabled={pending} aria-busy={pending}>
           Open a dispute
         </button>
       </form>
@@ -506,11 +506,11 @@ function SosButton({ bookingId }: { bookingId: string }) {
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   return (
-    <div className="flex flex-col gap-2">
+    <div id="sos" className="flex scroll-mt-24 flex-col gap-2">
       <button
         type="button"
         className={buttonClass}
-        disabled={pending}
+        disabled={pending} aria-busy={pending}
         onClick={async () => {
           setPending(true);
           setError("");

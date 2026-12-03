@@ -3,8 +3,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { KM_MAX, KM_MIN, PRICE_MAX, PRICE_STEP } from "../lib/search-limits";
+import { startProgress } from "./nav-progress";
+import { useRange } from "./result-range";
 
 /** A filter that is a link: it keeps the rest of the search as it is. */
 export type FilterLink = { label: string; href: string; on: boolean; art?: string };
@@ -18,8 +20,6 @@ export type FilterState = {
   q: string;
   min: string;
   max: string;
-  km: string;
-  near: boolean;
 };
 
 type Change = Record<string, string | null>;
@@ -27,6 +27,7 @@ type Change = Record<string, string | null>;
 function useGo(params: string) {
   const router = useRouter();
   return (change: Change) => {
+    startProgress();
     const next = new URLSearchParams(params);
     for (const [key, value] of Object.entries(change)) {
       if (value) next.set(key, value);
@@ -41,7 +42,7 @@ export function FilterPanel(props: FilterState) {
   return (
     <aside
       aria-label="Filters"
-      className="sticky top-24 hidden max-h-[calc(100dvh-7rem)] overflow-y-auto rounded-[22px] border border-line bg-white p-5 lg:block"
+      className="sticky top-24 hidden max-h-[calc(100dvh-7rem)] overflow-y-auto rounded-[22px] [scrollbar-width:none] border border-line bg-white p-5 lg:block"
     >
       <PanelHead clearHref={props.clearHref} />
       <Group label="Vehicle type">
@@ -49,13 +50,12 @@ export function FilterPanel(props: FilterState) {
       </Group>
       <PriceRange {...props} />
       <DistanceRange {...props} />
-      <NearYou {...props} />
     </aside>
   );
 }
 
 /** Smaller screens: the count, the sort, and a Filters button that opens a sheet. */
-export function FilterSheet({ heading, ...props }: FilterState & { heading: string }) {
+export function FilterSheet({ heading, ...props }: FilterState & { heading: ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const go = useGo(props.params);
   const sort = props.sorts.find((row) => row.on) ?? props.sorts[0];
@@ -78,7 +78,7 @@ export function FilterSheet({ heading, ...props }: FilterState & { heading: stri
       <button
         type="button"
         onClick={open}
-        className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-1/2 z-20 inline-flex min-h-12 -translate-x-1/2 items-center gap-2 rounded-full! bg-navy px-6 text-[0.9375rem] font-bold text-white shadow-[0_10px_24px_rgba(9,20,50,0.35)] md:bottom-6"
+        className="fixed bottom-[calc(5.75rem+env(safe-area-inset-bottom))] left-1/2 z-20 inline-flex min-h-12 -translate-x-1/2 items-center gap-2 rounded-full! bg-navy px-6 text-[0.9375rem] font-bold text-white shadow-[0_10px_24px_rgba(9,20,50,0.35)] md:bottom-6"
       >
         <Glyph className="size-5">
           <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
@@ -105,7 +105,10 @@ export function FilterSheet({ heading, ...props }: FilterState & { heading: stri
             dialog.current?.close();
           }}
         >
-          <span aria-hidden="true" className="mx-auto mb-4 block h-1.5 w-11 rounded-full bg-line" />
+          <span
+            aria-hidden="true"
+            className="mx-auto mb-4 block h-1.5 w-11 rounded-full bg-line"
+          />
           <PanelHead clearHref={props.clearHref} />
           <div className="max-md:hidden">
             <Group label="Vehicle type">
@@ -121,7 +124,9 @@ export function FilterSheet({ heading, ...props }: FilterState & { heading: stri
                   scroll={false}
                   aria-current={row.on ? "true" : undefined}
                   className={`inline-flex min-h-10 items-center rounded-full border px-4 text-sm font-semibold ${
-                    row.on ? "border-[#9fc0fb] bg-sky text-blue" : "border-[#dfe7f5] text-navy"
+                    row.on
+                      ? "border-[#9fc0fb] bg-sky text-blue"
+                      : "border-[#dfe7f5] text-navy"
                   }`}
                 >
                   {row.label}
@@ -142,7 +147,6 @@ export function FilterSheet({ heading, ...props }: FilterState & { heading: stri
               className="w-full"
             />
           </Group>
-          <NearYou {...props} />
           <button
             type="submit"
             className="mt-5 inline-flex min-h-13 w-full items-center justify-center bg-blue px-5 text-base font-bold text-white"
@@ -167,7 +171,9 @@ export function ChangeDates({ editHref }: { editHref: string }) {
           router.push(editHref);
           return;
         }
-        const input = document.querySelector<HTMLInputElement>('#trip input[name="pickup"]');
+        const input = document.querySelector<HTMLInputElement>(
+          '#trip input[name="pickup"]',
+        );
         input?.focus();
         try {
           input?.showPicker();
@@ -249,15 +255,25 @@ function TypeList({ types }: { types: FilterLink[] }) {
 }
 
 const rupees = (value: number) =>
-  value >= PRICE_MAX ? `₹${PRICE_MAX.toLocaleString("en-IN")}+` : `₹${value.toLocaleString("en-IN")}`;
+  value >= PRICE_MAX
+    ? `₹${PRICE_MAX.toLocaleString("en-IN")}+`
+    : `₹${value.toLocaleString("en-IN")}`;
 
 function PriceRange({ params, min, max }: FilterState) {
   const go = useGo(params);
   const from = clamp(Number(min) || 0, 0, PRICE_MAX - PRICE_STEP);
-  const to = max ? clamp(Number(max) || PRICE_MAX, from + PRICE_STEP, PRICE_MAX) : PRICE_MAX;
-  const [[low, high], setRange] = useSynced<[number, number]>([from, to], `${from}-${to}`);
+  const to = max
+    ? clamp(Number(max) || PRICE_MAX, from + PRICE_STEP, PRICE_MAX)
+    : PRICE_MAX;
+  const [[low, high], setRange] = useSynced<[number, number]>(
+    [from, to],
+    `${from}-${to}`,
+  );
   const commit = () =>
-    go({ min: low > 0 ? String(low) : null, max: high < PRICE_MAX ? String(high) : null });
+    go({
+      min: low > 0 ? String(low) : null,
+      max: high < PRICE_MAX ? String(high) : null,
+    });
   return (
     <Group label="Price per day">
       <div className="flex justify-between text-[0.9375rem] font-extrabold">
@@ -291,24 +307,29 @@ function PriceRange({ params, min, max }: FilterState) {
   );
 }
 
-function DistanceRange({ params, km, near }: FilterState) {
-  const go = useGo(params);
-  const start = km ? clamp(Number(km) || KM_MAX, KM_MIN, KM_MAX) : KM_MAX;
-  const [value, setValue] = useSynced(start, String(start));
-  const label = value >= KM_MAX ? "Any distance" : `Within ${value} km`;
+function DistanceRange({ params }: FilterState) {
+  const router = useRouter();
+  const { km, setKm } = useRange();
+  const label = km >= KM_MAX ? "Any distance" : `Within ${km} km`;
   return (
-    <Group label={near ? "Distance from you" : "Distance from the town"}>
+    <Group label="Distance from the town">
       <p className="text-[0.9375rem] font-extrabold">{label}</p>
-      <Track from={0} to={(value - KM_MIN) / (KM_MAX - KM_MIN)}>
+      <Track from={0} to={(km - KM_MIN) / (KM_MAX - KM_MIN)}>
         <Thumb
           label="Distance"
           text={label}
           min={KM_MIN}
           max={KM_MAX}
           step={1}
-          value={value}
-          onInput={setValue}
-          onCommit={() => go({ km: value < KM_MAX ? String(value) : null })}
+          value={km}
+          onInput={setKm}
+          // The list has already changed: this only puts the distance in the address.
+          onCommit={() => {
+            const next = new URLSearchParams(params);
+            if (km < KM_MAX) next.set("km", String(km));
+            else next.delete("km");
+            router.replace(`/search?${next}`, { scroll: false });
+          }}
         />
       </Track>
       <Ends left={`${KM_MIN} km`} right="Any" />
@@ -316,7 +337,15 @@ function DistanceRange({ params, km, near }: FilterState) {
   );
 }
 
-function Track({ from, to, children }: { from: number; to: number; children: ReactNode }) {
+function Track({
+  from,
+  to,
+  children,
+}: {
+  from: number;
+  to: number;
+  children: ReactNode;
+}) {
   return (
     <div className="range-track">
       <span aria-hidden="true" className="range-line">
@@ -382,75 +411,6 @@ function Ends({ left, right }: { left: string; right: string }) {
     <div className="flex justify-between text-xs text-muted">
       <span>{left}</span>
       <span>{right}</span>
-    </div>
-  );
-}
-
-function NearYou({ params, near }: FilterState) {
-  const go = useGo(params);
-  const id = useId();
-  const [locating, setLocating] = useState(false);
-  const [error, setError] = useState("");
-
-  function locate() {
-    setError("");
-    if (!("geolocation" in navigator)) {
-      setError("This browser cannot share a location.");
-      return;
-    }
-    setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        setLocating(false);
-        go({
-          lat: position.coords.latitude.toFixed(5),
-          lng: position.coords.longitude.toFixed(5),
-        });
-      },
-      () => {
-        setLocating(false);
-        setError("Location was not shared. Distance stays from the town.");
-      },
-    );
-  }
-
-  return (
-    <div className="mt-5 border-t border-line pt-4">
-      <div className="flex items-center justify-between gap-3">
-        <span className="flex min-w-0 items-start gap-2.5">
-          <Glyph className="mt-0.5 size-5 shrink-0 text-blue">
-            <circle cx="12" cy="12" r="6" />
-            <path d="M12 2v4M12 18v4M2 12h4M18 12h4" />
-          </Glyph>
-          <span className="flex flex-col">
-            <span id={id} className="text-[0.9375rem] font-bold">
-              Near you
-            </span>
-            <span className="text-xs text-muted">
-              {locating ? "Finding you…" : "Measure from your location"}
-            </span>
-          </span>
-        </span>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={near}
-          aria-labelledby={id}
-          onClick={() => (near ? go({ lat: null, lng: null }) : locate())}
-          className={`relative h-7 w-12 shrink-0 rounded-full! ${near ? "bg-[#0755e8]" : "bg-[#cbd5e1]"}`}
-        >
-          <span
-            className={`absolute top-1 left-1 size-5 rounded-full bg-white shadow transition-transform ${
-              near ? "translate-x-5" : ""
-            }`}
-          />
-        </button>
-      </div>
-      {error ? (
-        <p className="mt-2 text-sm text-muted" role="status">
-          {error}
-        </p>
-      ) : null}
     </div>
   );
 }

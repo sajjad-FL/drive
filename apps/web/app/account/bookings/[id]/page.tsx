@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { Loader } from "../../../../components/loader";
 import { notFound } from "next/navigation";
 import { PayButton } from "../../../../components/pay";
 import { PageMain, TextLink } from "../../../../components/page-main";
@@ -18,11 +19,7 @@ export const metadata = pageMeta({
 
 export default function BookingPage({ params }: { params: Promise<{ id: string }> }) {
   return (
-    <Suspense
-      fallback={
-        <p className="mx-auto max-w-lg px-4 py-8 text-lg">Loading the booking…</p>
-      }
-    >
+    <Suspense fallback={<Loader label="Loading the booking…" />}>
       <Booking params={params} />
     </Suspense>
   );
@@ -84,7 +81,9 @@ async function Booking({ params }: { params: Promise<{ id: string }> }) {
         </section>
       ) : null}
       <section className="flex flex-col gap-4 rounded-[24px] border border-line bg-white p-5 shadow-[0_8px_28px_rgba(9,38,91,0.06)] sm:p-6">
-        <span className={`self-start rounded-full px-3 py-1 text-xs font-extrabold ${tone}`}>
+        <span
+          className={`self-start rounded-full px-3 py-1 text-xs font-extrabold ${tone}`}
+        >
           {statusLabel(booking.status)}
         </span>
         <h1 className="text-3xl font-black tracking-tight text-navy">{name}</h1>
@@ -93,7 +92,10 @@ async function Booking({ params }: { params: Promise<{ id: string }> }) {
             <span className="text-xs font-bold text-muted">Pickup</span>
             <span className="text-sm font-bold">{formatWhen(booking.pickupAt)}</span>
           </p>
-          <span aria-hidden="true" className="flex size-8 items-center justify-center rounded-full bg-navy-deep text-sm text-white">
+          <span
+            aria-hidden="true"
+            className="flex size-8 items-center justify-center rounded-full bg-navy-deep text-sm text-white"
+          >
             →
           </span>
           <p className="flex flex-col rounded-xl bg-mist px-3 py-2.5 text-right">
@@ -112,7 +114,10 @@ async function Booking({ params }: { params: Promise<{ id: string }> }) {
         <h2 className="text-lg font-extrabold">Price details</h2>
         <ul className="flex flex-col divide-y divide-line text-sm">
           {booking.price.lines.map((line) => (
-            <li key={line.code} className="flex items-baseline justify-between gap-4 py-2.5">
+            <li
+              key={line.code}
+              className="flex items-baseline justify-between gap-4 py-2.5"
+            >
               <span>
                 {line.label}
                 <span className="block text-xs text-muted">{line.detail}</span>

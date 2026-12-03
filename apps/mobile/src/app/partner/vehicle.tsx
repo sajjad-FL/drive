@@ -102,14 +102,16 @@ function Editor({
   const [brand, setBrand] = useState(vehicle?.brand ?? "");
   const [model, setModel] = useState(vehicle?.model ?? "");
   const [registration, setRegistration] = useState(vehicle?.registrationNumber ?? "");
-  const [hour, setHour] = useState(vehicle ? rupeeInput(vehicle.pricePerHourPaise) : "");
   const [day, setDay] = useState(vehicle ? rupeeInput(vehicle.pricePerDayPaise) : "");
-  const [week, setWeek] = useState(vehicle ? rupeeInput(vehicle.pricePerWeekPaise) : "");
+  // Left empty, the half day is half the day price.
+  const [halfDay, setHalfDay] = useState(
+    vehicle && vehicle.pricePerHalfDayPaise !== Math.round(vehicle.pricePerDayPaise / 2)
+      ? rupeeInput(vehicle.pricePerHalfDayPaise)
+      : "",
+  );
   const [deposit, setDeposit] = useState(vehicle ? rupeeInput(vehicle.depositPaise) : "");
-  const [km, setKm] = useState(vehicle ? String(vehicle.includedKmPerDay) : "");
-  const [extra, setExtra] = useState(vehicle ? rupeeInput(vehicle.extraKmRatePaise) : "");
   const [late, setLate] = useState(
-    vehicle ? rupeeInput(vehicle.lateFeePerHourPaise) : "",
+    vehicle ? rupeeInput(vehicle.lateFeePerHourPaise) : LATE_FEE_RUPEES,
   );
   const [fuel, setFuel] = useState(vehicle?.fuelRule || "full_to_full");
   const [shots, setShots] = useState<Shot[]>([]);
@@ -155,30 +157,18 @@ function Editor({
       <Field label={t("brand")} value={brand} onChange={setBrand} />
       <Field label={t("model")} value={model} onChange={setModel} />
       <Field label={t("registration")} value={registration} onChange={setRegistration} />
-      <Field
-        label={t("perHour")}
-        value={hour}
-        onChange={setHour}
-        keyboard="decimal-pad"
-      />
       <Field label={t("perDay")} value={day} onChange={setDay} keyboard="decimal-pad" />
       <Field
-        label={t("perWeek")}
-        value={week}
-        onChange={setWeek}
+        label={t("perHalfDay")}
+        value={halfDay}
+        onChange={setHalfDay}
         keyboard="decimal-pad"
       />
+      <Text style={page.body}>{t("halfDayRule")}</Text>
       <Field
         label={t("deposit")}
         value={deposit}
         onChange={setDeposit}
-        keyboard="decimal-pad"
-      />
-      <Field label={t("includedKm")} value={km} onChange={setKm} keyboard="number-pad" />
-      <Field
-        label={t("extraKmPrice")}
-        value={extra}
-        onChange={setExtra}
         keyboard="decimal-pad"
       />
       <Field
@@ -227,12 +217,9 @@ function Editor({
             brand,
             model,
             registration,
-            hour,
             day,
-            week,
+            halfDay,
             deposit,
-            km,
-            extra,
             late,
             fuel,
             photos: kept,
@@ -258,35 +245,32 @@ function Editor({
   );
 }
 
+/** A late hour costs this much unless the shop sets its own. */
+const LATE_FEE_RUPEES = "100";
+
 function readInput(input: {
   pickupPointId: string;
   type: string;
   brand: string;
   model: string;
   registration: string;
-  hour: string;
   day: string;
-  week: string;
+  halfDay: string;
   deposit: string;
-  km: string;
-  extra: string;
   late: string;
   fuel: string;
   photos: string[];
 }): VehicleInput | null {
-  const pricePerHourPaise = rupeesToPaise(input.hour);
   const pricePerDayPaise = rupeesToPaise(input.day);
-  const pricePerWeekPaise = rupeesToPaise(input.week);
+  const halfDayPaise = input.halfDay.trim() === "" ? null : rupeesToPaise(input.halfDay);
   const depositPaise = rupeesToPaise(input.deposit);
-  const extraKmRatePaise = rupeesToPaise(input.extra);
   const lateFeePerHourPaise = rupeesToPaise(input.late);
   if (
-    !/^\d+$/.test(input.km) ||
-    pricePerHourPaise === null ||
     pricePerDayPaise === null ||
-    pricePerWeekPaise === null ||
+    pricePerDayPaise === 0 ||
+    (input.halfDay.trim() !== "" && halfDayPaise === null) ||
+    (halfDayPaise ?? 0) > pricePerDayPaise ||
     depositPaise === null ||
-    extraKmRatePaise === null ||
     lateFeePerHourPaise === null ||
     input.brand.trim() === "" ||
     input.model.trim() === "" ||
@@ -301,12 +285,14 @@ function readInput(input: {
     model: input.model.trim(),
     registrationNumber: input.registration.trim(),
     photos: input.photos,
-    pricePerHourPaise,
+    // Rent is by the day and the half day: no hourly, weekly or kilometre rates.
+    pricePerHourPaise: 0,
     pricePerDayPaise,
-    pricePerWeekPaise,
+    pricePerHalfDayPaise: halfDayPaise ?? Math.round(pricePerDayPaise / 2),
+    pricePerWeekPaise: 0,
     depositPaise,
-    includedKmPerDay: Number(input.km),
-    extraKmRatePaise,
+    includedKmPerDay: 0,
+    extraKmRatePaise: 0,
     lateFeePerHourPaise,
     fuelRule: input.fuel,
   };

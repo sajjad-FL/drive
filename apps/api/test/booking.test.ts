@@ -31,10 +31,9 @@ describe("price quote", () => {
     const pickupAt = new Date("2026-12-01T04:00:00.000Z");
     const quote = quotePrice({
       pickupAt,
-      returnAt: new Date(pickupAt.getTime() + 10 * hour),
-      pricePerHourPaise: 10_000,
+      returnAt: new Date(pickupAt.getTime() + 30 * hour),
       pricePerDayPaise: 50_000,
-      pricePerWeekPaise: 300_000,
+      pricePerHalfDayPaise: 30_000,
       depositPaise: 20_000,
       distanceMetres: 2_500,
       bookingFeeBps: settings.bookingFeeBps,
@@ -48,8 +47,11 @@ describe("price quote", () => {
       "partner_payable",
       "deposit",
     ]);
-    expect(quote.rentPaise).toBe(50_000);
+    // 30 hours: one day and a half day.
+    expect(quote.rentPaise).toBe(80_000);
     expect(quote.rentDays).toBe(1);
+    expect(quote.rentHours).toBe(12);
+    expect(quote.lines[0]?.detail).toBe("1½ days");
     expect(quote.deliveryFeePaise).toBe(
       Math.round((2_500 * settings.deliveryFeePerKmPaise) / 1000),
     );
@@ -66,38 +68,49 @@ describe("price quote", () => {
     const waived = quotePrice({
       pickupAt,
       returnAt: new Date(pickupAt.getTime() + 90 * 60_000),
-      pricePerHourPaise: 1_000,
       pricePerDayPaise: 50_000,
-      pricePerWeekPaise: 300_000,
       depositPaise: 0,
       distanceMetres: 2_500,
       bookingFeeBps: 0,
       deliveryFeePerKmPaise: 0,
     });
-    expect(waived.rentHours).toBe(2);
-    expect(waived.rentPaise).toBe(2_000);
+    // 90 minutes is a half day, at half the day price when the shop sets none.
+    expect(waived.rentHours).toBe(12);
+    expect(waived.rentPaise).toBe(25_000);
+    expect(waived.lines[0]?.detail).toBe("Half day");
     expect(waived.bookingFeePaise).toBe(0);
     expect(waived.deliveryFeePaise).toBe(0);
   });
 
-  it("uses a week when that costs less than extra days", () => {
+  it("counts a started half day in full, and a half day never costs more than a day", () => {
     const settings = new Settings(initialSettings);
     const pickupAt = new Date("2026-12-01T04:00:00.000Z");
     const quote = quotePrice({
       pickupAt,
-      returnAt: new Date(pickupAt.getTime() + 8 * 24 * hour),
-      pricePerHourPaise: 10_000,
+      returnAt: new Date(pickupAt.getTime() + 13 * hour),
       pricePerDayPaise: 50_000,
-      pricePerWeekPaise: 300_000,
+      pricePerHalfDayPaise: 60_000,
       depositPaise: 20_000,
       distanceMetres: 0,
       bookingFeeBps: settings.bookingFeeBps,
       deliveryFeePerKmPaise: settings.deliveryFeePerKmPaise,
     });
-    expect(quote.rentWeeks).toBe(1);
+    // 13 hours is past a half day, so it is a whole day.
+    expect(quote.rentWeeks).toBe(0);
     expect(quote.rentDays).toBe(1);
     expect(quote.rentHours).toBe(0);
-    expect(quote.rentPaise).toBe(350_000);
+    expect(quote.rentPaise).toBe(50_000);
+    const half = quotePrice({
+      pickupAt,
+      returnAt: new Date(pickupAt.getTime() + 12 * hour),
+      pricePerDayPaise: 50_000,
+      pricePerHalfDayPaise: 60_000,
+      depositPaise: 0,
+      distanceMetres: 0,
+      bookingFeeBps: 0,
+      deliveryFeePerKmPaise: 0,
+    });
+    expect(half.rentPaise).toBe(50_000);
     expect(quote.bookingFeePaise).toBe(
       bookingFeePaise(quote.rentPaise, settings.bookingFeeBps),
     );

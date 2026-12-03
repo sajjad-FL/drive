@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
+import { VehicleLoader } from "../../../components/loader";
 import { BookButton } from "../../../components/book-button";
 import { JsonLd } from "../../../components/json-ld";
 import { PageMain, TextLink } from "../../../components/page-main";
@@ -57,7 +58,7 @@ export async function generateMetadata({
   const town = townInAddress(vehicle.pickupPoint.address);
   return pageMeta({
     title: `Rent ${vehicle.brand} ${vehicle.model}${town ? ` in ${town.name}` : ""}, ${vehicle.partner.shopName}`,
-    description: `Rent a ${vehicle.brand} ${vehicle.model}${town ? ` in ${town.name}` : ""} from ${vehicle.partner.shopName} at ${formatPaise(vehicle.pricePerDayPaise)} a day, with ${vehicle.includedKmPerDay} km a day included.${vehicle.reviewCount > 0 ? ` Rated ${reviewLabel(vehicle.reviewCount, vehicle.rating)}.` : ""}`,
+    description: `Rent a ${vehicle.brand} ${vehicle.model}${town ? ` in ${town.name}` : ""} from ${vehicle.partner.shopName} at ${formatPaise(vehicle.pricePerDayPaise)} a day, or ${formatPaise(vehicle.pricePerHalfDayPaise)} for 12 hours.${vehicle.reviewCount > 0 ? ` Rated ${reviewLabel(vehicle.reviewCount, vehicle.rating)}.` : ""}`,
     path: vehiclePath(vehicle),
     image: vehicle.photos[0]?.url,
   });
@@ -72,9 +73,7 @@ export default function VehiclePage({
 }) {
   return (
     <Suspense
-      fallback={
-        <p className="mx-auto w-full max-w-lg px-4 py-8 text-lg">Loading this vehicle…</p>
-      }
+      fallback={<VehicleLoader />}
     >
       <Vehicle params={params} searchParams={searchParams} />
     </Suspense>
@@ -199,7 +198,7 @@ async function Vehicle({
           <ul className="grid grid-cols-4 divide-x divide-line border-y border-line py-3 text-[max(0.8125rem,12px)] text-navy">
             <Spec icon="kind">{KINDS[vehicle.type] ?? vehicle.type}</Spec>
             <Spec icon="fuel">{vehicle.fuelRule === "same_level" ? "Same fuel" : "Full tank"}</Spec>
-            <Spec icon="road">{vehicle.includedKmPerDay} km/day</Spec>
+            <Spec icon="road">{formatPaise(vehicle.pricePerHalfDayPaise)} / 12 h</Spec>
             <Spec icon="lock">{formatPaise(vehicle.depositPaise)} deposit</Spec>
           </ul>
           <Link
@@ -228,7 +227,7 @@ async function Vehicle({
             <h2 className="text-xl font-extrabold tracking-tight text-navy">About this vehicle</h2>
             <ul className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-[0.9375rem] text-navy">
               <Check>Verified dealer</Check>
-              <Check>{vehicle.includedKmPerDay} km a day included</Check>
+              <Check>No kilometre limit</Check>
               <Check>{vehicle.fuelRule === "same_level" ? "Same fuel level back" : "Full tank back"}</Check>
               <Check>Refundable deposit</Check>
             </ul>
@@ -305,8 +304,9 @@ async function Vehicle({
         <ul className="flex list-disc flex-col gap-2 pl-5 text-base leading-7 text-navy/80 marker:text-blue">
           <li>{fuelLabel(vehicle.fuelRule)}</li>
           <li>
-            {vehicle.includedKmPerDay} km a day are included. Extra kilometres are{" "}
-            {formatPaise(vehicle.extraKmRatePaise)} each, paid to the shop.
+            Rent is by the day ({formatPaise(vehicle.pricePerDayPaise)}) and the half day of 12
+            hours ({formatPaise(vehicle.pricePerHalfDayPaise)}). Over 12 hours counts as a full
+            day. There is no kilometre charge.
           </li>
           <li>
             A late return is {formatPaise(vehicle.lateFeePerHourPaise)} an hour, paid to

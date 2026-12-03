@@ -53,7 +53,7 @@ export default function RefundsPage() {
         </ul>
         <p>
           One date change is free when you ask early enough and the vehicle is still free.
-          Extra kilometres, late fees, and damage are paid to the shop. They are not a
+          Late fees and damage are paid to the shop. They are not a
           refund.
         </p>
       </InfoCard>

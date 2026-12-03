@@ -29,6 +29,7 @@ export type VehicleInput = {
   pricePerHourPaise: number;
   pricePerDayPaise: number;
   pricePerWeekPaise: number;
+  pricePerHalfDayPaise?: number;
   depositPaise: number;
   includedKmPerDay: number;
   extraKmRatePaise: number;
@@ -43,6 +44,8 @@ export type DocumentInput = {
   vehicleTypes: VehicleType[];
   consentPurpose?: string;
   vehicleId?: string;
+  /** The name on a driving licence. It becomes the account name. */
+  fullName?: string;
 };
 
 export function createCatalogService(stores: CatalogStores) {
@@ -163,6 +166,8 @@ export function createCatalogService(stores: CatalogStores) {
       now: Date,
     ): Promise<DocumentRecordView> {
       if (actor.role === "admin") throw new HttpError(403, "Forbidden");
+      const fullName = input.fullName?.trim() ?? "";
+      if (fullName) await stores.users.setName(actor.userId, fullName);
       return saveDocument(stores, {
         ownerType: "user",
         ownerId: actor.userId,
@@ -173,6 +178,32 @@ export function createCatalogService(stores: CatalogStores) {
         consentPurpose: input.consentPurpose ?? "",
         now,
       });
+    },
+
+    /** The signer's newest driving licence, without its file. Null when none was sent. */
+    async drivingLicence(actor: Actor): Promise<{
+      /** Empty until the person gives a name with their licence. */
+      name: string;
+      reviewStatus: DocumentRecordView["reviewStatus"];
+      reviewReason: string;
+      vehicleTypes: VehicleType[];
+      expiresAt: Date;
+    } | null> {
+      const papers = await stores.documents.listForOwners([actor.userId]);
+      const licences = papers
+        .filter((paper) => paper.ownerType === "user" && paper.type === "driving_licence")
+        .sort((left, right) => right.expiresAt.getTime() - left.expiresAt.getTime());
+      // A rejected one shows only when it is all there is.
+      const newest =
+        licences.find((paper) => paper.reviewStatus !== "rejected") ?? licences[0];
+      if (!newest) return null;
+      return {
+        name: await nameOf(stores, actor.userId),
+        reviewStatus: newest.reviewStatus,
+        reviewReason: newest.reviewReason,
+        vehicleTypes: newest.vehicleTypes,
+        expiresAt: newest.expiresAt,
+      };
     },
 
     async addPartnerDocument(
@@ -551,4 +582,10 @@ async function assertOwnPickup(
 ): Promise<void> {
   const point = await stores.pickups.findById(pickupPointId);
   if (!point || point.partnerId !== partnerId) throw new HttpError(403, "Forbidden");
+}
+
+/** The account name, or empty while it is still the "Customer" a new account starts with. */
+async function nameOf(stores: CatalogStores, userId: string): Promise<string> {
+  const name = (await stores.users.find(userId))?.name?.trim() ?? "";
+  return name === "Customer" || name === "Deleted" ? "" : name;
 }

@@ -107,9 +107,12 @@ function LoginSteps({ onRestart }: { onRestart: () => void }) {
               />
             </label>
             {state.devCode ? (
-              <p className="-mt-2 text-sm text-muted">
-                Development code <span className="font-semibold text-navy">{state.devCode}</span>
-              </p>
+              <div className="-mt-1 flex items-center justify-between rounded-xl border border-blue/25 bg-blue/5 px-4 py-2.5 text-sm">
+                <span className="font-medium text-navy">Verification code</span>
+                <span className="font-mono text-base font-bold tracking-widest text-blue">
+                  {state.devCode}
+                </span>
+              </div>
             ) : null}
           </>
         )}
@@ -125,6 +128,7 @@ function LoginSteps({ onRestart }: { onRestart: () => void }) {
         <button
           type="submit"
           disabled={pending}
+          aria-busy={pending}
           className="inline-flex min-h-14 items-center justify-center gap-2.5 rounded-2xl bg-linear-to-r from-[#1a7bff] via-[#0a5ff0] to-[#2f4fe0] px-5 text-[1.0625rem] font-bold text-white shadow-[0_10px_24px_-8px_rgba(7,85,232,0.6)] hover:brightness-110 disabled:opacity-60 disabled:shadow-none"
         >
           {pending ? "Please wait…" : label}
@@ -145,6 +149,24 @@ function LoginSteps({ onRestart }: { onRestart: () => void }) {
           </button>
         )}
       </form>
+      {onPhone ? (
+        next === "/partner" ? (
+          <p className="border-t border-[#dfe7f5] pt-4 text-center text-sm text-muted">
+            After verifying your number, you&apos;ll continue to partner &amp; dealer
+            registration.
+          </p>
+        ) : (
+          <div className="flex flex-col items-center gap-2 border-t border-[#dfe7f5] pt-4 text-center">
+            <p className="text-sm text-muted">Own a rental shop?</p>
+            <Link
+              href="/login?mode=signup&next=%2Fpartner"
+              className="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-[#dfe7f5] bg-mist px-4 text-[0.9375rem] font-semibold text-navy transition hover:border-blue/40 hover:text-blue"
+            >
+              Register as a partner or dealer
+            </Link>
+          </div>
+        )
+      ) : null}
     </>
   );
 }

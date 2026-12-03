@@ -16,19 +16,16 @@ export function ResultCard({
   vehicle,
   dates,
   town,
-  near,
 }: {
   vehicle: Listing;
   dates?: string;
   town?: string;
-  near?: boolean;
 }) {
   const kind = KIND[vehicle.type] ?? vehicle.type;
   const photo = vehicle.photos[0];
   const art = ART[vehicle.type] ?? ART.scooter!;
-  const distance =
-    vehicle.distanceKm != null ? `${vehicle.distanceKm} km${near ? " away" : ""}` : "";
-  const where = [near ? "" : town, distance].filter(Boolean).join(" · ") || vehicle.pickupPoint.name;
+  const distance = vehicle.distanceKm != null ? `${vehicle.distanceKm} km` : "";
+  const where = [town, distance].filter(Boolean).join(" · ") || vehicle.pickupPoint.name;
   return (
     <article className="relative flex flex-col gap-3 rounded-[20px] border border-line bg-white p-3 shadow-[0_8px_28px_rgba(9,38,91,0.08)] sm:p-4">
       <div className="flex gap-3 sm:gap-4">
@@ -83,7 +80,7 @@ export function ResultCard({
             <Fact icon={<FuelIcon />}>
               {vehicle.fuelRule === "same_level" ? "Same fuel" : "Full tank"}
             </Fact>
-            <Fact icon={<RoadIcon />}>{vehicle.includedKmPerDay} km/day</Fact>
+            <Fact icon={<RoadIcon />}>{formatPaise(vehicle.pricePerHalfDayPaise)} / 12 h</Fact>
           </ul>
           <p className="mt-0.5 text-xl font-extrabold text-navy">
             {formatPaise(vehicle.pricePerDayPaise)}

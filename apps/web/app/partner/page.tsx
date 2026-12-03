@@ -2,6 +2,7 @@ import { CARS_ENABLED, RENTAL_LICENCE_CONSENT } from "@drivekhom/shared";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { RowsLoader } from "../../components/loader";
 import { DeleteAccountForm } from "../../components/delete-account-form";
 import {
   DeskFrame,
@@ -114,7 +115,7 @@ export default function PartnerPage({ searchParams }: PageProps<"/partner">) {
             phoneFooter={false}
             wide
           >
-            <p className="text-lg">Loading your shop…</p>
+            <RowsLoader label="Loading your shop…" />
           </DeskFrame>
         }
       >

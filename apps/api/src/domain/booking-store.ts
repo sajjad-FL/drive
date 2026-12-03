@@ -34,6 +34,7 @@ export type BookableVehicle = {
   pricePerHourPaise: number;
   pricePerDayPaise: number;
   pricePerWeekPaise: number;
+  pricePerHalfDayPaise?: number;
   depositPaise: number;
   includedKmPerDay: number;
   extraKmRatePaise: number;
@@ -83,6 +84,7 @@ export type PriceSnapshot = {
   pricePerHourPaise: number;
   pricePerDayPaise: number;
   pricePerWeekPaise: number;
+  pricePerHalfDayPaise?: number;
   extraKmRatePaise: number;
   lateFeePerHourPaise: number;
   includedKmPerDay: number;

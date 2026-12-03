@@ -177,6 +177,13 @@ describe("partner catalogue", () => {
 
   it("stores a driving licence only with consent and covered vehicle types", async () => {
     const memory = new MemoryCatalog();
+    memory.addUser({
+      id: "customer-1",
+      role: "customer",
+      verificationStatus: "approved",
+      reviewReason: "",
+      name: "Customer",
+    });
     const catalog = createCatalogService(memory);
     const saved = await catalog.addDrivingLicence(
       customer(),
@@ -186,11 +193,23 @@ describe("partner catalogue", () => {
         expiresAt: new Date("2027-01-01T00:00:00.000Z"),
         vehicleTypes: ["scooter"],
         consentPurpose: DRIVING_LICENCE_CONSENT,
+        fullName: "  Riya Das ",
       },
       now,
     );
     expect(saved.consentGivenAt).toEqual(now);
     expect(saved.reviewStatus).toBe("pending");
+    expect(await catalog.drivingLicence(customer("customer-2"))).toBeNull();
+    // The account page reads the status, never the file.
+    // The name on the licence becomes the account name.
+    expect((await memory.users.find("customer-1"))?.name).toBe("Riya Das");
+    expect(await catalog.drivingLicence(customer())).toEqual({
+      name: "Riya Das",
+      reviewStatus: "pending",
+      reviewReason: "",
+      vehicleTypes: ["scooter"],
+      expiresAt: new Date("2027-01-01T00:00:00.000Z"),
+    });
     await expect(
       catalog.addDrivingLicence(
         customer(),

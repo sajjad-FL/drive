@@ -326,10 +326,12 @@ export default function VehicleScreen() {
 
         <Card>
           <Text style={type.h3}>{t("rideRules")}</Text>
-          <Rule text={fill(t("included"), { km: String(vehicle.includedKmPerDay) })} />
           <Rule
-            text={fill(t("extraKm"), { price: formatPaise(vehicle.extraKmRatePaise) })}
+            text={fill(t("halfDayPrice"), {
+              price: formatPaise(vehicle.pricePerHalfDayPaise),
+            })}
           />
+          <Rule text={t("halfDayRule")} />
           <Rule
             text={fill(t("lateFee"), { price: formatPaise(vehicle.lateFeePerHourPaise) })}
           />

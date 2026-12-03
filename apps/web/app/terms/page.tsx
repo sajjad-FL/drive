@@ -39,8 +39,8 @@ export default function TermsPage() {
         </p>
         <p>
           The booking fee is paid in the app. The rest of the rent and the refundable
-          deposit are paid to the shop at pickup. Extra kilometres, a late return, and
-          damage are also paid to the shop and recorded on the booking.
+          deposit are paid to the shop at pickup. Rent is by the day and the half day of
+          12 hours. A late return and damage are also paid to the shop and recorded on the booking.
         </p>
       </InfoCard>
       <RelatedPages hrefs={["/privacy", "/refunds", "/how-it-works"]} />

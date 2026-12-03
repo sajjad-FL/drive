@@ -12,7 +12,7 @@ import { MemoryBookingStore } from "../src/domain/booking-memory.js";
 import type { PriceSettings, StoredBooking } from "../src/domain/booking-store.js";
 import { createCatalogService } from "../src/domain/catalog.js";
 import { MemoryCatalog } from "../src/domain/catalog-memory.js";
-import { memoryPushTokens } from "../src/routes/notifications.js";
+import { memoryInbox, memoryPushTokens } from "../src/routes/notifications.js";
 import { MemoryObjectStorage } from "../src/storage/memory.js";
 import { createUploadService } from "../src/storage/uploads.js";
 import { Settings, initialSettings } from "../src/models/system.js";
@@ -72,6 +72,7 @@ function world() {
   });
   const bookings = new MemoryBookingStore(priced());
   const tokens = memoryPushTokens();
+  const inbox = memoryInbox();
   const app = createApp(
     env,
     auth,
@@ -81,8 +82,13 @@ function world() {
     createBookingService(bookings),
     undefined,
     tokens,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    inbox,
   );
-  return { app, sms, stores, auth, memory, storage, bookings, tokens, now };
+  return { app, sms, stores, auth, memory, storage, bookings, tokens, inbox, now };
 }
 
 async function login(stack: ReturnType<typeof world>, phone: string) {
@@ -290,5 +296,47 @@ describe("account deletion", () => {
     await expect(stack.auth.authenticate(session.accessToken)).rejects.toMatchObject({
       statusCode: 401,
     });
+  });
+});
+
+describe("notification inbox", () => {
+  it("shows only the signed-in person's updates and marks those read", async () => {
+    const stack = world();
+    const session = await login(stack, "+919100000211");
+    const mine = stack.inbox.add({
+      userId: session.user.id,
+      title: "Booking confirmed",
+      body: "Partner accepted",
+      href: "/bookings/abc",
+    });
+    const theirs = stack.inbox.add({
+      userId: "f".repeat(24),
+      title: "Secret",
+      body: "Not yours",
+    });
+    const listed = await request(stack.app)
+      .get("/notifications")
+      .set("Authorization", `Bearer ${session.accessToken}`);
+    expect(listed.status).toBe(200);
+    expect(listed.body.notifications).toEqual([
+      expect.objectContaining({
+        id: mine,
+        title: "Booking confirmed",
+        body: "Partner accepted",
+        href: "/bookings/abc",
+        read: false,
+      }),
+    ]);
+    const read = await request(stack.app)
+      .post("/notifications/read")
+      .set("Authorization", `Bearer ${session.accessToken}`)
+      .send({ ids: [mine, theirs] });
+    expect(read.status).toBe(200);
+    const again = await request(stack.app)
+      .get("/notifications")
+      .set("Authorization", `Bearer ${session.accessToken}`);
+    expect(again.body.notifications[0].read).toBe(true);
+    const hidden = await stack.inbox.list("f".repeat(24));
+    expect(hidden[0]?.read).toBe(false);
   });
 });

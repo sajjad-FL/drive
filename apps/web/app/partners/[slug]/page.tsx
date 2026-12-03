@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
+import { Loader } from "../../../components/loader";
 import { CARS_ENABLED } from "@drivekhom/shared";
 import { JsonLd } from "../../../components/json-ld";
 import { Icon } from "../../../components/brand";
@@ -67,9 +68,7 @@ export default function PartnerPage({
 }) {
   return (
     <Suspense
-      fallback={
-        <p className="mx-auto w-full max-w-lg px-4 py-8 text-lg">Loading this shop…</p>
-      }
+      fallback={<Loader label="Loading this shop…" />}
     >
       <Shop params={params} searchParams={searchParams} />
     </Suspense>

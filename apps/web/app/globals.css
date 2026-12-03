@@ -368,7 +368,7 @@ body:has([data-wide]:not([style*="display: none"], [style*="display: none"] *)) 
     display: none;
   }
   .page-shell {
-    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+    padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
   }
   body:has([data-app-bar][data-hide-tabs]:not([style*="display: none"], [style*="display: none"] *)) .page-shell {
     padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
@@ -484,4 +484,87 @@ body:has(.desk:not([style*="display: none"], [style*="display: none"] *)) .foote
 }
 .range-track input:focus-visible::-moz-range-thumb {
   outline: 3px solid rgba(7, 85, 232, 0.35);
+}
+
+/* Loaders: the ring with the car, the top bar, busy buttons, and grey shapes. */
+@keyframes turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+@keyframes nav-progress {
+  from {
+    transform: scaleX(0.05);
+  }
+  to {
+    transform: scaleX(0.92);
+  }
+}
+.loader-ring {
+  position: relative;
+  display: grid;
+  width: 4.5rem;
+  height: 4.5rem;
+  place-items: center;
+  color: #0755e8;
+}
+.loader-ring::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 99px;
+  background: conic-gradient(rgba(7, 85, 232, 0) 10%, #2d8cff 60%, #0546c2);
+  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 6px), #000 calc(100% - 5px));
+  mask: radial-gradient(closest-side, transparent calc(100% - 6px), #000 calc(100% - 5px));
+  animation: turn 0.9s linear infinite;
+}
+.loader-ring svg {
+  width: 2rem;
+}
+.bone {
+  background: linear-gradient(90deg, #e6edf8 25%, #f3f7fd 45%, #e6edf8 65%) 0 0 / 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+.nav-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 60;
+  height: 3px;
+  pointer-events: none;
+}
+.nav-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: 0 99px 99px 0;
+  background: linear-gradient(90deg, #2d8cff, #0755e8);
+  box-shadow: 0 0 10px rgba(45, 140, 255, 0.6);
+  transform-origin: left;
+  animation: nav-progress 8s cubic-bezier(0.1, 0.7, 0.2, 1) forwards;
+}
+button[aria-busy="true"]::before {
+  content: "";
+  display: inline-block;
+  flex: none;
+  width: 1.1em;
+  height: 1.1em;
+  margin-right: 0.5em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 99px;
+  vertical-align: -0.15em;
+  animation: turn 0.7s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bone {
+    animation: none;
+  }
+  .loader-ring::before,
+  button[aria-busy="true"]::before {
+    animation-duration: 2.4s;
+  }
 }

@@ -22,7 +22,7 @@ export function BookButton({
       <button
         type="button"
         className="w-full inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-blue px-5 text-[0.9375rem] font-semibold text-white shadow-[0_8px_18px_-8px_rgba(7,85,232,0.7)] hover:bg-ink disabled:opacity-60"
-        disabled={pending}
+        disabled={pending} aria-busy={pending}
         onClick={() => {
           setPending(true);
           setError("");

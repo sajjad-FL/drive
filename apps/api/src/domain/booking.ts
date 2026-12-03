@@ -9,7 +9,7 @@ import {
 } from "./booking-status.js";
 import { calendarDay } from "./expiry.js";
 import { paymentHoldExpiresAt } from "./money.js";
-import { distanceMetres, quotePrice, type PriceQuote } from "./price.js";
+import { distanceMetres, halfDayPrice, quotePrice, type PriceQuote } from "./price.js";
 import {
   adminReports,
   isTodayPickup,
@@ -470,9 +470,8 @@ async function prepare(
   const price = quotePrice({
     pickupAt: input.pickupAt,
     returnAt: input.returnAt,
-    pricePerHourPaise: vehicle.pricePerHourPaise,
     pricePerDayPaise: vehicle.pricePerDayPaise,
-    pricePerWeekPaise: vehicle.pricePerWeekPaise,
+    pricePerHalfDayPaise: vehicle.pricePerHalfDayPaise,
     depositPaise: vehicle.depositPaise,
     distanceMetres: metres,
     bookingFeeBps: settings.bookingFeeBps,
@@ -571,6 +570,7 @@ function snapshotFrom(
     pricePerHourPaise: number;
     pricePerDayPaise: number;
     pricePerWeekPaise: number;
+    pricePerHalfDayPaise?: number;
     extraKmRatePaise: number;
     lateFeePerHourPaise: number;
     includedKmPerDay: number;
@@ -592,6 +592,7 @@ function snapshotFrom(
     pricePerHourPaise: vehicle.pricePerHourPaise,
     pricePerDayPaise: vehicle.pricePerDayPaise,
     pricePerWeekPaise: vehicle.pricePerWeekPaise,
+    pricePerHalfDayPaise: halfDayPrice(vehicle),
     extraKmRatePaise: vehicle.extraKmRatePaise,
     lateFeePerHourPaise: vehicle.lateFeePerHourPaise,
     includedKmPerDay: vehicle.includedKmPerDay,
@@ -605,9 +606,8 @@ function quoteFrom(booking: StoredBooking): PriceQuote {
   return quotePrice({
     pickupAt: booking.pickupAt,
     returnAt: booking.returnAt,
-    pricePerHourPaise: snapshot.pricePerHourPaise,
     pricePerDayPaise: snapshot.pricePerDayPaise,
-    pricePerWeekPaise: snapshot.pricePerWeekPaise,
+    pricePerHalfDayPaise: snapshot.pricePerHalfDayPaise,
     depositPaise: snapshot.depositPaise,
     distanceMetres: snapshot.deliveryDistanceMetres,
     bookingFeeBps: snapshot.bookingFeeBps,

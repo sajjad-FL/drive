@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { RowsLoader } from "../../components/loader";
 import { AdminDeskView } from "../../components/admin-desk";
 import {
   DeskFrame,
@@ -36,7 +37,7 @@ export default function AdminPage() {
   return (
     <PageMain plain>
       <DeskFrame kicker="Admin" title="Admin" items={adminLinks} footer={<SignOutButton action={signOut} />}>
-        <Suspense fallback={<p className="text-lg">Loading the desk…</p>}>
+        <Suspense fallback={<RowsLoader label="Loading the desk…" />}>
           <Board />
         </Suspense>
       </DeskFrame>

@@ -13,6 +13,8 @@ export type Hit = {
   brand: string;
   model: string;
   pricePerDayPaise: number;
+  /** Rent for 12 hours. */
+  pricePerHalfDayPaise: number;
   depositPaise: number;
   includedKmPerDay: number;
   extraKmRatePaise: number;
@@ -320,6 +322,10 @@ function readHit(value: unknown): Hit {
     brand: row.brand,
     model: row.model,
     pricePerDayPaise: row.pricePerDayPaise,
+    pricePerHalfDayPaise:
+      typeof row.pricePerHalfDayPaise === "number"
+        ? row.pricePerHalfDayPaise
+        : Math.round(row.pricePerDayPaise / 2),
     depositPaise: typeof row.depositPaise === "number" ? row.depositPaise : 0,
     includedKmPerDay: typeof row.includedKmPerDay === "number" ? row.includedKmPerDay : 0,
     extraKmRatePaise: typeof row.extraKmRatePaise === "number" ? row.extraKmRatePaise : 0,

@@ -12,7 +12,7 @@ import {
 import { MemoryAuthStores } from "../src/auth/memory.js";
 import { authPolicy, secretsFromEnv } from "../src/auth/secrets.js";
 import { AuthService } from "../src/auth/service.js";
-import { smsSenderFor } from "../src/auth/sms.js";
+import { Fast2SmsWhatsAppSender, smsSenderFor } from "../src/auth/sms.js";
 import { createApp } from "../src/app.js";
 import { memoryPushTokens } from "../src/routes/notifications.js";
 import { loadEnv } from "../src/config/env.js";
@@ -497,6 +497,46 @@ describe("SMS sender", () => {
     await expect(
       smsSenderFor("production").send("+919100000199", "Your Dwijo code is 654321."),
     ).rejects.toMatchObject({ statusCode: 503 });
+  });
+
+  it("uses Fast2SMS WhatsApp in production when configured and sends the 6-digit OTP", async () => {
+    const sender = smsSenderFor({
+      NODE_ENV: "production",
+      FAST2SMS_API_KEY: "test-api-key",
+      FAST2SMS_PHONE_NUMBER_ID: "1274348429090137",
+      FAST2SMS_MESSAGE_ID_OTP: "26913",
+      FAST2SMS_MESSAGE_ID_APPOINTMENT: "26916",
+    });
+    expect(sender).toBeInstanceOf(Fast2SmsWhatsAppSender);
+
+    const calls: Array<{ url: string; auth: string | null }> = [];
+    const mockFetch = (async (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
+      const headers = new Headers(init?.headers);
+      calls.push({ url: String(input), auth: headers.get("Authorization") });
+      return new Response(JSON.stringify({ status: true, message: "sent" }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }) as typeof fetch;
+
+    const customSender = new Fast2SmsWhatsAppSender(
+      {
+        apiKey: "test-api-key",
+        phoneNumberId: "1274348429090137",
+        otpMessageId: "26913",
+      },
+      mockFetch,
+    );
+    await customSender.send("+919876543210", "Your Dwijo code is 654321. It expires in 5 minutes.");
+
+    expect(calls).toHaveLength(1);
+    const parsed = new URL(calls[0]!.url);
+    expect(parsed.origin + parsed.pathname).toBe("https://www.fast2sms.com/dev/whatsapp");
+    expect(parsed.searchParams.get("message_id")).toBe("26913");
+    expect(parsed.searchParams.get("phone_number_id")).toBe("1274348429090137");
+    expect(parsed.searchParams.get("numbers")).toBe("9876543210");
+    expect(parsed.searchParams.get("variables_values")).toBe("654321");
+    expect(calls[0]!.auth).toBe("test-api-key");
   });
 });
 

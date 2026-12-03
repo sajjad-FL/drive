@@ -1,0 +1,133 @@
+import Link from "next/link";
+import { navLinks, tabLinks, type Viewer } from "../lib/nav";
+import { viewer } from "../lib/viewer";
+import {
+  initials,
+  licenceBadge,
+  loadLicence,
+  sessionPhone,
+  type LicenceStatus,
+} from "../lib/customer";
+import { loadNotifications } from "../app/notifications/actions";
+import { Icon } from "./brand";
+import { NotificationBell } from "./notification-bell";
+import {
+  AccountMenu,
+  SiteNavLinks,
+  TabLinks,
+  TabLinksFallback,
+  type MenuPerson,
+} from "./site-nav";
+
+/** Header links for whoever is signed in. */
+export async function SiteNav() {
+  return <SiteNavLinks links={navLinks(await viewer())} />;
+}
+
+/** The bell whenever someone is signed in. A failed list still leaves the icon up. */
+export async function RoleBell() {
+  if ((await viewer()) === "guest") return null;
+  const result = await loadNotifications();
+  return (
+    <NotificationBell
+      notices={result.ok ? result.notices : []}
+      error={result.ok || result.error === "Sign in required" ? "" : result.error}
+    />
+  );
+}
+
+const signInClass =
+  "inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue px-5 text-[0.9375rem] font-semibold text-white hover:brightness-110";
+
+export function HeaderAccountFallback() {
+  return <span aria-hidden="true" className="h-11 w-32" />;
+}
+
+/** Desktop: Sign in for guests, or the person's menu. */
+export async function HeaderAccountLink() {
+  const who = await viewer();
+  if (who === "guest") {
+    return (
+      <Link href="/login" className={signInClass}>
+        <Icon name="profile" className="size-5" />
+        Sign in
+      </Link>
+    );
+  }
+  return <AccountMenu person={await personFor(who)} />;
+}
+
+/** Phones: a small Sign in button for guests. Signed-in people use the tabs. */
+export async function PhoneSignIn() {
+  if ((await viewer()) !== "guest") return null;
+  return (
+    <Link
+      href="/login"
+      className="inline-flex min-h-10 items-center rounded-full bg-sky px-4 text-sm font-bold text-blue"
+    >
+      Sign in
+    </Link>
+  );
+}
+
+async function personFor(who: Exclude<Viewer, "guest">): Promise<MenuPerson> {
+  const help = { href: "/contact", label: "Help & contact", icon: "help" as const };
+  if (who !== "customer") {
+    const desk =
+      who === "partner"
+        ? { href: "/partner", label: "My shop", icon: "store" as const }
+        : { href: "/admin", label: "Admin", icon: "shield" as const };
+    return {
+      initials: "",
+      short: who === "partner" ? "My shop" : "Admin",
+      name: who === "partner" ? "Shop owner" : "Admin",
+      phone: await sessionPhone(),
+      attention: false,
+      items: [desk, help],
+    };
+  }
+  const [licence, phone] = await Promise.all([loadLicence(), sessionPhone()]);
+  const name = licence !== "error" && licence?.name ? licence.name : "";
+  const badge = licenceBadge(licence);
+  return {
+    initials: initials(name),
+    short: name ? name.split(/\s+/)[0]! : "Account",
+    name: name || "Your account",
+    phone,
+    attention: badge.attention,
+    nudge: nudgeFor(licence),
+    items: [
+      { href: "/account", label: "My trips", icon: "trips" },
+      { href: "/account/licence", label: "Driving licence", icon: "licence", badge },
+      { href: "/account/settings", label: "Settings", icon: "settings" },
+      help,
+    ],
+  };
+}
+
+function nudgeFor(licence: LicenceStatus | null | "error"): MenuPerson["nudge"] {
+  if (licence === "error" || licence?.reviewStatus === "approved") return undefined;
+  if (!licence) {
+    return { title: "Add your licence", text: "you need it to book.", progress: 15 };
+  }
+  if (licence.reviewStatus === "pending") {
+    return {
+      title: "Licence in review",
+      text: "you can book once it is approved.",
+      progress: 66,
+    };
+  }
+  return { title: "Licence not accepted", text: "send a clearer photo.", progress: 33 };
+}
+
+/** Phones: the bottom tabs for each kind of person. */
+export function TabBarFallback() {
+  return <TabLinksFallback tabs={tabLinks("guest")} />;
+}
+
+export async function TabBar() {
+  const who = await viewer();
+  const attention =
+    who === "customer" ? licenceBadge(await loadLicence()).attention : false;
+  return <TabLinks tabs={tabLinks(who, attention)} />;
+}

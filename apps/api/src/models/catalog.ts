@@ -73,6 +73,7 @@ const vehicleSchema = new Schema(
     pricePerHourPaise: paise(),
     pricePerDayPaise: paise(),
     pricePerWeekPaise: paise(),
+    pricePerHalfDayPaise: paise(false),
     depositPaise: paise(),
     includedKmPerDay: wholeNumber(),
     extraKmRatePaise: paise(),

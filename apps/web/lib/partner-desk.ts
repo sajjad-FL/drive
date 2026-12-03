@@ -9,6 +9,7 @@ export type DeskVehicle = {
   pricePerHourPaise: number;
   pricePerDayPaise: number;
   pricePerWeekPaise: number;
+  pricePerHalfDayPaise: number;
   depositPaise: number;
   includedKmPerDay: number;
   extraKmRatePaise: number;
@@ -142,6 +143,9 @@ function readVehicle(value: unknown): DeskVehicle | null {
     pricePerHourPaise: value.pricePerHourPaise,
     pricePerDayPaise: value.pricePerDayPaise,
     pricePerWeekPaise: value.pricePerWeekPaise,
+    pricePerHalfDayPaise: isInt(value.pricePerHalfDayPaise)
+      ? value.pricePerHalfDayPaise
+      : Math.round(value.pricePerDayPaise / 2),
     depositPaise: value.depositPaise,
     includedKmPerDay: value.includedKmPerDay,
     extraKmRatePaise: value.extraKmRatePaise,

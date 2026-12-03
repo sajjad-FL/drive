@@ -83,12 +83,10 @@ export async function announceBooking(
       role === "customer" ? booking.customerId : await partnerUserId(booking);
     if (!userId) continue;
     const user = await User.findById(userId).select("expoPushToken").lean();
-    const token = user?.expoPushToken ?? undefined;
-    if (!token) continue;
     try {
       await notifier.send({
         userId,
-        pushToken: token,
+        pushToken: user?.expoPushToken || undefined,
         template: "booking_event",
         bookingId: booking.id,
         when: "",

@@ -1,3 +1,4 @@
+import { halfDayPrice } from "./price.js";
 import { Types, type PipelineStage } from "mongoose";
 import type { Env } from "../config/env.js";
 import { HttpError } from "../http/errors.js";
@@ -46,6 +47,7 @@ export type VehicleCard = {
   pricePerHourPaise: number;
   pricePerDayPaise: number;
   pricePerWeekPaise: number;
+  pricePerHalfDayPaise: number;
   depositPaise: number;
   includedKmPerDay: number;
   extraKmRatePaise: number;
@@ -72,6 +74,7 @@ type VehicleFields = {
   pricePerHourPaise: number;
   pricePerDayPaise: number;
   pricePerWeekPaise: number;
+  pricePerHalfDayPaise?: number | null;
   depositPaise: number;
   includedKmPerDay: number;
   extraKmRatePaise: number;
@@ -494,6 +497,10 @@ function toCard(
     pricePerHourPaise: vehicle.pricePerHourPaise,
     pricePerDayPaise: vehicle.pricePerDayPaise,
     pricePerWeekPaise: vehicle.pricePerWeekPaise,
+    pricePerHalfDayPaise: halfDayPrice({
+      pricePerDayPaise: vehicle.pricePerDayPaise,
+      pricePerHalfDayPaise: vehicle.pricePerHalfDayPaise ?? undefined,
+    }),
     depositPaise: vehicle.depositPaise,
     includedKmPerDay: vehicle.includedKmPerDay,
     extraKmRatePaise: vehicle.extraKmRatePaise,

@@ -158,7 +158,7 @@ function ReviewCard({
         name="decision"
         value="approve"
         className={buttonClass}
-        disabled={form.pending}
+        disabled={form.pending} aria-busy={form.pending}
       >
         Approve
       </button>
@@ -167,7 +167,7 @@ function ReviewCard({
         name="decision"
         value="reject"
         className={quietClass}
-        disabled={form.pending}
+        disabled={form.pending} aria-busy={form.pending}
       >
         Reject
       </button>
@@ -320,7 +320,7 @@ function CaseCard({ desk, item }: { desk: AdminDesk; item: DeskCase }) {
             name="outcome"
             value="completed"
             className={buttonClass}
-            disabled={form.pending}
+            disabled={form.pending} aria-busy={form.pending}
           >
             Complete the trip
           </button>
@@ -329,7 +329,7 @@ function CaseCard({ desk, item }: { desk: AdminDesk; item: DeskCase }) {
             name="outcome"
             value="cancelled"
             className={quietClass}
-            disabled={form.pending}
+            disabled={form.pending} aria-busy={form.pending}
           >
             Cancel the trip
           </button>
@@ -389,7 +389,7 @@ function Refunds({ desk }: { desk: AdminDesk }) {
           Amount, rupees. Leave blank for the rest of the fee.
           <input className={inputClass} name="amount" inputMode="decimal" />
         </label>
-        <button type="submit" className={buttonClass} disabled={form.pending}>
+        <button type="submit" className={buttonClass} disabled={form.pending} aria-busy={form.pending}>
           Refund
         </button>
         <FormNote error={form.error} note={form.note} />
@@ -443,7 +443,7 @@ function Coupons({ desk }: { desk: AdminDesk }) {
           Expiry date
           <input className={inputClass} type="date" name="expires" />
         </label>
-        <button type="submit" className={buttonClass} disabled={form.pending}>
+        <button type="submit" className={buttonClass} disabled={form.pending} aria-busy={form.pending}>
           Issue coupon
         </button>
         <FormNote error={form.error} note={form.note} />
@@ -510,7 +510,7 @@ function SettingsForm({ settings }: { settings: DeskSettings }) {
           />
           Cars can be booked
         </label>
-        <button type="submit" className={buttonClass} disabled={form.pending}>
+        <button type="submit" className={buttonClass} disabled={form.pending} aria-busy={form.pending}>
           Save settings
         </button>
         <FormNote error={form.error} note={form.note} />

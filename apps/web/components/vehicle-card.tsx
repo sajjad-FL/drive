@@ -151,13 +151,10 @@ export function VehiclePhoto({
 
 export function PriceList({ vehicle }: { vehicle: Listing }) {
   const rows = [
-    ["Hour", formatPaise(vehicle.pricePerHourPaise)],
     ["Day", formatPaise(vehicle.pricePerDayPaise)],
-    ["Week", formatPaise(vehicle.pricePerWeekPaise)],
+    ["Half day (12 hours)", formatPaise(vehicle.pricePerHalfDayPaise)],
     ["Refundable deposit", formatPaise(vehicle.depositPaise)],
-    ["Included km each day", String(vehicle.includedKmPerDay)],
-    ["Extra km", formatPaise(vehicle.extraKmRatePaise)],
-    ["Late hour", formatPaise(vehicle.lateFeePerHourPaise)],
+    ["Late return, per hour", formatPaise(vehicle.lateFeePerHourPaise)],
   ];
   return (
     <dl className="flex flex-col text-base">

@@ -84,7 +84,7 @@ describe("handover and return", () => {
     ).rejects.toMatchObject({ statusCode: 401 });
   });
 
-  it("bills extra km and a late hour from the locked rates, then the customer completes or disputes", async () => {
+  it("bills a late hour from the locked rate, and no kilometres, then the customer completes or disputes", async () => {
     const { handovers, bookings, customer, partner, settings, storage, store } = world();
     const trip = await confirmed(bookings, store, customer, partner);
     const code = await handovers.issueCode(customer, trip.id, trip.now);
@@ -113,20 +113,16 @@ describe("handover and return", () => {
       },
       returnedAt,
     );
-    expect(bill.extraKm).toBe(extraKm);
-    expect(bill.lines.find((line) => line.code === "extra_km")?.paise).toBe(
-      extraKm * trip.snapshot.extraKmRatePaise,
-    );
+    // Kilometres are recorded, but rent is by the day: driving more costs nothing extra.
+    expect(bill.drivenKm).toBe(allowance + extraKm);
+    expect(bill.extraKm).toBe(0);
+    expect(bill.lines.some((line) => line.code === "extra_km")).toBe(false);
     expect(bill.lines.find((line) => line.code === "late_fee")?.paise).toBe(
       trip.snapshot.lateFeePerHourPaise,
     );
     expect(bill.lines.find((line) => line.code === "damage")?.paise).toBe(damagePaise);
     expect(bill.depositRefundPaise).toBe(trip.price.depositPaise);
-    expect(bill.chargesPaise).toBe(
-      extraKm * trip.snapshot.extraKmRatePaise +
-        trip.snapshot.lateFeePerHourPaise +
-        damagePaise,
-    );
+    expect(bill.chargesPaise).toBe(trip.snapshot.lateFeePerHourPaise + damagePaise);
     expect(bill.status).toBe("RETURNED");
 
     await expect(

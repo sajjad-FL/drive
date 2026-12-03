@@ -5,9 +5,15 @@ import { testDataFields, wholeNumber } from "./common.js";
 const notificationSchema = new Schema(
   {
     userId: { type: Schema.Types.ObjectId, ref: "User", required: true },
-    channel: { type: String, required: true, enum: ["push", "sms"], default: "push" },
+    channel: {
+      type: String,
+      required: true,
+      enum: ["push", "sms", "in_app"],
+      default: "push",
+    },
     title: { type: String, required: true, trim: true },
     body: { type: String, required: true, trim: true },
+    href: { type: String, trim: true, default: "" },
     dedupeKey: { type: String, trim: true },
     readAt: { type: Date },
     ...testDataFields,
