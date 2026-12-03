@@ -42,6 +42,11 @@ export class MemoryCatalog implements CatalogStores {
         if (!row) throw new HttpError(404, "User not found");
         row.role = role;
       },
+      setName: async (id, name) => {
+        // This store knows only the users a test added; sign-ups live in the auth store.
+        const row = this.userRows.find((item) => item.id === id);
+        if (row) row.name = name;
+      },
       setVerification: async (id, status, reason) => {
         const row = this.userRows.find((item) => item.id === id);
         if (!row) throw new HttpError(404, "User not found");

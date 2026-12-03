@@ -138,6 +138,7 @@ function ops(session: ClientSession): BookingOps {
         pricePerHourPaise: doc.pricePerHourPaise,
         pricePerDayPaise: doc.pricePerDayPaise,
         pricePerWeekPaise: doc.pricePerWeekPaise,
+        pricePerHalfDayPaise: doc.pricePerHalfDayPaise ?? undefined,
         depositPaise: doc.depositPaise,
         includedKmPerDay: doc.includedKmPerDay,
         extraKmRatePaise: doc.extraKmRatePaise,

@@ -43,19 +43,15 @@ export function settleReturn(input: {
     throw new Error("Odometer cannot go backwards");
   }
   const drivenKm = input.returnOdometerKm - input.pickupOdometerKm;
-  const includedKm = input.includedKmPerDay * rentedDays(input.rent);
-  const extraKm = Math.max(0, drivenKm - includedKm);
-  const extraKmPaise = extraKm * input.extraKmRatePaise;
+  // Kilometres are recorded but no longer charged: rent is by the day and the half day.
+  const includedKm = 0;
+  const extraKm = 0;
+  const extraKmPaise = 0;
   const lateMs = input.returnedAt.getTime() - input.bookedReturnAt.getTime();
   const lateHours = lateMs > 0 ? Math.ceil(lateMs / HOUR_MS) : 0;
   const lateFeePaise = lateHours * input.lateFeePerHourPaise;
   const chargesPaise = extraKmPaise + lateFeePaise + input.damagePaise;
   const lines: BillLine[] = [
-    {
-      code: "extra_km",
-      label: "Extra kilometres",
-      paise: extraKmPaise,
-    },
     { code: "late_fee", label: "Late return", paise: lateFeePaise },
     { code: "damage", label: "Damage", paise: input.damagePaise },
     {

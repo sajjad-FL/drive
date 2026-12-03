@@ -198,12 +198,9 @@ type VehicleFields = {
   registrationNumber: string;
   photos: string[];
   fuelRule: string;
-  includedKmPerDay: number;
-  hour: string;
   day: string;
-  week: string;
+  halfDay: string;
   deposit: string;
-  extraKm: string;
   lateFee: string;
 };
 
@@ -218,24 +215,21 @@ function vehicleBody(input: VehicleFields): Record<string, unknown> | string {
     return "Add the brand, model, and registration";
   }
   if (input.photos.length === 0) return "Add a photo";
-  if (!Number.isInteger(input.includedKmPerDay) || input.includedKmPerDay < 0) {
-    return "Included kilometres must be a whole number";
-  }
-  const pricePerHourPaise = rupeesToPaise(input.hour);
   const pricePerDayPaise = rupeesToPaise(input.day);
-  const pricePerWeekPaise = rupeesToPaise(input.week);
+  const pricePerHalfDayPaise = rupeesToPaise(input.halfDay);
   const depositPaise = rupeesToPaise(input.deposit);
-  const extraKmRatePaise = rupeesToPaise(input.extraKm);
   const lateFeePerHourPaise = rupeesToPaise(input.lateFee);
   if (
-    pricePerHourPaise === null ||
     pricePerDayPaise === null ||
-    pricePerWeekPaise === null ||
+    pricePerHalfDayPaise === null ||
     depositPaise === null ||
-    extraKmRatePaise === null ||
     lateFeePerHourPaise === null
   ) {
     return "Enter prices in rupees";
+  }
+  if (pricePerDayPaise === 0) return "Enter the rent per day";
+  if (pricePerHalfDayPaise > pricePerDayPaise) {
+    return "The half-day price cannot be more than the day price";
   }
   return {
     pickupPointId: input.pickupPointId,
@@ -244,12 +238,14 @@ function vehicleBody(input: VehicleFields): Record<string, unknown> | string {
     model,
     registrationNumber,
     photos: input.photos,
-    pricePerHourPaise,
+    // Rent is by the day and the half day: no hourly, weekly or kilometre rates.
+    pricePerHourPaise: 0,
     pricePerDayPaise,
-    pricePerWeekPaise,
+    pricePerHalfDayPaise,
+    pricePerWeekPaise: 0,
     depositPaise,
-    includedKmPerDay: input.includedKmPerDay,
-    extraKmRatePaise,
+    includedKmPerDay: 0,
+    extraKmRatePaise: 0,
     lateFeePerHourPaise,
     fuelRule: input.fuelRule,
   };

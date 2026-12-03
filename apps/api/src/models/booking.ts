@@ -18,6 +18,7 @@ const priceSnapshotSchema = new Schema(
     pricePerHourPaise: paise(),
     pricePerDayPaise: paise(),
     pricePerWeekPaise: paise(),
+    pricePerHalfDayPaise: paise(false),
     extraKmRatePaise: paise(),
     lateFeePerHourPaise: paise(),
     includedKmPerDay: wholeNumber(),

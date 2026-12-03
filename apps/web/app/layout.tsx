@@ -3,20 +3,17 @@ import { Inter } from "next/font/google";
 import Link from "next/link";
 import { Suspense } from "react";
 import { AnalyticsConsent } from "../components/analytics-consent";
+import { NavProgress } from "../components/nav-progress";
+import { Brand, Icon } from "../components/brand";
 import {
   HeaderAccountFallback,
   HeaderAccountLink,
-  TabAccountFallback,
-  TabAccountLink,
-} from "../components/account-entry";
-import { Brand, Icon } from "../components/brand";
-import {
-  BellLink,
-  MobileMenu,
-  MobileMenuFallback,
+  PhoneSignIn,
+  RoleBell,
   SiteNav,
-  SiteNavFallback,
-} from "../components/site-nav";
+  TabBar,
+  TabBarFallback,
+} from "../components/role-nav";
 import { gaMeasurementId, googleSiteVerification, siteUrl } from "../lib/seo";
 import "./globals.css";
 
@@ -71,25 +68,42 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${sans.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col overflow-x-clip bg-mist text-navy">
+        <Suspense fallback={null}>
+          <NavProgress />
+        </Suspense>
         <header className="site-header sticky top-0 z-20 border-b border-line bg-white/95 backdrop-blur">
-          <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-4 py-2 sm:px-6 md:py-3 lg:px-8">
-            <Suspense fallback={<MobileMenuFallback />}>
-              <MobileMenu />
-            </Suspense>
+          <div className="mx-auto flex h-15 w-full max-w-7xl items-center gap-3 px-4 md:h-18 md:gap-4 md:px-6 lg:px-8">
             <Link
               href="/"
               aria-label="Dwijo home"
               className="inline-flex min-h-11 items-center"
             >
-              <Brand />
+              <Brand tagline="desktop" />
             </Link>
-            <nav aria-label="App" className="hidden items-center gap-2 md:flex">
-              <Suspense fallback={<SiteNavFallback />}>
+            <nav aria-label="App" className="hidden items-center gap-1 md:ml-4 md:flex">
+              <Suspense fallback={null}>
                 <SiteNav />
               </Suspense>
             </nav>
-            <div className="flex items-center gap-4">
-              <BellLink />
+            <div className="ml-auto flex items-center gap-2 md:gap-3">
+              <Link
+                href="/search"
+                className="hidden min-h-11 w-72 items-center gap-2.5 rounded-full border border-line bg-[#f6f9fd] py-1.5 pr-1.5 pl-4 text-sm text-muted hover:border-sky-line xl:flex"
+              >
+                <Icon name="search" className="size-4" />
+                Search scooty, bike, car
+                <span className="ml-auto flex size-8 items-center justify-center rounded-full bg-blue text-white">
+                  <Icon name="search" className="size-4" />
+                </span>
+              </Link>
+              <Suspense fallback={null}>
+                <RoleBell />
+              </Suspense>
+              <span className="md:hidden">
+                <Suspense fallback={null}>
+                  <PhoneSignIn />
+                </Suspense>
+              </span>
               <span className="hidden md:inline-flex">
                 <Suspense fallback={<HeaderAccountFallback />}>
                   <HeaderAccountLink />
@@ -133,28 +147,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </div>
         </footer>
         <nav
-          aria-label="App"
-          className="tab-bar fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white md:hidden"
+          aria-label="Tabs"
+          className="tab-bar fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-30 rounded-[24px] border border-line bg-white/95 shadow-[0_18px_36px_-12px_rgba(9,38,91,0.3)] backdrop-blur md:hidden"
         >
-          <div className="mx-auto flex w-full max-w-lg">
-            <Link
-              href="/"
-              className="inline-flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-bold text-blue"
-            >
-              <Icon name="home" />
-              Home
-            </Link>
-            <Link
-              href="/account"
-              className="inline-flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-semibold text-muted"
-            >
-              <Icon name="bookings" />
-              Bookings
-            </Link>
-            <Suspense fallback={<TabAccountFallback />}>
-              <TabAccountLink />
-            </Suspense>
-          </div>
+          <Suspense fallback={<TabBarFallback />}>
+            <TabBar />
+          </Suspense>
         </nav>
         <AnalyticsConsent measurementId={gaMeasurementId()} />
       </body>

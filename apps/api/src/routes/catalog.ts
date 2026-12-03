@@ -49,22 +49,34 @@ const pointSchema = z.object({
   latitude: z.number().gte(-90).lte(90),
   openingHours: z.array(hourSchema).min(1).max(7),
 });
-const vehicleSchema = z.object({
-  pickupPointId: z.string().min(1),
-  type: vehicleTypeSchema,
-  brand: z.string().trim().min(1).max(40),
-  model: z.string().trim().min(1).max(40),
-  registrationNumber: z.string().trim().min(4).max(16),
-  photos: z.array(z.string().min(1)).min(1).max(8),
-  pricePerHourPaise: paiseSchema,
-  pricePerDayPaise: paiseSchema,
-  pricePerWeekPaise: paiseSchema,
-  depositPaise: paiseSchema,
-  includedKmPerDay: z.number().int().nonnegative(),
-  extraKmRatePaise: paiseSchema,
-  lateFeePerHourPaise: paiseSchema,
-  fuelRule: z.enum(["full_to_full", "same_level"]),
-});
+const vehicleSchema = z
+  .object({
+    pickupPointId: z.string().min(1),
+    type: vehicleTypeSchema,
+    brand: z.string().trim().min(1).max(40),
+    model: z.string().trim().min(1).max(40),
+    registrationNumber: z.string().trim().min(4).max(16),
+    photos: z.array(z.string().min(1)).min(1).max(8),
+    // Rent is by the day and the half day. Hourly, weekly and kilometre rates are no longer used.
+    pricePerHourPaise: paiseSchema.default(0),
+    pricePerDayPaise: paiseSchema,
+    pricePerHalfDayPaise: paiseSchema.optional(),
+    pricePerWeekPaise: paiseSchema.default(0),
+    depositPaise: paiseSchema,
+    includedKmPerDay: z.number().int().nonnegative().default(0),
+    extraKmRatePaise: paiseSchema.default(0),
+    lateFeePerHourPaise: paiseSchema,
+    fuelRule: z.enum(["full_to_full", "same_level"]),
+  })
+  .refine(
+    (vehicle) =>
+      vehicle.pricePerHalfDayPaise == null ||
+      vehicle.pricePerHalfDayPaise <= vehicle.pricePerDayPaise,
+    {
+      message: "The half-day price cannot be more than the day price",
+      path: ["pricePerHalfDayPaise"],
+    },
+  );
 const blockSchema = z.object({
   from: z.iso.datetime(),
   to: z.iso.datetime(),
@@ -75,6 +87,7 @@ const licenceSchema = z.object({
   expiresAt: z.iso.datetime(),
   vehicleTypes: z.array(vehicleTypeSchema).min(1),
   consentPurpose: z.literal(DRIVING_LICENCE_CONSENT),
+  fullName: z.string().trim().min(2).max(80).optional(),
 });
 const partnerDocumentSchema = z
   .object({
@@ -190,6 +203,10 @@ export function catalogRouter(
     refreshPublicCatalog();
   });
 
+  router.get("/documents/driving-licence", guards.requireAuth, async (_req, res) => {
+    res.json({ licence: await catalog.drivingLicence(actor(res)) });
+  });
+
   router.post("/documents/driving-licence", guards.requireAuth, async (req, res) => {
     const body = parse(licenceSchema, req.body);
     const person = actor(res);
@@ -203,6 +220,7 @@ export function catalogRouter(
           expiresAt: new Date(body.expiresAt),
           vehicleTypes: body.vehicleTypes,
           consentPurpose: body.consentPurpose,
+          fullName: body.fullName,
         },
         new Date(),
       ),

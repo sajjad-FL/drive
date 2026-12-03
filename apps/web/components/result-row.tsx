@@ -15,14 +15,12 @@ export function ResultRow({
   vehicle,
   dates,
   town,
-  near,
   total,
   length,
 }: {
   vehicle: Listing;
   dates: string;
   town: string;
-  near: boolean;
   /** Rent for the whole trip, in paise. */
   total: number | null;
   /** "1 day", "2 days 3 h" */
@@ -32,10 +30,8 @@ export function ResultRow({
   const photo = vehicle.photos[0];
   const art = ART[vehicle.type] ?? ART.scooter!;
   const fuel = vehicle.fuelRule === "same_level" ? "Same fuel" : "Full tank";
-  const km = `${vehicle.includedKmPerDay} km/day`;
-  const distance =
-    vehicle.distanceKm != null ? `${vehicle.distanceKm} km${near ? " away" : ""}` : "";
-  const where = [near ? "" : town, distance].filter(Boolean).join(" · ") || vehicle.pickupPoint.name;
+  const km = `${formatPaise(vehicle.pricePerHalfDayPaise)} / 12 h`;
+  const where = vehicle.distanceKm != null ? `${town} · ${vehicle.distanceKm} km` : town;
   return (
     <article className="relative grid grid-cols-[8.25rem_minmax(0,1fr)] overflow-hidden rounded-[20px] border border-line bg-white shadow-[0_8px_28px_rgba(9,38,91,0.06)] hover:shadow-[0_16px_40px_rgba(9,38,91,0.12)] md:grid-cols-[11rem_minmax(0,1fr)_9.5rem] md:gap-5 md:rounded-[22px] md:p-3.5 xl:grid-cols-[15.5rem_minmax(0,1fr)_11rem] xl:gap-6">
       <div
@@ -107,7 +103,9 @@ export function ResultRow({
             <span className="truncate text-[max(0.8125rem,12px)] font-semibold md:text-[0.9375rem] md:font-bold">
               {vehicle.partner.shopName}
             </span>
-            <span className="truncate text-[max(0.8125rem,12px)] text-muted">{where}</span>
+            <span className="truncate text-[max(0.8125rem,12px)] text-muted">
+              {where}
+            </span>
           </span>
         </Link>
       </div>

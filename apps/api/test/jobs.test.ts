@@ -137,7 +137,7 @@ describe("notification templates", () => {
     await notifier.send(message);
     await notifier.send(message);
     expect(sms).toEqual(["Pickup reminder. Your vehicle pickup is at 2 Dec, 10:00."]);
-    expect(log.rows).toHaveLength(2);
+    expect(log.rows.map((row) => row.channel).sort()).toEqual(["in_app", "push", "sms"]);
 
     let posted: { url?: string; to?: string; dataUrl?: string } = {};
     const expo = createExpoPush(async (url, init) => {
@@ -160,6 +160,32 @@ describe("notification templates", () => {
     await expect(
       down.send("ExponentPushToken[rider]", { title: "Pickup reminder", body: "Hi" }),
     ).rejects.toMatchObject({ statusCode: 502, message: "Push request failed" });
+  });
+
+  it("keeps an in-app update when there is no phone and no push token", async () => {
+    const log = memoryNoticeLog();
+    const notifier = createNotifier({
+      sms: { async send() {} },
+      push: { async send() {} },
+      log,
+    });
+    await notifier.send({
+      userId: "customer-1",
+      template: "booking_event",
+      bookingId: "bk",
+      when: "",
+      notice: { title: "Booking confirmed", body: "Partner accepted" },
+      path: "/bookings/bk",
+    });
+    expect(log.rows).toEqual([
+      {
+        key: "booking_event:bk:customer-1:in_app",
+        channel: "in_app",
+        title: "Booking confirmed",
+        body: "Partner accepted",
+        href: "/bookings/bk",
+      },
+    ]);
   });
 });
 

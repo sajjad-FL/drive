@@ -260,7 +260,7 @@ export function LocationPicker({
           <button
             type="button"
             onClick={useMyLocation}
-            disabled={locating}
+            disabled={locating} aria-busy={locating}
             className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-sky-line bg-white px-3 text-sm font-semibold text-blue disabled:opacity-70"
           >
             <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round">
@@ -282,7 +282,7 @@ export function LocationPicker({
           <button
             type="button"
             onClick={useMyLocation}
-            disabled={locating}
+            disabled={locating} aria-busy={locating}
             className="absolute top-3 left-3 z-10 inline-flex min-h-10 items-center gap-2 rounded-xl bg-white px-3 text-sm font-semibold text-blue shadow-[0_6px_18px_rgba(9,38,91,0.2)] disabled:opacity-70"
           >
             <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round">
@@ -300,7 +300,7 @@ export function LocationPicker({
         <button
           type="button"
           onClick={useMyLocation}
-          disabled={locating}
+          disabled={locating} aria-busy={locating}
           className="inline-flex min-h-10 w-fit items-center gap-2 text-sm font-semibold text-blue disabled:opacity-70"
         >
           <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round">

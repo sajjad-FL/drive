@@ -12,6 +12,8 @@ export type CatalogUser = {
   role: Role;
   verificationStatus: "pending" | "approved" | "rejected";
   reviewReason: string;
+  /** The person's name. New accounts are called Customer until they give one. */
+  name?: string;
 };
 
 export type PartnerRecord = {
@@ -45,6 +47,7 @@ export type VehicleRecord = {
   pricePerHourPaise: number;
   pricePerDayPaise: number;
   pricePerWeekPaise: number;
+  pricePerHalfDayPaise?: number;
   depositPaise: number;
   includedKmPerDay: number;
   extraKmRatePaise: number;
@@ -90,6 +93,7 @@ export type CatalogStores = {
   users: {
     find(id: string): Promise<CatalogUser | null>;
     setRole(id: string, role: Role): Promise<void>;
+    setName(id: string, name: string): Promise<void>;
     setVerification(
       id: string,
       status: CatalogUser["verificationStatus"],

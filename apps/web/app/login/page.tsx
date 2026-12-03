@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { Loader } from "../../components/loader";
 import { BannerBadges, BannerGlyph, PhotoBanner } from "../../components/photo-banner";
 import { pageMeta } from "../../lib/seo";
 import { LoginForm } from "./login-form";
@@ -36,7 +37,7 @@ export default function LoginPage() {
         </div>
       </PhotoBanner>
       <div className="flex flex-col justify-center gap-6 px-5 py-7 sm:px-10 sm:py-12">
-        <Suspense fallback={<p className="text-lg text-navy/70">Loading the form…</p>}>
+        <Suspense fallback={<Loader label="Loading the form…" small />}>
           <LoginForm />
         </Suspense>
       </div>

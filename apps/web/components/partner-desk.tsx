@@ -189,7 +189,7 @@ function RequestCard({
             <button
               type="button"
               className={`${buttonClass} min-h-11`}
-              disabled={form.pending}
+              disabled={form.pending} aria-busy={form.pending}
               onClick={() => void form.run(() => acceptRequest(booking.id))}
             >
               Accept
@@ -217,7 +217,7 @@ function RequestCard({
             <button
               type="submit"
               className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[#be123c] px-5 text-[0.9375rem] font-semibold text-white disabled:opacity-60"
-              disabled={form.pending}
+              disabled={form.pending} aria-busy={form.pending}
             >
               Reject
             </button>
@@ -303,7 +303,7 @@ function BlockRow({
       <button
         type="button"
         className={quietClass}
-        disabled={form.pending}
+        disabled={form.pending} aria-busy={form.pending}
         onClick={() => void form.run(onRemove)}
       >
         Remove block
@@ -354,7 +354,7 @@ function BlockForm({ desk }: { desk: Desk }) {
         Until
         <input className={inputClass} type="datetime-local" name="to" required />
       </label>
-      <button type="submit" className={buttonClass} disabled={form.pending}>
+      <button type="submit" className={buttonClass} disabled={form.pending} aria-busy={form.pending}>
         Block this time
       </button>
       <FormNote error={form.error} />
@@ -534,7 +534,7 @@ function VehicleForm({
     >
       <PhotoPicker files={files} onFiles={setFiles} saved={saved} onSaved={setSaved} />
       <VehicleFields data={vehicle} pickups={pickups} cars={cars} />
-      <button type="submit" className={buttonClass} disabled={form.pending}>
+      <button type="submit" className={buttonClass} disabled={form.pending} aria-busy={form.pending}>
         Save changes
       </button>
       <FormNote error={form.error} />
@@ -674,6 +674,7 @@ function NewVehicle({ pickups, cars }: { pickups: DeskPoint[]; cars: boolean }) 
     pricePerHourPaise: 0,
     pricePerDayPaise: 0,
     pricePerWeekPaise: 0,
+    pricePerHalfDayPaise: 0,
     depositPaise: 0,
     includedKmPerDay: 0,
     extraKmRatePaise: 0,
@@ -700,7 +701,7 @@ function NewVehicle({ pickups, cars }: { pickups: DeskPoint[]; cars: boolean }) 
     >
       <PhotoPicker files={files} onFiles={setFiles} />
       <VehicleFields data={blank} pickups={pickups} cars={cars} />
-      <button type="submit" className={buttonClass} disabled={form.pending}>
+      <button type="submit" className={buttonClass} disabled={form.pending} aria-busy={form.pending}>
         {form.pending
           ? files.length > 1
             ? `Uploading ${files.length} photos…`
@@ -712,33 +713,13 @@ function NewVehicle({ pickups, cars }: { pickups: DeskPoint[]; cars: boolean }) 
   );
 }
 
-/** Suggestions per type. The dealer can change every one under the pricing chips. */
-const PRESETS: Record<string, { km: number; extraKm: number; deposit: number }> = {
-  scooter: { km: 100, extraKm: 3, deposit: 1000 },
-  bike: { km: 150, extraKm: 4, deposit: 2000 },
-  car: { km: 250, extraKm: 8, deposit: 5000 },
-};
+/** A suggested deposit per type. The dealer can change it. */
+const DEPOSITS: Record<string, number> = { scooter: 1000, bike: 2000, car: 5000 };
 
-type Auto = { week: string; lateFee: string; km: string; extraKm: string };
+/** A late hour costs this much unless the shop sets its own. */
+const LATE_FEE_RUPEES = "100";
 
 const money = (n: number) => String(Math.round(n * 100) / 100);
-
-/**
- * Rent is day-wise: the hourly rate is saved equal to the day rate, so the API's
- * "cheaper of hours × hourly rate and the day rate" always charges whole days.
- * Suggestions: a week is 6 days, a late hour is a day / 8.
- */
-function autoFields(type: string, day: string): Auto {
-  const preset = PRESETS[type] ?? PRESETS.scooter!;
-  const daily = Number(day);
-  const ok = Number.isFinite(daily) && daily > 0;
-  return {
-    week: ok ? String(Math.round(daily * 6)) : "0",
-    lateFee: ok ? String(Math.max(1, Math.round(daily / 8))) : "0",
-    km: String(preset.km),
-    extraKm: String(preset.extraKm),
-  };
-}
 
 function VehicleFields({
   data,
@@ -752,30 +733,20 @@ function VehicleFields({
   const isNew = data.id === "";
   const [type, setType] = useState(data.type || "scooter");
   const [day, setDay] = useState(isNew ? "" : rupeeInput(data.pricePerDayPaise));
+  // Empty until the dealer types one: then it follows the day price as half of it.
+  const [halfDay, setHalfDay] = useState(
+    isNew || data.pricePerHalfDayPaise === Math.round(data.pricePerDayPaise / 2)
+      ? ""
+      : rupeeInput(data.pricePerHalfDayPaise),
+  );
+  const halfSuggested = Number(day) > 0 ? money(Number(day) / 2) : "";
   const [deposit, setDeposit] = useState(
-    isNew ? String(PRESETS[data.type]?.deposit ?? 1000) : rupeeInput(data.depositPaise),
+    isNew ? String(DEPOSITS[data.type] ?? 1000) : rupeeInput(data.depositPaise),
   );
   const [depositTouched, setDepositTouched] = useState(!isNew);
-  const [own, setOwn] = useState<Partial<Auto>>(() => {
-    if (isNew) return {};
-    const saved: Auto = {
-      week: rupeeInput(data.pricePerWeekPaise),
-      lateFee: rupeeInput(data.lateFeePerHourPaise),
-      km: String(data.includedKmPerDay),
-      extraKm: rupeeInput(data.extraKmRatePaise),
-    };
-    // Keep a saved value only where it differs from what we would suggest.
-    const suggested = autoFields(data.type, rupeeInput(data.pricePerDayPaise));
-    const kept: Partial<Auto> = {};
-    for (const key of Object.keys(saved) as (keyof Auto)[]) {
-      if (Number(saved[key]) !== Number(suggested[key])) kept[key] = saved[key];
-    }
-    return kept;
-  });
-  const auto = autoFields(type, day);
-  const value = (key: keyof Auto) => own[key] ?? auto[key];
-  // Day-wise: an hour costs a full day, so a started day is charged as a day.
-  const hour = Number(day) > 0 ? money(Number(day)) : "0";
+  const [lateFee, setLateFee] = useState(
+    isNew ? LATE_FEE_RUPEES : rupeeInput(data.lateFeePerHourPaise),
+  );
   const [fuel, setFuel] = useState(data.fuelRule || "full_to_full");
 
   const types = [
@@ -784,13 +755,9 @@ function VehicleFields({
     ...(cars ? [{ id: "car", label: "Car" }] : []),
   ];
 
-  const priced = Number(day) > 0;
   const chips = [
-    "Charged per day",
-    ...(priced ? [`₹${value("week")}/week`] : []),
-    `${value("km")} km/day free`,
-    `₹${value("extraKm")}/extra km`,
-    ...(priced ? [`₹${value("lateFee")}/late hr`] : []),
+    "Charged per day and half day",
+    `₹${lateFee || "0"}/late hr`,
     fuel === "same_level" ? "Same fuel back" : "Full tank back",
   ];
 
@@ -814,7 +781,7 @@ function VehicleFields({
                 checked={type === option.id}
                 onChange={() => {
                   setType(option.id);
-                  if (!depositTouched) setDeposit(String(PRESETS[option.id]?.deposit ?? 1000));
+                  if (!depositTouched) setDeposit(String(DEPOSITS[option.id] ?? 1000));
                 }}
               />
               {option.label}
@@ -861,7 +828,7 @@ function VehicleFields({
 
       <div className="flex flex-col gap-2">
         <p className="text-[11px] font-bold tracking-[0.08em] text-muted uppercase">Rent and deposit</p>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           <PriceBox label="Per day">
             <input
               name="day"
@@ -873,6 +840,18 @@ function VehicleFields({
               className={priceBox}
               required
             />
+          </PriceBox>
+          <PriceBox label="Half day · 12 h">
+            <input
+              name="halfDay"
+              inputMode="decimal"
+              value={halfDay}
+              onChange={(event) => setHalfDay(event.target.value)}
+              placeholder={halfSuggested || "250"}
+              aria-label="Rent for a half day of 12 hours, in rupees"
+              className={priceBox}
+            />
+            {halfDay ? null : <input type="hidden" name="halfDay" value={halfSuggested} />}
           </PriceBox>
           <PriceBox label="Deposit">
             <input
@@ -888,7 +867,9 @@ function VehicleFields({
             />
           </PriceBox>
         </div>
-        <input type="hidden" name="hour" value={hour} />
+        <p className="text-xs text-muted">
+          A trip is charged by whole days and half days. Over 12 hours counts as a full day.
+        </p>
         <details className="group mt-1">
           <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 [&::-webkit-details-marker]:hidden">
             {chips.map((chip) => (
@@ -907,26 +888,17 @@ function VehicleFields({
               <span className="hidden group-open:inline">Done</span>
             </span>
           </summary>
-          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {(
-              [
-                ["week", "Per week ₹"],
-                ["lateFee", "Late hour ₹"],
-                ["km", "Km/day free"],
-                ["extraKm", "Extra km ₹"],
-              ] as [keyof Auto, string][]
-            ).map(([key, label]) => (
-              <label key={key} className="flex min-w-0 flex-col gap-1 text-xs font-semibold text-muted">
-                {label}
-                <input
-                  className="w-full min-w-0"
-                  name={key === "km" ? "includedKmPerDay" : key}
-                  inputMode={key === "km" ? "numeric" : "decimal"}
-                  value={value(key)}
-                  onChange={(event) => setOwn((prev) => ({ ...prev, [key]: event.target.value }))}
-                />
-              </label>
-            ))}
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <label className="flex min-w-0 flex-col gap-1 text-xs font-semibold text-muted">
+              Late return, per hour ₹
+              <input
+                className="w-full min-w-0"
+                name="lateFee"
+                inputMode="decimal"
+                value={lateFee}
+                onChange={(event) => setLateFee(event.target.value)}
+              />
+            </label>
             <label className="flex min-w-0 flex-col gap-1 text-xs font-semibold text-muted">
               Fuel
               <select name="fuelRule" value={fuel} onChange={(event) => setFuel(event.target.value)}>
@@ -934,15 +906,6 @@ function VehicleFields({
                 <option value="same_level">Same level</option>
               </select>
             </label>
-            {Object.keys(own).length ? (
-              <button
-                type="button"
-                onClick={() => setOwn({})}
-                className="col-span-2 text-left text-xs font-semibold text-blue sm:col-span-3"
-              >
-                Reset to suggested values
-              </button>
-            ) : null}
           </div>
         </details>
       </div>
@@ -1190,7 +1153,7 @@ function PickupForm({ point }: { point?: DeskPoint }) {
         <button
           type="submit"
           className="inline-flex min-h-12 items-center justify-center rounded-xl bg-blue px-6 text-[0.9375rem] font-semibold text-white hover:bg-ink disabled:opacity-60"
-          disabled={form.pending}
+          disabled={form.pending} aria-busy={form.pending}
         >
           {form.pending ? "Saving…" : point ? "Save changes" : "Add pickup point"}
         </button>
@@ -1307,7 +1270,7 @@ function DocumentForm({ desk, rentalConsent }: { desk: Desk; rentalConsent: stri
           {rentalConsent}
         </label>
       ) : null}
-      <button type="submit" className={buttonClass} disabled={form.pending}>
+      <button type="submit" className={buttonClass} disabled={form.pending} aria-busy={form.pending}>
         Upload document
       </button>
       <FormNote error={form.error} />
@@ -1423,7 +1386,7 @@ function HandoverForm({
           autoComplete="one-time-code"
         />
       </label>
-      <button type="submit" className={buttonClass} disabled={form.pending}>
+      <button type="submit" className={buttonClass} disabled={form.pending} aria-busy={form.pending}>
         Hand over
       </button>
       <FormNote error={form.error} />
@@ -1539,7 +1502,7 @@ function ReturnForm({ booking, name }: { booking: DeskBooking; name: string }) {
           accept="image/jpeg,image/png"
         />
       </label>
-      <button type="submit" className={buttonClass} disabled={form.pending}>
+      <button type="submit" className={buttonClass} disabled={form.pending} aria-busy={form.pending}>
         Record return
       </button>
       <FormNote error={form.error} />
@@ -2084,7 +2047,6 @@ function FormNote({ error }: { error: string }) {
 }
 
 function fieldsFrom(data: FormData, fallback: DeskVehicle) {
-  const included = Number(data.get("includedKmPerDay"));
   return {
     pickupPointId: String(data.get("pickupPointId") ?? fallback.pickupPointId),
     type: String(data.get("type") ?? fallback.type),
@@ -2094,12 +2056,9 @@ function fieldsFrom(data: FormData, fallback: DeskVehicle) {
       data.get("registrationNumber") ?? fallback.registrationNumber,
     ),
     fuelRule: String(data.get("fuelRule") ?? fallback.fuelRule),
-    includedKmPerDay: Number.isInteger(included) ? included : fallback.includedKmPerDay,
-    hour: String(data.get("hour") ?? ""),
     day: String(data.get("day") ?? ""),
-    week: String(data.get("week") ?? ""),
+    halfDay: String(data.get("halfDay") ?? ""),
     deposit: String(data.get("deposit") ?? ""),
-    extraKm: String(data.get("extraKm") ?? ""),
     lateFee: String(data.get("lateFee") ?? ""),
   };
 }

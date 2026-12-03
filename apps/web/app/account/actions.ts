@@ -143,6 +143,7 @@ export async function presignUpload(input: {
 }
 
 export async function saveLicence(input: {
+  fullName: string;
   fileKey: string;
   contentType: string;
   expiresAt: string;

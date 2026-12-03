@@ -21,8 +21,10 @@ import { bookingRouter } from "./routes/bookings.js";
 import { handoverRouter } from "./routes/handover.js";
 import { tripRouter } from "./routes/trip.js";
 import {
+  memoryInbox,
   memoryPushTokens,
   notificationRouter,
+  type Inbox,
   type PushTokens,
 } from "./routes/notifications.js";
 import { paymentRouter } from "./routes/payments.js";
@@ -46,6 +48,7 @@ export function createApp(
   trips?: TripService,
   search?: SearchHandlers,
   extras?: express.Router,
+  inbox: Inbox = memoryInbox(),
 ): express.Express {
   const store = new MemoryBookingStore({
     bookingFeeBps: initialSettings.bookingFeeBps,
@@ -168,7 +171,7 @@ export function createApp(
   app.use(handoverRouter(auth, handoverService));
   app.use(tripRouter(auth, tripService, paymentService));
   app.use(paymentRouter(auth, paymentService));
-  app.use(notificationRouter(auth, tokens));
+  app.use(notificationRouter(auth, tokens, inbox));
   if (extras) app.use(extras);
 
   app.use((_req, res) => {

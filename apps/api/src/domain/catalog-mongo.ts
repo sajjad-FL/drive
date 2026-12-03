@@ -25,6 +25,10 @@ export function mongoCatalogStores(): CatalogStores {
         const result = await User.updateOne({ _id: id }, { $set: { role } });
         if (result.matchedCount !== 1) throw new HttpError(404, "User not found");
       },
+      async setName(id, name) {
+        const result = await User.updateOne({ _id: id }, { $set: { name } });
+        if (result.matchedCount !== 1) throw new HttpError(404, "User not found");
+      },
       async setVerification(id, status, reason) {
         const result = await User.updateOne(
           { _id: id },
@@ -295,9 +299,11 @@ function userFrom(doc: {
   role: CatalogUser["role"];
   verificationStatus?: CatalogUser["verificationStatus"];
   reviewReason?: string;
+  name?: string;
 }): CatalogUser {
   return {
     id: String(doc._id),
+    name: doc.name,
     role: doc.role,
     verificationStatus: doc.verificationStatus ?? "pending",
     reviewReason: doc.reviewReason ?? "",
@@ -376,6 +382,7 @@ function vehicleFrom(doc: {
   pricePerHourPaise: number;
   pricePerDayPaise: number;
   pricePerWeekPaise: number;
+  pricePerHalfDayPaise?: number | null;
   depositPaise: number;
   includedKmPerDay: number;
   extraKmRatePaise: number;
@@ -397,6 +404,7 @@ function vehicleFrom(doc: {
     pricePerHourPaise: doc.pricePerHourPaise,
     pricePerDayPaise: doc.pricePerDayPaise,
     pricePerWeekPaise: doc.pricePerWeekPaise,
+    pricePerHalfDayPaise: doc.pricePerHalfDayPaise ?? undefined,
     depositPaise: doc.depositPaise,
     includedKmPerDay: doc.includedKmPerDay,
     extraKmRatePaise: doc.extraKmRatePaise,

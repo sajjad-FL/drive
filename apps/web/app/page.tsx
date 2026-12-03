@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { TilesLoader } from "../components/loader";
 import Image from "next/image";
 import { HeroSearch, HeroSearchFallback, PhotoHero, VehicleTypes } from "../components/home-hero";
 import { CARS_ENABLED } from "@drivekhom/shared";
@@ -53,12 +54,12 @@ export default function Home() {
       </PhotoHero>
 
       <Suspense
-        fallback={<p className="text-base text-muted">Checking which towns are open…</p>}
+        fallback={<TilesLoader label="Loading dealers…" />}
       >
         <OpenTowns />
       </Suspense>
 
-      <Suspense fallback={null}>
+      <Suspense fallback={<TilesLoader label="Loading vehicle types…" />}>
         <VehicleTypes />
       </Suspense>
 

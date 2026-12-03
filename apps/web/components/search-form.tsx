@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 
 type Towns = readonly { slug: string; name: string }[];
 
@@ -27,7 +34,11 @@ export function TripSearch({
   ...trip
 }: Trip & { q: string; keep: Record<string, string> }) {
   return (
-    <form id="trip" className="search-card flex flex-col gap-3 xl:flex-row" action="/search">
+    <form
+      id="trip"
+      className="search-card flex flex-col gap-3 xl:flex-row"
+      action="/search"
+    >
       {Object.entries(keep).map(([name, value]) =>
         value ? <input key={name} type="hidden" name={name} value={value} /> : null,
       )}
@@ -73,19 +84,19 @@ function TripFields({
 
   return (
     <div
-      className={`grid grid-cols-2 items-stretch rounded-[18px] border border-[#dfe7f5] bg-white ${
+      className={`grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-stretch rounded-[18px] border border-[#dfe7f5] bg-white ${
         pill
           ? "lg:rounded-full lg:pl-2 lg:grid-cols-[0.8fr_1.15fr_auto_1.15fr_auto]"
           : "lg:grid-cols-[1fr_1.15fr_auto_1.15fr_auto]"
       }`}
     >
-      <div className="col-span-2 border-b border-[#dfe7f5] lg:col-span-1 lg:border-b-0">
+      <div className="col-span-3 border-b border-[#dfe7f5] lg:col-span-1 lg:border-b-0">
         <TownPicker towns={towns} value={town} />
       </div>
       <div className="flex min-w-0 lg:border-l lg:border-[#dfe7f5]">
         <TripEnd label="Pick-up" name="pickup" value={pickup} onChange={setPickup} />
       </div>
-      <div className="hidden items-center gap-1 px-1 lg:flex">
+      <div className="flex items-center gap-0.5 border-x border-[#dfe7f5] px-0.5 lg:gap-1 lg:border-0 lg:px-1">
         <button
           type="button"
           aria-label="One day shorter"
@@ -95,7 +106,7 @@ function TripFields({
         >
           <ChevronLeftIcon />
         </button>
-        <span className="min-w-[4.25rem] rounded-full bg-navy-deep px-3 py-1.5 text-center text-sm font-semibold whitespace-nowrap text-white">
+        <span className="min-w-14 rounded-full bg-navy-deep px-2 py-1.5 text-center text-xs font-semibold whitespace-nowrap text-white lg:min-w-[4.25rem] lg:px-3 lg:text-sm">
           {length || "—"}
         </span>
         <button
@@ -108,12 +119,12 @@ function TripFields({
           <ChevronRightIcon />
         </button>
       </div>
-      <div className="flex min-w-0 border-l border-[#dfe7f5] lg:border-l-0">
-        <TripEnd label="Return" note={length} name="return" value={ret} onChange={setReturn} />
+      <div className="flex min-w-0">
+        <TripEnd label="Return" name="return" value={ret} onChange={setReturn} />
       </div>
       <button
         type="submit"
-        className={`col-span-2 m-2 inline-flex min-h-12 items-center justify-center gap-2.5 rounded-[14px] ${pill ? "lg:rounded-full" : ""} bg-linear-to-r from-[#1a7bff] via-[#0a5ff0] to-[#2f4fe0] px-6 text-base font-bold whitespace-nowrap text-white hover:brightness-110 lg:col-span-1`}
+        className={`col-span-3 m-2 inline-flex min-h-12 items-center justify-center gap-2.5 rounded-[14px] ${pill ? "lg:rounded-full" : ""} bg-linear-to-r from-[#1a7bff] via-[#0a5ff0] to-[#2f4fe0] px-6 text-base font-bold whitespace-nowrap text-white hover:brightness-110 lg:col-span-1`}
       >
         {submit}
         <ArrowIcon />
@@ -129,7 +140,10 @@ function TownPicker({ towns, value }: { towns: Towns; value: string }) {
   const [picked, setPicked] = useState(value);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
-  const index = Math.max(0, towns.findIndex((town) => town.slug === picked));
+  const index = Math.max(
+    0,
+    towns.findIndex((town) => town.slug === picked),
+  );
   const town = towns[index];
 
   useEffect(() => {
@@ -240,14 +254,11 @@ function TownPicker({ towns, value }: { towns: Towns; value: string }) {
 
 function TripEnd({
   label,
-  note = "",
   name,
   value,
   onChange,
 }: {
   label: string;
-  /** Phones have no day stepper, so the length shows beside the label. */
-  note?: string;
   name: string;
   value: string;
   onChange: (value: string) => void;
@@ -256,7 +267,7 @@ function TripEnd({
   const shown = readWall(value);
   return (
     <label
-      className="relative flex min-h-16 min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-[17px] px-3 py-2 hover:bg-mist/60 sm:gap-3 sm:px-4"
+      className="relative flex min-h-16 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-[17px] px-2 py-2 hover:bg-mist/60 sm:gap-3 sm:px-4"
       onClick={(event) => {
         event.preventDefault();
         const node = input.current;
@@ -269,13 +280,12 @@ function TripEnd({
         }
       }}
     >
-      <span className="shrink-0 text-blue [&>svg]:size-6">
+      <span className="shrink-0 text-blue [&>svg]:size-5 sm:[&>svg]:size-6">
         <CalendarIcon />
       </span>
       <span className="flex min-w-0 flex-col">
         <span className="text-xs font-semibold whitespace-nowrap text-muted">
           {label}
-          {note ? <span className="lg:hidden"> · {note}</span> : null}
         </span>
         <span className="flex items-baseline gap-x-1.5 text-[0.9375rem] font-bold whitespace-nowrap text-navy max-lg:flex-col">
           {shown?.day ?? "Choose a date"}

@@ -685,9 +685,8 @@ function quoteLocked(booking: StoredBooking, pickupAt: Date, returnAt: Date): Pr
   return quotePrice({
     pickupAt,
     returnAt,
-    pricePerHourPaise: snapshot.pricePerHourPaise,
     pricePerDayPaise: snapshot.pricePerDayPaise,
-    pricePerWeekPaise: snapshot.pricePerWeekPaise,
+    pricePerHalfDayPaise: snapshot.pricePerHalfDayPaise,
     depositPaise: snapshot.depositPaise,
     distanceMetres: snapshot.deliveryDistanceMetres,
     bookingFeeBps: snapshot.bookingFeeBps,

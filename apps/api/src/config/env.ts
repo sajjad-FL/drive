@@ -65,6 +65,19 @@ const envSchema = z
     RAZORPAY_KEY_ID: z.string(),
     RAZORPAY_KEY_SECRET: z.string(),
     RAZORPAY_WEBHOOK_SECRET: z.string(),
+    // Fast2SMS WhatsApp Cloud API (optional outside production)
+    FAST2SMS_API_KEY: z.string(),
+    FAST2SMS_PHONE_NUMBER_ID: z.string(),
+    FAST2SMS_MESSAGE_ID_OTP: z.string(),
+    FAST2SMS_MESSAGE_ID_PAYMENT: z.string(),
+    FAST2SMS_MESSAGE_ID_APPOINTMENT: z.string(),
+    FAST2SMS_MESSAGE_ID_FEEDBACK: z.string(),
+    FAST2SMS_MESSAGE_ID_PHYSIO_UPCOMING: z.string(),
+    FAST2SMS_MESSAGE_ID_ADMIN_BOOKING: z.string(),
+    FAST2SMS_MESSAGE_ID_MANAGER_ASSIGNED: z.string(),
+    FAST2SMS_MANAGER_ASSIGNED_TEMPLATE_NAME: z.string(),
+    FAST2SMS_MESSAGE_ID_RESCHEDULED: z.string(),
+    ADMIN_WHATSAPP_PHONES: z.string(),
     // Development only: these phones always accept DEV_LOGIN_CODE as the SMS
     // code and, for an admin, as the authenticator code.
     DEV_LOGIN_PHONES: z.string(),
@@ -208,6 +221,26 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     RAZORPAY_KEY_ID: (source.RAZORPAY_KEY_ID ?? "").trim(),
     RAZORPAY_KEY_SECRET: (source.RAZORPAY_KEY_SECRET ?? "").trim(),
     RAZORPAY_WEBHOOK_SECRET: (source.RAZORPAY_WEBHOOK_SECRET ?? "").trim(),
+    FAST2SMS_API_KEY: (source.FAST2SMS_API_KEY ?? "").trim(),
+    FAST2SMS_PHONE_NUMBER_ID: (source.FAST2SMS_PHONE_NUMBER_ID ?? "").trim(),
+    FAST2SMS_MESSAGE_ID_OTP: (source.FAST2SMS_MESSAGE_ID_OTP ?? "").trim(),
+    FAST2SMS_MESSAGE_ID_PAYMENT: (source.FAST2SMS_MESSAGE_ID_PAYMENT ?? "").trim(),
+    FAST2SMS_MESSAGE_ID_APPOINTMENT: (source.FAST2SMS_MESSAGE_ID_APPOINTMENT ?? "").trim(),
+    FAST2SMS_MESSAGE_ID_FEEDBACK: (source.FAST2SMS_MESSAGE_ID_FEEDBACK ?? "").trim(),
+    FAST2SMS_MESSAGE_ID_PHYSIO_UPCOMING: (
+      source.FAST2SMS_MESSAGE_ID_PHYSIO_UPCOMING ?? ""
+    ).trim(),
+    FAST2SMS_MESSAGE_ID_ADMIN_BOOKING: (
+      source.FAST2SMS_MESSAGE_ID_ADMIN_BOOKING ?? ""
+    ).trim(),
+    FAST2SMS_MESSAGE_ID_MANAGER_ASSIGNED: (
+      source.FAST2SMS_MESSAGE_ID_MANAGER_ASSIGNED ?? ""
+    ).trim(),
+    FAST2SMS_MANAGER_ASSIGNED_TEMPLATE_NAME: (
+      source.FAST2SMS_MANAGER_ASSIGNED_TEMPLATE_NAME ?? ""
+    ).trim(),
+    FAST2SMS_MESSAGE_ID_RESCHEDULED: (source.FAST2SMS_MESSAGE_ID_RESCHEDULED ?? "").trim(),
+    ADMIN_WHATSAPP_PHONES: (source.ADMIN_WHATSAPP_PHONES ?? "").trim(),
     DEV_LOGIN_PHONES: (source.DEV_LOGIN_PHONES ?? "").trim(),
     DEV_LOGIN_CODE: blankToDefault(source.DEV_LOGIN_CODE, "123456"),
   });

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { RowsLoader } from "../../components/loader";
 import { TownFleet } from "../../components/town-fleet";
 import { loadFleet } from "../../lib/catalog";
 import { formatPaise, lowestDayPaise, townBySlug } from "../../lib/listing";
@@ -42,9 +43,7 @@ export async function generateMetadata({
 export default function CityPage({ params }: { params: Promise<{ city: string }> }) {
   return (
     <Suspense
-      fallback={
-        <p className="mx-auto w-full max-w-lg px-4 py-8 text-lg">Loading vehicles…</p>
-      }
+      fallback={<RowsLoader label="Loading vehicles…" />}
     >
       <TownFleet params={params} kind="all" />
     </Suspense>

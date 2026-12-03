@@ -91,7 +91,7 @@ export default function HowItWorksPage() {
           </span>
           <div className="flex flex-col gap-1 pt-1.5">
             <h2 className="text-lg font-bold text-navy">Bring it back</h2>
-            <p className="text-base leading-7 text-navy/80">Bring it back with the fuel rule on the vehicle page. Extra kilometres, a late return, and damage are paid to the shop and written down in the app.</p>
+            <p className="text-base leading-7 text-navy/80">Bring it back with the fuel rule on the vehicle page. A late return and damage are paid to the shop and written down in the app.</p>
           </div>
         </li>
         <li className="relative flex gap-4 pb-6 last:pb-0">

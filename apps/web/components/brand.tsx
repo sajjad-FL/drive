@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 /** Dwijo logo: blue tile with a car, and the two-tone wordmark. */
-export function Brand({ tagline = true }: { tagline?: boolean }) {
+export function Brand({ tagline = true }: { tagline?: boolean | "desktop" }) {
   return (
     <span className="inline-flex items-center gap-3">
       <span
@@ -17,7 +17,11 @@ export function Brand({ tagline = true }: { tagline?: boolean }) {
           Dwi<span className="text-blue">jo</span>
         </span>
         {tagline ? (
-          <span className="mt-1 text-xs font-medium text-navy italic md:text-[max(0.8125rem,12px)]">
+          <span
+            className={`mt-1 text-xs font-medium text-navy italic md:text-[max(0.8125rem,12px)] ${
+              tagline === "desktop" ? "hidden md:inline" : ""
+            }`}
+          >
             Book. Drive. Easy.
           </span>
         ) : null}
@@ -27,7 +31,13 @@ export function Brand({ tagline = true }: { tagline?: boolean }) {
 }
 
 /** Small line icons for the tab bar and feature lists. */
-export function Icon({ name, className = "size-5" }: { name: IconName; className?: string }) {
+export function Icon({
+  name,
+  className = "size-5",
+}: {
+  name: IconName;
+  className?: string;
+}) {
   return (
     <svg
       aria-hidden="true"
@@ -56,7 +66,15 @@ export type IconName =
   | "star"
   | "shield"
   | "chevron"
-  | "check";
+  | "check"
+  | "trips"
+  | "licence"
+  | "settings"
+  | "help"
+  | "chat"
+  | "logout"
+  | "back"
+  | "down";
 
 const PATHS: Record<IconName, ReactNode> = {
   home: (
@@ -109,7 +127,9 @@ const PATHS: Record<IconName, ReactNode> = {
       <path d="M3 10h18M8 3v4M16 3v4" />
     </>
   ),
-  star: <path d="m12 3 2.8 5.8 6.2.9-4.5 4.4 1.1 6.2L12 17.4l-5.6 2.9 1.1-6.2L3 9.7l6.2-.9Z" />,
+  star: (
+    <path d="m12 3 2.8 5.8 6.2.9-4.5 4.4 1.1 6.2L12 17.4l-5.6 2.9 1.1-6.2L3 9.7l6.2-.9Z" />
+  ),
   shield: (
     <>
       <path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z" />
@@ -118,4 +138,35 @@ const PATHS: Record<IconName, ReactNode> = {
   ),
   chevron: <path d="m9 6 6 6-6 6" />,
   check: <path d="m5 12 5 5 9-10" />,
+  trips: (
+    <>
+      <rect x="4" y="7" width="16" height="13" rx="2.5" />
+      <path d="M9 7V5h6v2M4 12h16" />
+    </>
+  ),
+  licence: (
+    <>
+      <rect x="3" y="5" width="18" height="14" rx="2.5" />
+      <circle cx="9" cy="11" r="2" />
+      <path d="M6 16a3 3 0 0 1 6 0M14 10h4M14 13.5h4" />
+    </>
+  ),
+  settings: (
+    <>
+      <circle cx="12" cy="12" r="3" />
+      <path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8" />
+    </>
+  ),
+  help: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01" />
+    </>
+  ),
+  chat: <path d="M4 5h16v11H9l-5 4Z" />,
+  logout: (
+    <path d="M9 21H5.5A1.5 1.5 0 0 1 4 19.5v-15A1.5 1.5 0 0 1 5.5 3H9M16 17l5-5-5-5M21 12H9" />
+  ),
+  back: <path d="m15 6-6 6 6 6" />,
+  down: <path d="m6 9 6 6 6-6" />,
 };

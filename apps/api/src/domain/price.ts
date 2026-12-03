@@ -1,8 +1,7 @@
 import { bookingFeePaise } from "./money.js";
 
 const HOUR_MS = 60 * 60 * 1000;
-const HOURS_PER_DAY = 24;
-const HOURS_PER_WEEK = 24 * 7;
+const HOURS_PER_HALF_DAY = 12;
 const EARTH_METRES = 6_371_000;
 
 export type PriceLine = {
@@ -44,28 +43,24 @@ export function distanceMetres(
 export function quotePrice(input: {
   pickupAt: Date;
   returnAt: Date;
-  pricePerHourPaise: number;
   pricePerDayPaise: number;
-  pricePerWeekPaise: number;
+  /** A shop's own price for 12 hours. Without one, half the day price. */
+  pricePerHalfDayPaise?: number;
   depositPaise: number;
   distanceMetres: number;
   bookingFeeBps: number;
   deliveryFeePerKmPaise: number;
 }): PriceQuote {
-  assertPaise(input.pricePerHourPaise, "Hourly rate");
   assertPaise(input.pricePerDayPaise, "Daily rate");
-  assertPaise(input.pricePerWeekPaise, "Weekly rate");
+  const halfDayPaise = halfDayPrice(input);
+  assertPaise(halfDayPaise, "Half-day rate");
   assertPaise(input.depositPaise, "Deposit");
   assertPaise(input.deliveryFeePerKmPaise, "Delivery rate");
   if (!Number.isInteger(input.distanceMetres) || input.distanceMetres < 0) {
     throw new Error("Distance must be a whole number of metres");
   }
   const hours = billableHours(input.pickupAt, input.returnAt);
-  const rent = cheapestRent(hours, {
-    hour: input.pricePerHourPaise,
-    day: input.pricePerDayPaise,
-    week: input.pricePerWeekPaise,
-  });
+  const rent = halfDayRent(hours, input.pricePerDayPaise, halfDayPaise);
   const deliveryFeePaise = Math.round(
     (input.distanceMetres * input.deliveryFeePerKmPaise) / 1000,
   );
@@ -118,35 +113,31 @@ function billableHours(pickupAt: Date, returnAt: Date): number {
   return Math.ceil(span / HOUR_MS);
 }
 
-function cheapestRent(
+/** Rent by whole days and half days (12 hours). A started half day counts in full. */
+function halfDayRent(
   hours: number,
-  rates: { hour: number; day: number; week: number },
+  dayPaise: number,
+  halfDayPaise: number,
 ): { weeks: number; days: number; hours: number; rentPaise: number } {
-  const maxWeeks = Math.ceil(hours / HOURS_PER_WEEK);
-  let best: { weeks: number; days: number; hours: number; rentPaise: number } | null =
-    null;
-  for (let weeks = 0; weeks <= maxWeeks; weeks += 1) {
-    const afterWeeks = hours - weeks * HOURS_PER_WEEK;
-    const maxDays = Math.max(0, Math.ceil(afterWeeks / HOURS_PER_DAY));
-    for (let days = 0; days <= maxDays; days += 1) {
-      const extraHours = Math.max(0, afterWeeks - days * HOURS_PER_DAY);
-      const rentPaise = weeks * rates.week + days * rates.day + extraHours * rates.hour;
-      if (!best || rentPaise < best.rentPaise) {
-        best = { weeks, days, hours: extraHours, rentPaise };
-      }
-    }
-  }
-  if (!best) throw new Error("Rent could not be priced");
-  return best;
+  const halves = Math.ceil(hours / HOURS_PER_HALF_DAY);
+  const days = Math.floor(halves / 2);
+  const half = halves % 2 === 1;
+  // A half day never costs more than a whole one.
+  const rentPaise = days * dayPaise + (half ? Math.min(halfDayPaise, dayPaise) : 0);
+  return { weeks: 0, days, hours: half ? HOURS_PER_HALF_DAY : 0, rentPaise };
+}
+
+export function halfDayPrice(rates: {
+  pricePerDayPaise: number;
+  pricePerHalfDayPaise?: number;
+}): number {
+  return rates.pricePerHalfDayPaise ?? Math.round(rates.pricePerDayPaise / 2);
 }
 
 function rentDetail(rent: { weeks: number; days: number; hours: number }): string {
-  const parts = [
-    rent.weeks > 0 ? `${rent.weeks} ${rent.weeks === 1 ? "week" : "weeks"}` : "",
-    rent.days > 0 ? `${rent.days} ${rent.days === 1 ? "day" : "days"}` : "",
-    rent.hours > 0 ? `${rent.hours} ${rent.hours === 1 ? "hour" : "hours"}` : "",
-  ].filter((part) => part !== "");
-  return parts.join(", ");
+  const days = rent.weeks * 7 + rent.days;
+  if (rent.hours === 0) return `${days} ${days === 1 ? "day" : "days"}`;
+  return days === 0 ? "Half day" : `${days}½ days`;
 }
 
 function kmText(metres: number): string {
