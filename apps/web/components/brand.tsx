@@ -76,7 +76,14 @@ export type IconName =
   | "back"
   | "down"
   | "menu"
-  | "close";
+  | "close"
+  | "route"
+  | "receipt"
+  | "alert"
+  | "clock"
+  | "plus"
+  | "phone"
+  | "calendarAdd";
 
 const PATHS: Record<IconName, ReactNode> = {
   home: (
@@ -173,4 +180,21 @@ const PATHS: Record<IconName, ReactNode> = {
   down: <path d="m6 9 6 6 6-6" />,
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   close: <path d="M6 6l12 12M18 6 6 18" />,
+  route: <path d="M3 11 21 3l-8 18-2-8Z" />,
+  receipt: <path d="M6 3h12v18l-3-2-3 2-3-2-3 2ZM9 8h6M9 12h6" />,
+  alert: <path d="M12 3 2 20h20ZM12 10v4M12 17h.01" />,
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </>
+  ),
+  plus: <path d="M12 5v14M5 12h14" />,
+  phone: <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z" />,
+  calendarAdd: (
+    <>
+      <rect x="4" y="4" width="16" height="17" rx="2" />
+      <path d="M8 2v4M16 2v4M4 10h16M12 13v5M9.5 15.5h5" />
+    </>
+  ),
 };

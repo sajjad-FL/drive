@@ -6,7 +6,7 @@ import { LoginForm } from "./login-form";
 
 export const metadata = pageMeta({
   title: "Sign in",
-  description: "Sign in to Dwijo with your phone number.",
+  description: "Sign in to Dwijo with your phone number and password.",
   path: "/login",
   index: false,
 });
@@ -26,7 +26,7 @@ export default function LoginPage() {
             </span>
           </p>
           <p className="max-w-sm text-[0.9375rem] leading-6 text-white/90">
-            One phone number is your account. We text a 6-digit code to sign you in.
+            Your phone number and a password are all you need to book and track trips.
           </p>
           <BannerBadges
             items={[

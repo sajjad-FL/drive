@@ -40,10 +40,17 @@ export type AdminFactorRecord = {
   ciphertext: string;
 };
 
+/** A salted password hash. Never the password itself. */
+export type PasswordSecret = { hash: string; salt: string };
+
 export interface UserStore {
   findById(id: string): Promise<Account | null>;
   findByPhone(phone: string): Promise<Account | null>;
   createCustomer(phone: string): Promise<Account>;
+  /** A new customer with a name and password. Throws "duplicate phone" if taken. */
+  createWithPassword(phone: string, name: string, secret: PasswordSecret): Promise<Account>;
+  passwordOf(id: string): Promise<PasswordSecret | null>;
+  setPassword(id: string, secret: PasswordSecret): Promise<void>;
   createAdmin(phone: string, name: string): Promise<Account>;
   deleteById(id: string): Promise<void>;
   erase(id: string, phone: string): Promise<void>;

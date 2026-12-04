@@ -58,11 +58,31 @@ export default function BookingScreen() {
   const [error, setError] = useState("");
   const [returnDate, setReturnDate] = useState("");
   const [returnTime, setReturnTime] = useState("18:00");
+  const [extendPending, setExtendPending] = useState(false);
   const [reason, setReason] = useState("");
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
   const [placeFor, setPlaceFor] = useState<"sos" | "help" | null>(null);
   const [tick, setTick] = useState(0);
+
+  // Convert an ISO instant to the "YYYY-MM-DD" + "HH:mm" wall time strings used by kolkataIso().
+  function toKolkataWallParts(iso: string): { date: string; time: string } | null {
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return null;
+    const day = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Kolkata",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(date);
+    const time = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Kolkata",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }).format(date);
+    return { date: day, time };
+  }
 
   useEffect(() => {
     if (!id) return;
@@ -71,6 +91,11 @@ export default function BookingScreen() {
       .then(async (next) => {
         if (cancelled) return;
         setTrip(next);
+        const wall = toKolkataWallParts(next.returnAt);
+        if (wall) {
+          setReturnDate(wall.date);
+          setReturnTime(wall.time);
+        }
         const [place, lines, ride] = await Promise.all([
           loadShop(next.partnerId).catch(() => null),
           next.status === "RETURNED" || next.status === "COMPLETED" ? loadBill(id) : null,
@@ -281,25 +306,34 @@ export default function BookingScreen() {
             </View>
           </View>
           <Button
-            label={t("extendTrip")}
+            label={extendPending ? t("checkingFee") : t("extendTrip")}
             tone="outline"
             block
             onPress={() => {
-              const returnAt = kolkataIso(`${returnDate}T${returnTime}`);
-              if (!returnAt) {
-                setError(t("badDates"));
-                return;
-              }
-              void extendTrip(id, returnAt)
-                .then(async (order) => {
+              void (async () => {
+                const returnAt = kolkataIso(`${returnDate}T${returnTime}`);
+                if (!returnAt) {
+                  setError(t("badDates"));
+                  return;
+                }
+                setExtendPending(true);
+                setError("");
+                setNote("");
+                try {
+                  const order = await extendTrip(id, returnAt);
                   if (order) {
                     await payBookingFee(order, id);
-                    setNote(t("paymentSent"));
                   }
+                  setNote(t("returnUpdated"));
                   setTick((value) => value + 1);
-                })
-                .catch(fail);
+                } catch (caught) {
+                  fail(caught);
+                } finally {
+                  setExtendPending(false);
+                }
+              })();
             }}
+            disabled={extendPending}
           />
         </Card>
       ) : null}

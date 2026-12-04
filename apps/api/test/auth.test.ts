@@ -484,6 +484,168 @@ describe("phone login", () => {
   });
 });
 
+describe("password login", () => {
+  beforeEach(() => {
+    clock.now = new Date("2026-06-01T00:00:00.000Z");
+    sms.sent = [];
+    stores.clear();
+  });
+
+  const startSignUp = (phone: string) =>
+    request(app).post("/auth/signup/start").send({ phone });
+  const finishSignUp = (phone: string, code: string, password = "ride-safe-42", name = "Asha Das") =>
+    request(app).post("/auth/signup").send({ name, phone, password, code, client: "mobile" });
+  /** Both steps: the code goes out by SMS, then the account is made with it. */
+  const signUp = async (phone: string, password = "ride-safe-42", name = "Asha Das") => {
+    const started = await startSignUp(phone);
+    if (started.status !== 200) return started;
+    return finishSignUp(phone, sms.latestCode(), password, name);
+  };
+  const signIn = (phone: string, password: string, totp?: string) =>
+    request(app).post("/auth/password").send({ phone, password, client: "mobile", totp });
+
+  it("creates a named customer and stores only a hash of the password", async () => {
+    const phone = "+919100000201";
+    const created = await signUp(phone);
+    expect(created.status).toBe(200);
+    expect(created.body.user).toMatchObject({ phone, name: "Asha Das", role: "customer" });
+    expect(sms.sent).toHaveLength(1);
+    const account = await stores.users.findByPhone(phone);
+    const secret = await stores.users.passwordOf(account!.id);
+    expect(secret?.hash).toBeTruthy();
+    expect(JSON.stringify(secret)).not.toContain("ride-safe-42");
+
+    clock.now = new Date(clock.now.getTime() + 61_000);
+    const again = await startSignUp(phone);
+    expect(again.status).toBe(409);
+    expect(sms.sent).toHaveLength(1);
+    expect((await stores.users.findByPhone(phone))?.name).toBe("Asha Das");
+  });
+
+  it("makes no account until the texted code is right", async () => {
+    const phone = "+919100000206";
+    expect((await startSignUp(phone)).status).toBe(200);
+    const code = sms.latestCode();
+    expect(await stores.users.findByPhone(phone)).toBeNull();
+
+    const wrong = await finishSignUp(phone, code === "000000" ? "111111" : "000000");
+    expect(wrong.status).toBe(401);
+    expect(await stores.users.findByPhone(phone)).toBeNull();
+
+    expect((await finishSignUp(phone, code)).status).toBe(200);
+    // The code is used up: it can't make a second account or be replayed.
+    expect((await finishSignUp(phone, code)).status).toBe(409);
+  });
+
+  it("refuses sign-up without a code", async () => {
+    const response = await request(app)
+      .post("/auth/signup")
+      .send({ name: "Asha Das", phone: "+919100000207", password: "ride-safe-42", client: "mobile" });
+    expect(response.status).toBe(400);
+  });
+
+  it("rejects short passwords and missing names", async () => {
+    await startSignUp("+919100000202");
+    const code = sms.latestCode();
+    expect((await finishSignUp("+919100000202", code, "short")).status).toBe(400);
+    expect((await finishSignUp("+919100000202", code, "long-enough-1", " ")).status).toBe(400);
+  });
+
+  it("signs in with the right password and gives one message for every failure", async () => {
+    const phone = "+919100000203";
+    await signUp(phone);
+    const good = await signIn(phone, "ride-safe-42");
+    expect(good.status).toBe(200);
+    expect(good.body.user.name).toBe("Asha Das");
+
+    const wrong = await signIn(phone, "ride-safe-43");
+    const unknown = await signIn("+919100000299", "ride-safe-42");
+    expect(wrong.status).toBe(401);
+    expect(unknown.status).toBe(401);
+    expect(wrong.body.error).toBe(unknown.body.error);
+  });
+
+  it("refuses password sign-in for a phone that never set a password", async () => {
+    const phone = "+919100000204";
+    await verify(phone, await sendCode(phone));
+    expect((await signIn(phone, "anything-at-all")).status).toBe(401);
+  });
+
+  it("resets the password with a texted code and ends old sessions", async () => {
+    const phone = "+919100000205";
+    const first = await signUp(phone);
+    clock.now = new Date(clock.now.getTime() + 61_000);
+    const code = await sendCode(phone);
+    const reset = await request(app).post("/auth/password/reset").send({
+      phone,
+      code,
+      password: "brand-new-pass",
+      client: "mobile",
+    });
+    expect(reset.status).toBe(200);
+    expect(reset.body.user.name).toBe("Asha Das");
+
+    const old = await request(app)
+      .post("/auth/refresh")
+      .send({ client: "mobile", refreshToken: first.body.refreshToken });
+    expect(old.status).toBe(401);
+    expect((await signIn(phone, "ride-safe-42")).status).toBe(401);
+    expect((await signIn(phone, "brand-new-pass")).status).toBe(200);
+
+    const reused = await request(app).post("/auth/password/reset").send({
+      phone,
+      code,
+      password: "third-pass-99",
+      client: "mobile",
+    });
+    expect(reused.status).toBe(401);
+  });
+
+  it("does not reset a phone with no account", async () => {
+    const phone = "+919100000206";
+    const code = await sendCode(phone);
+    const reset = await request(app).post("/auth/password/reset").send({
+      phone,
+      code,
+      password: "brand-new-pass",
+      client: "mobile",
+    });
+    expect(reset.status).toBe(404);
+    expect(await stores.users.findByPhone(phone)).toBeNull();
+  });
+
+  it("still asks an admin for the authenticator code after the password", async () => {
+    const phone = "+919100000207";
+    await provisionAdmin(
+      { phone, name: "Ada Admin" },
+      stores.users,
+      stores.factors,
+      secrets.encryptionKey,
+    );
+    const code = await sendCode(phone);
+    const reset = await request(app).post("/auth/password/reset").send({
+      phone,
+      code,
+      password: "admin-pass-123",
+      client: "mobile",
+    });
+    expect(reset.body.secondFactorRequired).toBe(true);
+    expect(reset.body.accessToken).toBeUndefined();
+
+    const pending = await signIn(phone, "admin-pass-123");
+    expect(pending.status).toBe(200);
+    expect(pending.body.secondFactorRequired).toBe(true);
+    expect(pending.body.accessToken).toBeUndefined();
+    const session = await request(app).post("/auth/totp").send({
+      mfaToken: pending.body.mfaToken,
+      code: await adminCode(phone),
+      client: "mobile",
+    });
+    expect(session.status).toBe(200);
+    expect(session.body.user.role).toBe("admin");
+  });
+});
+
 describe("SMS sender", () => {
   it("prints the code in development and refuses to send in production", async () => {
     const spy = vi.spyOn(console, "info").mockImplementation(() => undefined);

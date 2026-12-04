@@ -27,6 +27,14 @@ export type LicenceStatus = {
 /** The customer's newest driving licence, null when none was sent, or "error". */
 export const loadLicence = cache(readLicence);
 
+/** The name given at sign-up. Accounts made before names were asked are "Customer". */
+export const accountName = cache(async (): Promise<string> => {
+  const result = await authed("/account/me", "GET");
+  if (!result.ok || typeof result.body !== "object" || result.body === null) return "";
+  const name = (result.body as { name?: unknown }).name;
+  return typeof name === "string" && name !== "Customer" ? name.trim() : "";
+});
+
 async function readLicence(): Promise<LicenceStatus | null | "error"> {
   const result = await authed("/documents/driving-licence", "GET");
   if (!result.ok) return "error";

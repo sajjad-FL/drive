@@ -3,7 +3,10 @@ import { navLinks, type NavLink, type Viewer } from "../lib/nav";
 import { viewer } from "../lib/viewer";
 import {
   initials,
+  accountName,
   loadLicence,
+  msUntil,
+  myBookings,
   sessionPhone,
 } from "../lib/customer";
 import { loadNotifications } from "../app/notifications/actions";
@@ -84,10 +87,13 @@ async function personFor(who: Exclude<Viewer, "guest">): Promise<MenuPerson> {
       items: [desk, help],
     };
   }
-  const [licence, phone] = await Promise.all([loadLicence(), sessionPhone()]);
-  // An older account may have given its name with a licence. No licence is
-  // needed to book: the dealer checks the original at pickup.
-  const name = licence !== "error" && licence?.name ? licence.name : "";
+  const [licence, phone, given] = await Promise.all([
+    loadLicence(),
+    sessionPhone(),
+    accountName(),
+  ]);
+  // The sign-up name first. An older account may have given its name with a licence.
+  const name = given || (licence !== "error" && licence?.name ? licence.name : "");
   return {
     initials: initials(name),
     short: name ? name.split(/\s+/)[0]! : "Account",
@@ -132,22 +138,24 @@ function phoneLinks(who: Viewer): NavLink[] {
   return [{ href: "/", label: "Home", icon: "home" }, ...navLinks(who)];
 }
 
-/** Phones: the Home, Bookings and Profile tabs for customers and guests. */
+/** Phones: the Home, Trips and Profile tabs for customers and guests. */
 export async function BottomTabBar() {
   const who = await viewer();
   if (who === "partner" || who === "admin") return null;
   const guest = who === "guest";
+  // A dot on Trips while a trip is on the road or a pickup is within a day.
+  const bookings = guest ? null : await myBookings();
+  const soon = (bookings ?? []).some(
+    (booking) =>
+      booking.status === "ON_TRIP" ||
+      (booking.status === "CONFIRMED" && msUntil(booking.pickupAt) < 86_400_000),
+  );
   return (
     <BottomTabs
       tabs={[
         { href: "/", label: "Home", icon: "home" },
-        { href: guest ? "/login" : "/account", label: "Bookings", icon: "bookings" },
-        {
-          href: guest ? "/login" : "/account/me",
-          label: "Profile",
-          icon: "profile",
-          dot: false,
-        },
+        { href: guest ? "/login" : "/account", label: "Trips", icon: "bookings", dot: soon },
+        { href: guest ? "/login" : "/account/me", label: "Profile", icon: "profile" },
       ]}
     />
   );

@@ -23,6 +23,10 @@ export function accountRouter(
   const router = Router();
   const guards = createGuards(auth);
 
+  router.get("/account/me", guards.requireAuth, async (_req, res) => {
+    res.json(await auth.profile(actor(res).userId));
+  });
+
   router.post("/account/deletion", guards.requireAuth, async (req, res) => {
     parse(deletionSchema, req.body);
     await deleteAccount({

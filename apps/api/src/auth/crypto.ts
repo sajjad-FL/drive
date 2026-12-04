@@ -44,6 +44,19 @@ export async function otpMatches(
   }
 }
 
+/** Passwords use the same salted, peppered scrypt as codes, under their own prefix. */
+export function hashPassword(password: string, pepper: string): Promise<OtpDigest> {
+  return hashOtp(`pw:${password}`, pepper);
+}
+
+export function passwordMatches(
+  password: string,
+  digest: OtpDigest,
+  pepper: string,
+): Promise<boolean> {
+  return otpMatches(`pw:${password}`, digest.salt, digest.hash, pepper);
+}
+
 export function hashRefreshToken(token: string, pepper: string): string {
   return createHash("sha256").update(`${pepper}:${token}`).digest("hex");
 }

@@ -5,6 +5,7 @@ import type { BookingStatus } from "@drivekhom/shared";
 import { signOut } from "../app/login/actions";
 import {
   initials,
+  accountName,
   loadLicence,
   myBookings,
   sessionPhone,
@@ -95,12 +96,13 @@ export function AccountFrame({
 }
 
 async function AccountSide({ current }: { current: AccountPage }) {
-  const [phone, licence, bookings] = await Promise.all([
+  const [phone, licence, bookings, given] = await Promise.all([
     sessionPhone(),
     loadLicence(),
     myBookings(),
+    accountName(),
   ]);
-  const name = licence !== "error" && licence?.name ? licence.name : "";
+  const name = given || (licence !== "error" && licence?.name ? licence.name : "");
   const upcoming =
     bookings?.filter((booking) => UPCOMING.has(booking.status)).length ?? 0;
   return (

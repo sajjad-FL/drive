@@ -46,7 +46,7 @@ export default function HowItWorksPage() {
           </span>
           <div className="flex flex-col gap-1 pt-1.5">
             <h2 className="text-lg font-bold text-navy">Sign in with your phone</h2>
-            <p className="text-base leading-7 text-navy/80">We text a 6-digit code. That number is your account.</p>
+            <p className="text-base leading-7 text-navy/80">Create an account with your name, phone number and a password.</p>
           </div>
         </li>
         <li className="relative flex gap-4 pb-6 last:pb-0">

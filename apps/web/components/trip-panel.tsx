@@ -15,6 +15,7 @@ import {
   sendSos,
 } from "../app/account/actions";
 import { kolkataIso } from "../lib/when";
+import { Icon, type IconName } from "./brand";
 import { openCheckout } from "./pay";
 
 const buttonClass =
@@ -30,27 +31,92 @@ export function TripPanel({
   status: string;
   pendingFeePaise?: number;
 }) {
+  const ahead = status === "REQUESTED" || status === "CONFIRMED";
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-3">
       {/* The step the trip is waiting on comes first: the bill after a return, the
-          review once complete. The handover code sits at the top of the booking page. */}
+          review once complete. The pickup code sits at the top of the booking page. */}
       {status === "RETURNED" ? <Bill bookingId={bookingId} /> : null}
       {status === "COMPLETED" ? <ReviewForm bookingId={bookingId} /> : null}
-      {status === "CONFIRMED" || status === "ON_TRIP" ? (
-        <ExtendForm bookingId={bookingId} pendingFeePaise={pendingFeePaise} />
-      ) : null}
-      <Help
-        bookingId={bookingId}
-        canReport={status === "ON_TRIP" || status === "INCIDENT"}
-      />
-      {/* A free date change is offered before cancelling. */}
-      {status === "REQUESTED" || status === "CONFIRMED" ? (
-        <>
-          <DateForm bookingId={bookingId} />
-          <CancelForm bookingId={bookingId} />
-        </>
-      ) : null}
+      <div className="flex flex-col divide-y divide-line overflow-hidden rounded-[20px] bg-white shadow-[0_1px_2px_rgba(9,38,91,0.06),0_6px_18px_rgba(9,38,91,0.05)] ring-1 ring-line/60">
+        {status === "CONFIRMED" || status === "ON_TRIP" ? (
+          <Row icon="clock" title="Extend the trip" hint="Keep the vehicle for longer">
+            <ExtendForm bookingId={bookingId} pendingFeePaise={pendingFeePaise} />
+          </Row>
+        ) : null}
+        {/* A free date change is offered before cancelling. */}
+        {ahead ? (
+          <Row icon="calendar" title="Change the date" hint="Free when asked early">
+            <DateForm bookingId={bookingId} />
+          </Row>
+        ) : null}
+        <Row
+          id="help"
+          icon="help"
+          title="Help"
+          hint={
+            status === "ON_TRIP" || status === "INCIDENT"
+              ? "Emergency numbers and breakdowns"
+              : "Emergency numbers"
+          }
+        >
+          <Help
+            bookingId={bookingId}
+            canReport={status === "ON_TRIP" || status === "INCIDENT"}
+          />
+        </Row>
+        {ahead ? (
+          <Row icon="close" title="Cancel booking" hint="Frees the vehicle for others" danger>
+            <CancelForm bookingId={bookingId} />
+          </Row>
+        ) : null}
+      </div>
     </div>
+  );
+}
+
+/** One folded action under the trip. Opens in place. */
+function Row({
+  id,
+  icon,
+  title,
+  hint,
+  danger = false,
+  children,
+}: {
+  id?: string;
+  icon: IconName;
+  title: string;
+  hint: string;
+  danger?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <details id={id} className="group scroll-mt-24">
+      <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 px-4 hover:bg-[#f8fafc] [&::-webkit-details-marker]:hidden">
+        <span
+          aria-hidden="true"
+          className={`flex size-9 shrink-0 items-center justify-center rounded-full ${
+            danger ? "bg-[#fee2e2] text-[#dc2626]" : "bg-sky text-blue"
+          }`}
+        >
+          <Icon name={icon} className="size-[1.1rem]" />
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span
+            className={`text-[0.9375rem] font-bold ${danger ? "text-[#dc2626]" : "text-navy"}`}
+          >
+            {title}
+          </span>
+          <span className="text-[0.8125rem] text-muted">{hint}</span>
+        </span>
+        <Icon
+          name="down"
+          className="size-5 shrink-0 text-[#94a3b8] transition-transform group-open:rotate-180"
+        />
+      </summary>
+      <div className="px-4 pt-1 pb-4">{children}</div>
+    </details>
   );
 }
 
@@ -60,8 +126,7 @@ function CancelForm({ bookingId }: { bookingId: string }) {
   const [note, setNote] = useState("");
   const [pending, setPending] = useState(false);
   return (
-    <section className="flex flex-col gap-3 rounded-[22px] border border-line bg-white p-5 shadow-[0_8px_28px_rgba(9,38,91,0.06)] sm:p-6">
-      <h2 className="text-xl font-extrabold tracking-tight text-navy">Cancel</h2>
+    <section className="flex flex-col gap-3">
       <p className="text-[0.9375rem] leading-7 text-muted">
         Cancel if your plans change, so the shop can free the vehicle. If you paid the shop
         an advance, settle it with the shop.
@@ -98,7 +163,7 @@ function DateForm({ bookingId }: { bookingId: string }) {
   const [pending, setPending] = useState(false);
   return (
     <form
-      className="flex flex-col gap-3 rounded-[22px] border border-line bg-white p-5 shadow-[0_8px_28px_rgba(9,38,91,0.06)] sm:p-6"
+      className="flex flex-col gap-3"
       onSubmit={(event) => {
         event.preventDefault();
         const data = new FormData(event.currentTarget);
@@ -117,7 +182,6 @@ function DateForm({ bookingId }: { bookingId: string }) {
         });
       }}
     >
-      <h2 className="text-xl font-extrabold tracking-tight text-navy">Change the date</h2>
       <p className="text-[0.9375rem] leading-7 text-muted">
         A free date change is included when you ask early enough and the vehicle is free.
         The booked price stays the same. Times are India time.
@@ -151,7 +215,7 @@ function ExtendForm({
   const [pending, setPending] = useState(false);
   return (
     <form
-      className="flex flex-col gap-3 rounded-[22px] border border-line bg-white p-5 shadow-[0_8px_28px_rgba(9,38,91,0.06)] sm:p-6"
+      className="flex flex-col gap-3"
       onSubmit={(event) => {
         event.preventDefault();
         const form = event.currentTarget;
@@ -187,7 +251,6 @@ function ExtendForm({
         });
       }}
     >
-      <h2 className="text-xl font-extrabold tracking-tight text-navy">Extend</h2>
       <p className="text-[0.9375rem] leading-7 text-muted">
         The extra booking fee is paid before the return moves. Times are India time.
         {pendingFeePaise
@@ -216,8 +279,7 @@ function Help({ bookingId, canReport }: { bookingId: string; canReport: boolean 
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   return (
-    <section className="flex flex-col gap-3 rounded-[22px] border border-line bg-white p-5 shadow-[0_8px_28px_rgba(9,38,91,0.06)] sm:p-6">
-      <h2 className="text-xl font-extrabold tracking-tight text-navy">Help</h2>
+    <section className="flex flex-col gap-3">
       <p className="text-[0.9375rem] leading-7 text-muted">
         For an emergency, call the national numbers. A breakdown during the trip can be
         sent to the shop with your location and one photo.
@@ -225,7 +287,6 @@ function Help({ bookingId, canReport }: { bookingId: string; canReport: boolean 
       <a className={buttonClass} href="tel:112">
         Call 112
       </a>
-      {canReport ? <SosButton bookingId={bookingId} /> : null}
       <a
         className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-line bg-white px-5 text-[0.9375rem] font-semibold text-navy hover:border-sky-line disabled:opacity-60"
         href="tel:108"
@@ -382,32 +443,87 @@ export function HandoverCode({ bookingId }: { bookingId: string }) {
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   return (
-    <section className="flex flex-col gap-3 rounded-[22px] border border-line bg-white p-5 shadow-[0_8px_28px_rgba(9,38,91,0.06)] sm:p-6">
-      <h2 className="text-xl font-extrabold tracking-tight text-navy">Handover code</h2>
-      <p className="text-[0.9375rem] leading-7 text-muted">
-        Show this code at the shop. The trip starts when the partner enters it.
+    <section
+      aria-label="Pickup code"
+      className="flex flex-col items-center gap-2 rounded-[20px] border-[1.5px] border-dashed border-[#9cc0ff] bg-[#f0f6ff] px-4 py-5 text-center"
+    >
+      <h2 className="text-[0.75rem] font-extrabold tracking-[0.08em] text-blue uppercase">
+        Pickup code
+      </h2>
+      {code ? (
+        <p
+          className="text-[2rem] leading-none font-black tracking-[0.25em] text-navy tabular-nums"
+          aria-live="polite"
+        >
+          {code.length === 6 ? `${code.slice(0, 3)} ${code.slice(3)}` : code}
+        </p>
+      ) : (
+        <button
+          type="button"
+          className={buttonClass}
+          disabled={pending}
+          aria-busy={pending}
+          onClick={() => {
+            setPending(true);
+            setError("");
+            void handoverCode(bookingId).then((result) => {
+              setPending(false);
+              if (!result.ok) {
+                setError(result.error);
+                return;
+              }
+              setCode(result.data.code);
+            });
+          }}
+        >
+          {pending ? "Getting the code…" : "Show the pickup code"}
+        </button>
+      )}
+      <p className="max-w-xs text-[0.8125rem] leading-5 text-muted">
+        Show it at the shop. Your trip starts when they enter it.
       </p>
-      <button
-        type="button"
-        className={buttonClass}
-        disabled={pending} aria-busy={pending}
-        onClick={() => {
-          setPending(true);
-          setError("");
-          void handoverCode(bookingId).then((result) => {
-            setPending(false);
-            if (!result.ok) {
-              setError(result.error);
-              return;
-            }
-            setCode(result.data.code);
-          });
-        }}
-      >
-        {pending ? "Fetching the code…" : "Show the handover code"}
-      </button>
-      {code ? <p className="text-lg font-semibold tracking-[0.3em]">{code}</p> : null}
-      {error ? <p className="text-[0.9375rem] leading-7 text-navy">{error}</p> : null}
+      {error ? (
+        <p role="alert" className="text-sm font-medium text-[#9f1239]">
+          {error}
+        </p>
+      ) : null}
+    </section>
+  );
+}
+
+/** On the road: SOS first, with the emergency number beside it. */
+export function SosCard({ bookingId }: { bookingId: string }) {
+  return (
+    <section
+      aria-label="Trouble on the road"
+      className="flex flex-col gap-3 rounded-[20px] border border-[#fecaca] bg-[#fef2f2] p-4"
+    >
+      <div className="flex items-center gap-3">
+        <span
+          aria-hidden="true"
+          className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#dc2626] text-white"
+        >
+          <Icon name="alert" className="size-5" />
+        </span>
+        <span className="flex flex-col">
+          <span className="text-[0.9375rem] font-extrabold text-[#b91c1c]">
+            Trouble on the road?
+          </span>
+          <span className="text-[0.8125rem] text-[#7f1d1d]/80">
+            SOS sends your location to the shop and to us.
+          </span>
+        </span>
+      </div>
+      <div className="grid grid-cols-[1fr_auto] gap-2">
+        <SosButton bookingId={bookingId} />
+        <a
+          href="tel:112"
+          className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#fecaca] bg-white px-4 text-[0.9375rem] font-bold text-[#b91c1c]"
+        >
+          <Icon name="phone" className="size-4" />
+          112
+        </a>
+      </div>
     </section>
   );
 }
@@ -525,7 +641,7 @@ function SosButton({ bookingId }: { bookingId: string }) {
     <div id="sos" className="flex scroll-mt-24 flex-col gap-2">
       <button
         type="button"
-        className={buttonClass}
+        className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#dc2626] px-5 text-[0.9375rem] font-bold text-white shadow-[0_8px_18px_-8px_rgba(220,38,38,0.8)] hover:bg-[#b91c1c] disabled:opacity-60"
         disabled={pending} aria-busy={pending}
         onClick={async () => {
           setPending(true);

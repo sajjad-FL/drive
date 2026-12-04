@@ -340,38 +340,46 @@ const TAB_HOMES = ["/", "/account", "/account/me"];
  */
 export function BottomTabs({ tabs }: { tabs: NavLink[] }) {
   const path = usePathname() ?? "/";
-  if (!TAB_HOMES.includes(path)) return null;
+  const onTrip = path.startsWith("/account/bookings/");
+  if (!TAB_HOMES.includes(path) && !onTrip) return null;
   return (
     <>
       {/* Room under the page as tall as the bar, so the last button is never hidden under it. */}
       <div
         aria-hidden="true"
-        className="h-[calc(4rem+env(safe-area-inset-bottom))] shrink-0 md:hidden"
+        className="h-[calc(4.5rem+env(safe-area-inset-bottom))] shrink-0 md:hidden"
       />
       <nav
         aria-label="Tabs"
-        className="tab-bar fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="tab-bar fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom))] left-1/2 z-30 -translate-x-1/2 md:hidden"
       >
-        <div className="mx-auto grid h-16 max-w-lg grid-cols-3">
+        <div className="flex h-12 items-center gap-1 rounded-full border border-white/60 bg-white/60 p-1 shadow-[0_10px_30px_-10px_rgba(9,38,91,0.3)] backdrop-blur-xl backdrop-saturate-150">
           {tabs.map((tab) => {
-            const current = tab.href === "/" ? path === "/" : path === tab.href;
+            const current =
+              tab.href === "/"
+                ? path === "/"
+                : path === tab.href || (tab.href === "/account" && onTrip);
             return (
               <Link
                 key={tab.label}
                 href={tab.href}
                 aria-current={current ? "page" : undefined}
-                className={`relative flex flex-col items-center justify-center gap-1 text-[0.75rem] font-semibold ${
-                  current ? "text-blue" : "text-muted active:bg-mist"
+                className={`relative inline-flex h-10 min-w-12 items-center justify-center gap-2 rounded-full px-3.5 text-[0.8125rem] font-bold transition-colors ${
+                  current
+                    ? "bg-[#e9edf3] text-navy"
+                    : "text-muted hover:text-navy active:bg-mist"
                 }`}
               >
-                <Icon name={tab.icon} className="size-6" />
-                {tab.label}
+                <Icon name={tab.icon} className="size-[1.2rem]" />
+                <span className={current ? undefined : "sr-only"}>{tab.label}</span>
                 {tab.dot ? (
                   <>
                     <span className="sr-only"> (needs attention)</span>
                     <span
                       aria-hidden="true"
-                      className="absolute top-2.5 left-[calc(50%+0.5rem)] size-2 rounded-full bg-[#f59e0b] ring-2 ring-white"
+                      className={`absolute top-1.5 size-2 rounded-full bg-[#ef4444] ring-2 ${
+                        current ? "left-7 ring-[#e9edf3]" : "right-3 ring-white"
+                      }`}
                     />
                   </>
                 ) : null}

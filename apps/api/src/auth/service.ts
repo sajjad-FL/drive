@@ -4,8 +4,10 @@ import { HttpError } from "../http/errors.js";
 import {
   decryptSecret,
   hashOtp,
+  hashPassword,
   hashRefreshToken,
   otpMatches,
+  passwordMatches,
   totpMatches,
 } from "./crypto.js";
 import { MemoryAuthStores } from "./memory.js";
@@ -34,6 +36,8 @@ export type VerifyResult =
 const INVALID_CODE = "Invalid code";
 const TOO_MANY_ATTEMPTS = "Too many attempts";
 const INVALID_FACTOR = "Invalid second factor";
+const WRONG_PASSWORD = "Wrong phone number or password";
+const PHONE_TAKEN = "This phone number already has an account. Sign in instead.";
 
 export class AuthService {
   constructor(
@@ -86,7 +90,115 @@ export class AuthService {
     return { expiresIn: Math.ceil(this.policy.otpTtlMs / 1000), code };
   }
 
+  /** Texts a code to a number that has no account yet, to prove the phone is theirs. */
+  async startSignUp(phone: string): Promise<{ expiresIn: number; code: string }> {
+    if (await this.stores.users.findByPhone(phone)) throw new HttpError(409, PHONE_TAKEN);
+    return this.requestOtp(phone);
+  }
+
+  /** A new customer account from a name, phone and password, once the SMS code is right. */
+  async signUp(
+    name: string,
+    phone: string,
+    password: string,
+    code: string,
+  ): Promise<VerifyResult> {
+    if (await this.stores.users.findByPhone(phone)) throw new HttpError(409, PHONE_TAKEN);
+    await this.claimCode(phone, code);
+    const secret = await hashPassword(password, this.secrets.otpPepper);
+    let account: Account;
+    try {
+      account = await this.stores.users.createWithPassword(phone, name, secret);
+    } catch (error: unknown) {
+      if (error instanceof Error && error.message === "duplicate phone") {
+        throw new HttpError(409, PHONE_TAKEN);
+      }
+      throw error;
+    }
+    return { kind: "session", tokens: await this.issue(account), account };
+  }
+
+  /** Phone and password. Admins still need their authenticator code after this. */
+  async signIn(phone: string, password: string, totp?: string): Promise<VerifyResult> {
+    const now = this.now();
+    const account = await this.stores.users.findByPhone(phone);
+    const secret = account ? await this.stores.users.passwordOf(account.id) : null;
+    if (!account || !secret) {
+      // Same work as a real check, so a missing account takes as long as a wrong password.
+      await hashPassword(password, this.secrets.otpPepper);
+      throw new HttpError(401, WRONG_PASSWORD);
+    }
+    if (!(await passwordMatches(password, secret, this.secrets.otpPepper))) {
+      throw new HttpError(401, WRONG_PASSWORD);
+    }
+    if (account.status === "suspended") {
+      throw new HttpError(403, "This account is suspended");
+    }
+    if (account.role !== "admin") {
+      return { kind: "session", tokens: await this.issue(account), account };
+    }
+    // The authenticator step is tracked on a challenge record, as after a code.
+    const challenge: OtpRecord = {
+      id: randomUUID(),
+      phone,
+      codeHash: "",
+      salt: "",
+      expiresAt: now,
+      attempts: 0,
+      totpAttempts: 0,
+      consumedAt: now,
+      mfaJti: null,
+      mfaExpiresAt: null,
+      mfaUsedAt: null,
+      createdAt: now,
+    };
+    await this.stores.otp.insert(challenge);
+    return this.finishAdmin(account, challenge, totp, now);
+  }
+
+  /** Forgot password: the texted code proves the phone, then the new password is set. */
+  async resetPassword(
+    phone: string,
+    code: string,
+    password: string,
+  ): Promise<VerifyResult> {
+    const now = this.now();
+    const taken = await this.claimCode(phone, code);
+    const account = await this.stores.users.findByPhone(phone);
+    if (!account) {
+      throw new HttpError(404, "No account uses this phone number. Create one instead.");
+    }
+    if (account.status === "suspended") {
+      throw new HttpError(403, "This account is suspended");
+    }
+    await this.stores.users.setPassword(
+      account.id,
+      await hashPassword(password, this.secrets.otpPepper),
+    );
+    // Sessions opened with the old password end.
+    await this.stores.sessions.revokeUser(account.id, now);
+    if (account.role !== "admin") {
+      return { kind: "session", tokens: await this.issue(account), account };
+    }
+    return this.finishAdmin(account, taken, undefined, now);
+  }
+
   async verifyOtp(phone: string, code: string, totp?: string): Promise<VerifyResult> {
+    const now = this.now();
+    const taken = await this.claimCode(phone, code);
+    const existing = await this.stores.users.findByPhone(phone);
+    if (existing?.status === "suspended") {
+      throw new HttpError(403, "This account is suspended");
+    }
+    const account = existing ?? (await this.stores.users.createCustomer(phone));
+    if (account.role !== "admin") {
+      return { kind: "session", tokens: await this.issue(account), account };
+    }
+    return this.finishAdmin(account, taken, totp, now);
+  }
+
+  /** Checks a texted code and uses it up. */
+  private async claimCode(phone: string, code: string): Promise<OtpRecord> {
     const now = this.now();
     const challenge = await this.stores.otp.latest(phone);
     if (!challenge || challenge.consumedAt || challenge.expiresAt <= now) {
@@ -114,16 +226,7 @@ export class AuthService {
 
     const won = await this.stores.otp.consume(challenge.id, now);
     if (!won) throw new HttpError(401, INVALID_CODE);
-
-    const existing = await this.stores.users.findByPhone(phone);
-    if (existing?.status === "suspended") {
-      throw new HttpError(403, "This account is suspended");
-    }
-    const account = existing ?? (await this.stores.users.createCustomer(phone));
-    if (account.role !== "admin") {
-      return { kind: "session", tokens: await this.issue(account), account };
-    }
-    return this.finishAdmin(account, taken, totp, now);
+    return taken;
   }
 
   async verifyTotp(
@@ -208,6 +311,13 @@ export class AuthService {
     if (!session) return null;
     await this.stores.sessions.revokeFamily(session.familyId, this.now());
     return session.userId;
+  }
+
+  /** The signed-in person's own name and phone. */
+  async profile(userId: string): Promise<Pick<Account, "name" | "phone" | "role">> {
+    const account = await this.stores.users.findById(userId);
+    if (!account) throw new HttpError(404, "Account not found");
+    return { name: account.name, phone: account.phone, role: account.role };
   }
 
   async authenticate(accessToken: string): Promise<Actor> {

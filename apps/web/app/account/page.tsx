@@ -8,8 +8,17 @@ import { Icon } from "../../components/brand";
 import { RowsLoader } from "../../components/loader";
 import { ART } from "../../components/result-card";
 import { loadVehicle } from "../../lib/catalog";
-import { msUntil, myBookings } from "../../lib/customer";
-import { formatPaise, formatWhen, type Listing } from "../../lib/listing";
+import { myBookings } from "../../lib/customer";
+import { formatPaise, vehiclePath, type Listing } from "../../lib/listing";
+import {
+  directionsUrl,
+  returnClock,
+  shortDay,
+  startsIn,
+  timeOfDay,
+  tripLength,
+  tripProgress,
+} from "../../lib/trip-time";
 import { pageMeta } from "../../lib/seo";
 import { statusLabel, type TripBooking } from "../../lib/trip-view";
 
@@ -38,7 +47,7 @@ const GROUP: Record<BookingStatus, Tab | "live"> = {
 };
 
 const TONE: Partial<Record<BookingStatus, string>> = {
-  CONFIRMED: "bg-sky text-blue",
+  CONFIRMED: "bg-[#dcfce7] text-[#047857]",
   REQUESTED: "bg-[#fff4dc] text-[#b45309]",
   PAYMENT_PENDING: "bg-[#fff4dc] text-[#b45309]",
   COMPLETED: "bg-[#e6f8ec] text-[#15803d]",
@@ -47,7 +56,20 @@ const TONE: Partial<Record<BookingStatus, string>> = {
 
 export default function AccountPage({ searchParams }: PageProps<"/account">) {
   return (
-    <AccountFrame current="trips" title="My trips">
+    <AccountFrame
+      current="trips"
+      title="Your trips"
+      aside={
+        <Link
+          href="/search"
+          aria-label="Book a vehicle"
+          className="flex size-10 items-center justify-center rounded-full bg-blue text-white shadow-[0_8px_18px_-8px_rgba(7,85,232,0.8)] hover:bg-ink sm:w-auto sm:gap-2 sm:px-4 sm:text-sm sm:font-bold"
+        >
+          <Icon name="plus" className="size-5" />
+          <span className="hidden sm:inline">Book a vehicle</span>
+        </Link>
+      }
+    >
       <Suspense fallback={<RowsLoader label="Loading your trips…" count={2} />}>
         <Account searchParams={searchParams} />
       </Suspense>
@@ -167,16 +189,10 @@ async function Account({ searchParams }: Pick<PageProps<"/account">, "searchPara
               ) : null}
             </div>
           ) : (
-            <ul className="flex flex-col gap-3">
-              {shown.map((booking, index) => (
+            <ul className="grid gap-3 xl:grid-cols-2">
+              {shown.map((booking) => (
                 <li key={booking.id}>
-                  <TripRow
-                    booking={booking}
-                    vehicle={vehicles.get(booking.vehicleId)}
-                    next={
-                      tab === "upcoming" && index === 0 ? nextLabel(booking) : undefined
-                    }
-                  />
+                  <TripRow booking={booking} vehicle={vehicles.get(booking.vehicleId)} />
                 </li>
               ))}
             </ul>
@@ -227,7 +243,7 @@ function Steps() {
           state="done"
           number={1}
           title="Account made"
-          text="Your phone is your login"
+          text="Sign in with your phone and password"
         />
         <Step
           state="now"
@@ -297,93 +313,99 @@ function Step({
   );
 }
 
+function vehicleName(vehicle?: Listing): string {
+  return vehicle ? `${vehicle.brand} ${vehicle.model}` : "Your vehicle";
+}
+
+/** The trip on the road now: time left, a bar for how much has passed, and quick help. */
 function LiveTrip({ booking, vehicle }: { booking: TripBooking; vehicle?: Listing }) {
-  const left = msUntil(booking.returnAt);
-  const hours = Math.max(0, Math.round(left / 3_600_000));
+  const left = returnClock(booking.returnAt);
+  const passed = Math.round(tripProgress(booking) * 100);
   return (
-    <div className="flex flex-col gap-4 rounded-[22px] bg-linear-to-r from-[#063b2c] to-[#0f9a6a] p-5 text-white sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex flex-col gap-1">
-        <span className="w-fit rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-extrabold">
-          On trip
+    <section
+      aria-label="Trip on the road"
+      className={`relative isolate flex flex-col gap-3 overflow-hidden rounded-[22px] p-4 text-white sm:p-5 ${
+        left.late
+          ? "bg-linear-to-br from-[#9f1239] to-[#e11d48]"
+          : "bg-linear-to-br from-[#047857] to-[#10b981]"
+      }`}
+    >
+      <div className="flex items-center justify-between gap-3">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-2.5 py-1 text-[11px] font-extrabold">
+          <span className="size-1.5 animate-pulse rounded-full bg-white" aria-hidden="true" />
+          {left.late ? "Overdue" : "On trip now"}
         </span>
-        <p className="text-xl font-extrabold">
-          {vehicle ? `${vehicle.brand} ${vehicle.model}` : "Your vehicle"}
+        <span className="text-sm font-bold">
+          {left.late ? `${left.text} late` : `${left.text} left`}
+        </span>
+      </div>
+      <div>
+        <p className="text-xl leading-tight font-extrabold">{vehicleName(vehicle)}</p>
+        <p className="mt-0.5 text-[0.8125rem] text-white/85">
+          Back{vehicle ? ` at ${vehicle.partner.shopName}` : ""} by{" "}
+          {shortDay(booking.returnAt)}, {timeOfDay(booking.returnAt)}
         </p>
-        <p className="text-sm text-white/85">
-          Return by {formatWhen(booking.returnAt)}
-          {left > 0 ? ` · ${hours} h left` : " · overdue"}
-        </p>
+      </div>
+      <div
+        role="progressbar"
+        aria-label="Trip time used"
+        aria-valuenow={passed}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        className="h-1.5 overflow-hidden rounded-full bg-white/30"
+      >
+        <div className="h-full rounded-full bg-white" style={{ width: `${passed}%` }} />
       </div>
       <div className="flex gap-2">
         <Link
           href={`/account/bookings/${booking.id}`}
-          className="inline-flex min-h-11 items-center rounded-xl bg-white px-5 text-sm font-bold text-[#0f6b4b]"
+          className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-white px-4 text-sm font-bold text-[#047857] sm:flex-none sm:px-6"
         >
           Show trip
         </Link>
+        {vehicle ? (
+          <a
+            href={directionsUrl(vehicle.pickupPoint)}
+            target="_blank"
+            rel="noreferrer"
+            aria-label="Directions to the return point"
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white/20 px-3.5 text-sm font-bold hover:bg-white/30"
+          >
+            <Icon name="route" className="size-[1.1rem]" />
+            <span className="hidden sm:inline">Directions</span>
+          </a>
+        ) : null}
         <Link
           href={`/account/bookings/${booking.id}#sos`}
-          className="inline-flex min-h-11 items-center rounded-xl bg-[#ef4444] px-5 text-sm font-bold text-white"
+          className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#fee2e2] px-4 text-sm font-extrabold text-[#dc2626]"
         >
           SOS
         </Link>
       </div>
-    </div>
+    </section>
   );
 }
 
-/** "Next trip · in 3 days", from the pickup time. */
-function nextLabel(booking: TripBooking): string {
-  const hours = msUntil(booking.pickupAt) / 3_600_000;
-  if (hours <= 0) return "Next trip · pickup due";
-  if (hours < 24) return `Next trip · in ${Math.max(1, Math.round(hours))} h`;
-  const days = Math.round(hours / 24);
-  return `Next trip · in ${days} day${days === 1 ? "" : "s"}`;
-}
-
-function TripRow({
-  booking,
-  vehicle,
-  next,
-}: {
-  booking: TripBooking;
-  vehicle?: Listing;
-  /** Marks the first trip ahead, with a road photo behind it. */
-  next?: string;
-}) {
+/** One trip in the list. The whole card opens the trip. */
+function TripRow({ booking, vehicle }: { booking: TripBooking; vehicle?: Listing }) {
   const art = ART[vehicle?.type ?? "scooter"] ?? ART.scooter!;
   const photo = vehicle?.photos[0];
-  const upcoming = GROUP[booking.status] === "upcoming";
-  const rent = booking.price.lines.find((line) => line.code === "rent");
+  const group = GROUP[booking.status];
+  const upcoming = group === "upcoming";
   return (
     <article
-      className={`relative isolate grid grid-cols-[5.5rem_minmax(0,1fr)] items-center gap-x-3.5 gap-y-3 overflow-hidden rounded-[20px] border bg-white p-3 hover:border-sky-line sm:grid-cols-[8rem_minmax(0,1fr)_auto] sm:gap-4 ${
-        next ? "border-sky-line" : "border-line"
+      className={`relative flex items-center gap-3.5 rounded-[20px] bg-white p-3 shadow-[0_1px_2px_rgba(9,38,91,0.06),0_6px_18px_rgba(9,38,91,0.05)] ring-1 ring-line/60 transition hover:ring-sky-line ${
+        group === "cancelled" ? "opacity-75" : ""
       }`}
     >
-      {next ? (
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 -z-10 w-3/5"
-        >
-          <Image
-            src="/art/road-photo-wide.webp"
-            alt=""
-            fill
-            sizes="40rem"
-            className="object-cover"
-          />
-          <span className="absolute inset-0 bg-linear-to-r from-white via-white/80 to-white/40" />
-        </span>
-      ) : null}
-      <span className="relative flex h-20 items-center justify-center overflow-hidden rounded-[14px] bg-linear-to-br from-[#eef4ff] to-[#dbe7fb] sm:h-24">
+      <span className="relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-linear-to-br from-[#eef4ff] to-[#dbe7fb] sm:size-20">
         {photo ? (
           <Image
             src={photo.url}
             alt=""
-            width={256}
-            height={192}
-            sizes="8rem"
+            width={160}
+            height={160}
+            sizes="5rem"
             className="h-full w-full object-cover"
           />
         ) : (
@@ -392,46 +414,53 @@ function TripRow({
             alt=""
             width={art.width}
             height={art.height}
-            sizes="8rem"
-            className="max-h-[85%] w-[85%] object-contain mix-blend-multiply"
+            sizes="5rem"
+            className="max-h-[80%] w-[80%] object-contain mix-blend-multiply"
           />
         )}
       </span>
-      <span className="relative flex min-w-0 flex-col items-start gap-1">
-        {next ? (
-          <span className="text-[11px] font-extrabold tracking-[0.06em] text-blue uppercase">
-            {next}
+      <span className="flex min-w-0 flex-1 flex-col items-start gap-1">
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span
+            className={`rounded-full px-2 py-0.5 text-[11px] font-extrabold ${TONE[booking.status] ?? "bg-mist text-muted"}`}
+          >
+            {statusLabel(booking.status)}
+          </span>
+          {upcoming ? (
+            <span className="text-[11px] font-bold text-muted">
+              {startsIn(booking.pickupAt)}
+            </span>
+          ) : null}
+        </span>
+        <Link
+          href={`/account/bookings/${booking.id}`}
+          className="max-w-full truncate text-[0.9375rem] font-extrabold text-navy after:absolute after:inset-0 after:rounded-[20px] after:content-[''] sm:text-base"
+        >
+          {vehicleName(vehicle)}
+        </Link>
+        <span className="text-[0.8125rem] text-muted">
+          {shortDay(booking.pickupAt)}, {timeOfDay(booking.pickupAt)} →{" "}
+          {shortDay(booking.returnAt)} · {tripLength(booking)}
+        </span>
+        {vehicle || (upcoming && booking.price.payAtPickupPaise > 0) ? (
+          <span className="max-w-full truncate text-[0.8125rem] text-muted">
+            {vehicle ? vehicle.partner.shopName : ""}
+            {upcoming && booking.price.payAtPickupPaise > 0
+              ? `${vehicle ? " · " : ""}${formatPaise(booking.price.payAtPickupPaise)} at pickup`
+              : ""}
           </span>
         ) : null}
-        <span
-          className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${TONE[booking.status] ?? "bg-mist text-muted"}`}
-        >
-          {statusLabel(booking.status)}
-        </span>
-        <span className="truncate text-[1.0625rem] font-extrabold">
-          {vehicle ? `${vehicle.brand} ${vehicle.model}` : "Vehicle"}
-        </span>
-        <span className="flex items-center gap-1.5 text-[max(0.8125rem,12px)] text-navy">
-          <Icon name="calendar" className="size-4 shrink-0 text-muted" />
-          {formatWhen(booking.pickupAt)} → {formatWhen(booking.returnAt)}
-        </span>
-        <span className="text-[max(0.8125rem,12px)] text-muted">
-          {vehicle ? vehicle.partner.shopName : ""}
-          {upcoming && booking.price.payAtPickupPaise > 0
-            ? ` · ${formatPaise(booking.price.payAtPickupPaise)} to pay at pickup`
-            : rent
-              ? ` · ${rent.detail}`
-              : ""}
-        </span>
       </span>
-      <Link
-        href={`/account/bookings/${booking.id}`}
-        className={`inline-flex min-h-11 items-center justify-center rounded-xl px-5 text-sm font-bold after:absolute after:inset-0 after:rounded-[20px] after:content-[''] max-sm:col-span-2 ${
-          booking.status === "CONFIRMED" ? "bg-blue text-white" : "bg-sky text-blue"
-        }`}
-      >
-        Show trip
-      </Link>
+      {group === "past" && vehicle ? (
+        <Link
+          href={vehiclePath(vehicle)}
+          className="relative z-10 inline-flex min-h-10 shrink-0 items-center rounded-xl bg-sky px-3 text-[0.8125rem] font-bold text-blue hover:bg-sky-line"
+        >
+          Book again
+        </Link>
+      ) : (
+        <Icon name="chevron" className="size-5 shrink-0 text-[#94a3b8]" />
+      )}
     </article>
   );
 }

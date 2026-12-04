@@ -55,9 +55,9 @@ test.beforeAll(async ({ browser }) => {
   customer = await customerContext.newPage();
   partner = await partnerContext.newPage();
   admin = await adminContext.newPage();
-  await signIn(customer, runtime.phones.customer, "My trips");
+  await signIn(customer, runtime.phones.customer, "Your trips");
   await signIn(partner, runtime.phones.partner, /^Welcome back/);
-  await signIn(admin, runtime.phones.admin, "Admin", true);
+  await signIn(admin, runtime.phones.admin, "Approval queue", true);
 });
 
 test.afterAll(async () => {
@@ -115,6 +115,7 @@ test("cancels early for the full booking fee", async () => {
     .textContent();
   const amount = fee?.match(/₹[\d,]+(?:\.\d{2})?/)?.[0];
   expect(amount).toBeTruthy();
+  await customer.getByText("Cancel booking", { exact: true }).click();
   await customer.getByRole("button", { name: "Cancel this booking" }).click();
   await expect(customer.getByText(`${amount} will be refunded.`)).toBeVisible();
   await expect(customer.getByText("Cancelled", { exact: true })).toBeVisible();
@@ -168,7 +169,7 @@ test("disputes a return and the admin completes it", async () => {
   await bill.locator("input[name=photo]").setInputFiles(photo("evidence.jpg"));
   await bill.getByRole("button", { name: "Open a dispute" }).click();
   await expect(customer.getByText("Disputed", { exact: true })).toBeVisible();
-  await admin.goto("/admin");
+  await admin.goto("/admin/disputes");
   await admin.getByLabel("Decision").fill("The reading stands and the trip is complete");
   await admin.getByRole("button", { name: "Complete the trip" }).click();
   await expect(
@@ -226,10 +227,10 @@ async function expectAcceptWindow(info: BookingInfo): Promise<void> {
 
 async function handOver(): Promise<void> {
   const section = customer.locator("section").filter({
-    has: customer.getByRole("heading", { name: "Handover code" }),
+    has: customer.getByRole("heading", { name: "Pickup code" }),
   });
-  await section.getByRole("button", { name: "Show the handover code" }).click();
-  const code = (await section.getByText(/^\d{6}$/).textContent())?.trim() ?? "";
+  await section.getByRole("button", { name: "Show the pickup code" }).click();
+  const code = (await section.getByText(/^\d{3} \d{3}$/).textContent())?.replace(/\s/g, "") ?? "";
   const forms = partner
     .locator("section")
     .filter({ has: partner.getByRole("heading", { name: "Handover" }) })
@@ -336,11 +337,13 @@ async function signIn(
   home: string | RegExp,
   adminLogin = false,
 ) {
-  await page.goto("/login");
+  // Seeded accounts have no password yet, so set one through "Forgot password".
+  await page.goto("/login?mode=forgot");
   await page.getByLabel("Phone").fill(phone.replace(/^\+91/, ""));
   await page.getByRole("button", { name: "Send code" }).click();
   await page.getByLabel("SMS code").fill(await smsCode(phone));
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByLabel("New password").fill("e2e-password-1");
+  await page.getByRole("button", { name: "Save and sign in" }).click();
   if (adminLogin) {
     const response = await fetch(`${runtime.api}/e2e/totp`);
     const body = (await response.json()) as { code: string };
