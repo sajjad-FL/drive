@@ -147,13 +147,15 @@ function ExtendForm({
 }) {
   const router = useRouter();
   const [error, setError] = useState("");
+  const [note, setNote] = useState("");
   const [pending, setPending] = useState(false);
   return (
     <form
       className="flex flex-col gap-3 rounded-[22px] border border-line bg-white p-5 shadow-[0_8px_28px_rgba(9,38,91,0.06)] sm:p-6"
       onSubmit={(event) => {
         event.preventDefault();
-        const data = new FormData(event.currentTarget);
+        const form = event.currentTarget;
+        const data = new FormData(form);
         const returnAt = kolkataIso(String(data.get("return") ?? ""));
         if (!returnAt) {
           setError("Choose the new return");
@@ -161,6 +163,12 @@ function ExtendForm({
         }
         setPending(true);
         setError("");
+        setNote("");
+        const extended = () => {
+          form.reset();
+          setNote("Your return is updated.");
+          router.refresh();
+        };
         void extendTrip({ bookingId, returnAt }).then(async (result) => {
           if (!result.ok) {
             setPending(false);
@@ -168,13 +176,14 @@ function ExtendForm({
             return;
           }
           if (!result.data.order) {
-            router.refresh();
+            setPending(false);
+            extended();
             return;
           }
           const paid = await openCheckout(result.data.order, bookingId);
           setPending(false);
           if (!paid.ok) setError(paid.error);
-          else router.refresh();
+          else extended();
         });
       }}
     >
@@ -192,6 +201,11 @@ function ExtendForm({
       <button className={buttonClass} type="submit" disabled={pending} aria-busy={pending}>
         {pending ? "Checking the fee…" : "Extend the trip"}
       </button>
+      {note ? (
+        <p role="status" className="text-[0.9375rem] leading-7 text-ok">
+          {note}
+        </p>
+      ) : null}
       {error ? <p className="text-[0.9375rem] leading-7 text-navy">{error}</p> : null}
     </form>
   );

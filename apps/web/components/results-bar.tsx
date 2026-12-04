@@ -9,6 +9,13 @@ import { startProgress } from "./nav-progress";
 export const OPEN_FILTERS = "dk:open-filters";
 export const OPEN_DATES = "dk:open-dates";
 
+/** Opens the date sheet at one step. A plain OPEN_DATES event opens it at pick-up. */
+export function openDates(step: DateStep = "start") {
+  window.dispatchEvent(new CustomEvent(OPEN_DATES, { detail: step }));
+}
+
+type DateStep = "start" | "end";
+
 export type ResultsTab = { label: string; href: string; on: boolean; dealers?: boolean };
 
 const DAY = 24 * 60;
@@ -102,28 +109,33 @@ export function PhoneResultsBar({
             <span className="text-[0.8125rem] font-bold text-navy">{town.name}</span>
           </span>
         </button>
-        <button
-          type="button"
-          onClick={() => window.dispatchEvent(new Event(OPEN_DATES))}
-          aria-label={`Trip dates: ${short(pickup)} to ${short(ret)}. Change`}
-          className="grid min-h-12 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1 rounded-[14px] border border-line px-2 text-left active:bg-mist"
-        >
-          <span className="flex min-w-0 flex-col">
+        <div className="grid min-h-12 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center rounded-[14px] border border-line">
+          <button
+            type="button"
+            onClick={() => openDates("start")}
+            aria-label={`Pick-up: ${short(pickup)}. Change`}
+            className="flex h-full min-w-0 flex-col justify-center rounded-l-[14px] px-2 text-left active:bg-mist"
+          >
             <span className="text-[11px] font-semibold text-muted">Pick-up</span>
             <span className="truncate text-[0.8125rem] font-bold text-navy">
               {short(pickup)}
             </span>
-          </span>
+          </button>
           <span className="rounded-full bg-navy px-1.5 py-0.5 text-[10px] font-extrabold whitespace-nowrap text-white">
             {length(pickup, ret) || "—"}
           </span>
-          <span className="flex min-w-0 flex-col text-right">
+          <button
+            type="button"
+            onClick={() => openDates("end")}
+            aria-label={`Return: ${short(ret)}. Change`}
+            className="flex h-full min-w-0 flex-col justify-center rounded-r-[14px] px-2 text-right active:bg-mist"
+          >
             <span className="text-[11px] font-semibold text-muted">Return</span>
             <span className="truncate text-[0.8125rem] font-bold text-navy">
               {short(ret)}
             </span>
-          </span>
-        </button>
+          </button>
+        </div>
       </div>
 
       <nav
@@ -251,7 +263,10 @@ function SearchBox({
   );
 }
 
-/** Pick-up and return: quick picks, a month to tap two days in, and the times. */
+/**
+ * Pick-up and return, one at a time: the pick-up step has the quick picks, its own
+ * calendar and time; the return step has its own calendar and time.
+ */
 function DateSheet({
   pickup,
   ret,
@@ -263,6 +278,7 @@ function DateSheet({
 }) {
   const router = useRouter();
   const sheet = useRef<HTMLDialogElement>(null);
+  const [step, setStep] = useState<DateStep>("start");
   const [start, setStart] = useState(pickup);
   const [end, setEnd] = useState(ret);
   const [month, setMonth] = useState(() => monthOf(pickup));
@@ -271,14 +287,17 @@ function DateSheet({
   const [earliest, setEarliest] = useState(() => firstSlot());
 
   useEffect(() => {
-    const open = () => {
+    const open = (event: Event) => {
+      const asked = (event as CustomEvent<unknown>).detail === "end" ? "end" : "start";
       const first = firstSlot();
       setEarliest(first);
       // A pick-up the URL kept from earlier moves up to the first free slot.
       const from = pickup < first ? first : pickup;
+      const to = ret > from ? ret : wall((minutes(from) ?? 0) + DAY);
       setStart(from);
-      setEnd(ret > from ? ret : wall((minutes(from) ?? 0) + DAY));
-      setMonth(monthOf(from));
+      setEnd(to);
+      setStep(asked);
+      setMonth(monthOf(asked === "end" ? to : from));
       sheet.current?.showModal();
     };
     window.addEventListener(OPEN_DATES, open);
@@ -289,31 +308,36 @@ function DateSheet({
   const startDay = start.slice(0, 10);
   const endDay = end.slice(0, 10);
   const startOk = start >= earliest;
-  const endOk = endDay !== "" && end > start;
+  const endOk = end > start;
   const valid = startOk && endOk;
 
-  const tap = (day: string) => {
-    const startTime = start.slice(11) || "09:00";
-    const endTime = end.slice(11) || startTime;
-    // A second tap after the pick-up sets the return; any other tap starts again.
-    if (endDay === "" && day > startDay) {
-      setEnd(`${day}T${endTime}`);
-    } else {
-      const from = `${day}T${startTime}`;
-      setStart(from < earliest ? earliest : from);
-      setEnd("");
-    }
+  /** A new pick-up keeps the trip the same length when the return would fall before it. */
+  const moveStart = (from: string) => {
+    const next = from < earliest ? earliest : from;
+    setStart(next);
+    if (end <= next) setEnd(wall((minutes(next) ?? 0) + DAY));
   };
-  const pickStart = (time: string) => {
-    const from = `${startDay}T${time}`;
-    setStart(from);
-    // Keep the return after the pick-up.
-    if (endDay && end <= from) setEnd(wall((minutes(from) ?? 0) + DAY));
+  const tapStart = (day: string) => moveStart(`${day}T${start.slice(11) || "09:00"}`);
+  const tapEnd = (day: string) => {
+    const time = end.slice(11) || start.slice(11) || "09:00";
+    let next = `${day}T${time}`;
+    // Same day as the pick-up: the return moves to the first time after it.
+    if (next <= start) next = wall((minutes(start) ?? 0) + 60);
+    setEnd(next);
+  };
+  const go = (to: DateStep) => {
+    setStep(to);
+    setMonth(monthOf(to === "end" ? end : start));
   };
   const quick = (from: string, days: number) => {
     setStart(`${from}T09:00`);
     setEnd(wall((minutes(`${from}T09:00`) ?? 0) + days * DAY));
     setMonth(monthOf(from));
+  };
+  const apply = () => {
+    sheet.current?.close();
+    startProgress();
+    router.push(href({ pickup: start, return: end }), { scroll: false });
   };
   const tomorrow = addDays(todayKolkata(), 1);
   const saturday = nextSaturday(todayKolkata());
@@ -321,104 +345,146 @@ function DateSheet({
   return (
     <Sheet
       ref={sheet}
-      label="When do you need it?"
+      label={step === "start" ? "Pick-up date and time" : "Return date and time"}
       footer={
-        <button
-          type="button"
-          disabled={!valid}
-          onClick={() => {
-            sheet.current?.close();
-            startProgress();
-            router.push(href({ pickup: start, return: end }), { scroll: false });
-          }}
-          className="inline-flex min-h-13 w-full items-center justify-center rounded-2xl bg-blue px-5 text-base font-bold text-white disabled:opacity-50"
-        >
-          {valid
-            ? "Show vehicles for these dates"
-            : !startOk
-              ? "Pick-up time has passed"
-              : endDay
-                ? "Return must be after pick-up"
-                : "Tap the return day"}
-        </button>
+        step === "start" ? (
+          <button
+            type="button"
+            disabled={!startOk}
+            onClick={() => go("end")}
+            className="inline-flex min-h-13 w-full items-center justify-center rounded-2xl bg-blue px-5 text-base font-bold text-white disabled:opacity-50"
+          >
+            {startOk ? "Next: return date" : "Pick-up time has passed"}
+          </button>
+        ) : (
+          <button
+            type="button"
+            disabled={!valid}
+            onClick={apply}
+            className="inline-flex min-h-13 w-full items-center justify-center rounded-2xl bg-blue px-5 text-base font-bold text-white disabled:opacity-50"
+          >
+            {valid
+              ? "Show vehicles for these dates"
+              : !startOk
+                ? "Pick-up time has passed"
+                : "Return must be after pick-up"}
+          </button>
+        )
       }
     >
       <div className="px-4 pb-5">
-        <p className="mt-1 mb-2 text-[max(0.8125rem,12px)] font-bold text-muted">
-          Quick picks
-        </p>
-        <div className="flex flex-wrap gap-2">
-          {[
-            { label: "Tomorrow · 1 day", from: tomorrow, days: 1 },
-            { label: "Weekend · 2 days", from: saturday, days: 2 },
-            { label: "A week", from: tomorrow, days: 7 },
-          ].map((pick) => {
-            const on =
-              start === `${pick.from}T09:00` &&
-              end === wall((minutes(`${pick.from}T09:00`) ?? 0) + pick.days * DAY);
-            return (
-              <button
-                key={pick.label}
-                type="button"
-                aria-pressed={on}
-                onClick={() => quick(pick.from, pick.days)}
-                className="inline-flex min-h-10 items-center rounded-full border px-3.5 text-[0.8125rem] font-bold aria-pressed:border-blue aria-pressed:bg-sky aria-pressed:text-blue border-line"
-              >
-                {pick.label}
-              </button>
-            );
-          })}
+        {/* Which date is being set. Tap the other to switch. */}
+        <div role="tablist" aria-label="Date" className="grid grid-cols-2 gap-1 rounded-2xl bg-mist p-1">
+          {(
+            [
+              { id: "start", label: "Pick-up", value: start },
+              { id: "end", label: "Return", value: end },
+            ] as const
+          ).map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={step === tab.id}
+              onClick={() => go(tab.id)}
+              className="flex min-h-12 flex-col justify-center rounded-xl px-3 text-left aria-selected:bg-white aria-selected:shadow-[0_2px_8px_rgba(9,38,91,0.1)]"
+            >
+              <span className="text-[11px] font-semibold text-muted">{tab.label}</span>
+              <span className="text-[0.8125rem] font-bold text-navy">{long(tab.value)}</span>
+            </button>
+          ))}
         </div>
 
-        <Month
-          month={month}
-          setMonth={setMonth}
-          today={today}
-          start={startDay}
-          end={endDay}
-          onTap={tap}
-        />
-
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          <TimeSelect
-            label="Pick-up time"
-            value={start.slice(11) || "09:00"}
-            // Times already gone today cannot be picked.
-            isOff={(time) => `${startDay}T${time}` < earliest}
-            onChange={pickStart}
-          />
-          <TimeSelect
-            label="Return time"
-            value={end.slice(11) || start.slice(11) || "09:00"}
-            disabled={!endDay}
-            isOff={(time) => `${endDay}T${time}` <= start}
-            onChange={(time) => setEnd(`${endDay}T${time}`)}
-          />
-        </div>
+        {step === "start" ? (
+          <>
+            <p className="mt-4 mb-2 text-[max(0.8125rem,12px)] font-bold text-muted">
+              Quick picks
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {[
+                { label: "Tomorrow · 1 day", from: tomorrow, days: 1 },
+                { label: "Weekend · 2 days", from: saturday, days: 2 },
+                { label: "A week", from: tomorrow, days: 7 },
+              ].map((pick) => {
+                const on =
+                  start === `${pick.from}T09:00` &&
+                  end === wall((minutes(`${pick.from}T09:00`) ?? 0) + pick.days * DAY);
+                return (
+                  <button
+                    key={pick.label}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => quick(pick.from, pick.days)}
+                    className="inline-flex min-h-10 items-center rounded-full border border-line px-3.5 text-[0.8125rem] font-bold aria-pressed:border-blue aria-pressed:bg-sky aria-pressed:text-blue"
+                  >
+                    {pick.label}
+                  </button>
+                );
+              })}
+            </div>
+            <Month
+              month={month}
+              setMonth={setMonth}
+              first={today}
+              picked={startDay}
+              onTap={tapStart}
+            />
+            <div className="mt-3">
+              <TimeSelect
+                label="Pick-up time"
+                value={start.slice(11) || "09:00"}
+                // Times already gone today cannot be picked.
+                isOff={(time) => `${startDay}T${time}` < earliest}
+                onChange={(time) => moveStart(`${startDay}T${time}`)}
+              />
+            </div>
+          </>
+        ) : (
+          <>
+            <Month
+              month={month}
+              setMonth={setMonth}
+              first={startDay}
+              picked={endDay}
+              from={startDay}
+              onTap={tapEnd}
+            />
+            <div className="mt-3">
+              <TimeSelect
+                label="Return time"
+                value={end.slice(11) || start.slice(11) || "09:00"}
+                isOff={(time) => `${endDay}T${time}` <= start}
+                onChange={(time) => setEnd(`${endDay}T${time}`)}
+              />
+            </div>
+          </>
+        )}
         <p className="mt-3 flex items-center justify-between rounded-2xl bg-mist px-3.5 py-3 text-sm">
           <span>
-            {long(start)} → {endDay ? long(end) : "choose a return day"}
+            {long(start)} → {long(end)}
           </span>
-          <b className="shrink-0 pl-2">{endDay ? length(start, end) : ""}</b>
+          <b className="shrink-0 pl-2">{endOk ? length(start, end) : ""}</b>
         </p>
       </div>
     </Sheet>
   );
 }
 
+/** One calendar for one date. `from` marks the pick-up day on the return calendar. */
 function Month({
   month,
   setMonth,
-  today,
-  start,
-  end,
+  first: today,
+  picked,
+  from = "",
   onTap,
 }: {
   month: string;
   setMonth: (month: string) => void;
-  today: string;
-  start: string;
-  end: string;
+  /** The first day that can be tapped. */
+  first: string;
+  picked: string;
+  from?: string;
   onTap: (day: string) => void;
 }) {
   const [year, mon] = month.split("-").map(Number) as [number, number];
@@ -480,8 +546,9 @@ function Month({
         {Array.from({ length: days }, (_, index) => {
           const day = `${month}-${String(index + 1).padStart(2, "0")}`;
           const past = day < today;
-          const ends = day === start || day === end;
-          const between = end !== "" && day > start && day < end;
+          const ends = day === picked;
+          const between = from !== "" && day > from && day < picked;
+          const pickupDay = from !== "" && day === from && day !== picked;
           return (
             <button
               key={day}
@@ -498,9 +565,11 @@ function Month({
               className={`h-10 text-sm font-semibold disabled:text-[#cbd5e1] ${
                 ends
                   ? "rounded-xl bg-blue font-extrabold text-white"
-                  : between
-                    ? "bg-sky text-blue"
-                    : "rounded-xl text-navy"
+                  : pickupDay
+                    ? "rounded-xl font-extrabold text-blue ring-1 ring-blue ring-inset"
+                    : between
+                      ? "bg-sky text-blue"
+                      : "rounded-xl text-navy"
               }`}
             >
               {index + 1}

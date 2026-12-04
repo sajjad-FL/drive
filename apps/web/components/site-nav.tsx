@@ -342,37 +342,44 @@ export function BottomTabs({ tabs }: { tabs: NavLink[] }) {
   const path = usePathname() ?? "/";
   if (!TAB_HOMES.includes(path)) return null;
   return (
-    <nav
-      aria-label="Tabs"
-      className="tab-bar fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
-    >
-      <div className="mx-auto grid h-16 max-w-lg grid-cols-3">
-        {tabs.map((tab) => {
-          const current = tab.href === "/" ? path === "/" : path === tab.href;
-          return (
-            <Link
-              key={tab.label}
-              href={tab.href}
-              aria-current={current ? "page" : undefined}
-              className={`relative flex flex-col items-center justify-center gap-1 text-[0.75rem] font-semibold ${
-                current ? "text-blue" : "text-muted active:bg-mist"
-              }`}
-            >
-              <Icon name={tab.icon} className="size-6" />
-              {tab.label}
-              {tab.dot ? (
-                <>
-                  <span className="sr-only"> (needs attention)</span>
-                  <span
-                    aria-hidden="true"
-                    className="absolute top-2.5 left-[calc(50%+0.5rem)] size-2 rounded-full bg-[#f59e0b] ring-2 ring-white"
-                  />
-                </>
-              ) : null}
-            </Link>
-          );
-        })}
-      </div>
-    </nav>
+    <>
+      {/* Room under the page as tall as the bar, so the last button is never hidden under it. */}
+      <div
+        aria-hidden="true"
+        className="h-[calc(4rem+env(safe-area-inset-bottom))] shrink-0 md:hidden"
+      />
+      <nav
+        aria-label="Tabs"
+        className="tab-bar fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
+      >
+        <div className="mx-auto grid h-16 max-w-lg grid-cols-3">
+          {tabs.map((tab) => {
+            const current = tab.href === "/" ? path === "/" : path === tab.href;
+            return (
+              <Link
+                key={tab.label}
+                href={tab.href}
+                aria-current={current ? "page" : undefined}
+                className={`relative flex flex-col items-center justify-center gap-1 text-[0.75rem] font-semibold ${
+                  current ? "text-blue" : "text-muted active:bg-mist"
+                }`}
+              >
+                <Icon name={tab.icon} className="size-6" />
+                {tab.label}
+                {tab.dot ? (
+                  <>
+                    <span className="sr-only"> (needs attention)</span>
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-2.5 left-[calc(50%+0.5rem)] size-2 rounded-full bg-[#f59e0b] ring-2 ring-white"
+                    />
+                  </>
+                ) : null}
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
+    </>
   );
 }

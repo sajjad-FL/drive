@@ -614,9 +614,3 @@ button[aria-busy="true"]::before {
   }
 }
 
-/* Phones: leave room under the page for the bottom tabs while they are on screen. */
-@media (max-width: 47.99rem) {
-  body:has(.tab-bar) .page-shell {
-    padding-bottom: calc(5rem + env(safe-area-inset-bottom));
-  }
-}

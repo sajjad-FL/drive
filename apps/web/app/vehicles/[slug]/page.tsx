@@ -332,6 +332,8 @@ async function Vehicle({
         <TextLink href="/how-it-works">How booking works</TextLink>
         <TextLink href="/login">Sign in with your phone</TextLink>
       </nav>
+      {/* Room under the page as tall as the Book bar, so nothing hides under it. */}
+      <div aria-hidden="true" className="h-[calc(4.75rem+env(safe-area-inset-bottom))] shrink-0 md:hidden" />
       <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t border-line bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden">
         <p className="flex shrink-0 flex-col">
           <span className="text-lg leading-tight font-extrabold text-navy">

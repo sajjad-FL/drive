@@ -21,6 +21,7 @@ import {
 } from "../app/partner/actions";
 import { DeskIcon, Meter } from "./desk-frame";
 import { LocationPicker } from "./result-map";
+import { brandsFor, modelsFor, OTHER } from "../lib/vehicle-catalog";
 import type {
   Desk,
   DeskBooking,
@@ -33,6 +34,7 @@ import {
   formatPaise,
   kolkataIso,
   kolkataLabel,
+  kolkataWall,
   rupeeInput,
   rupeesToPaise,
 } from "../lib/when";
@@ -73,15 +75,18 @@ export function PartnerDesk({
   cars,
   rentalConsent,
   view,
+  now,
 }: {
   desk: Desk;
   cars: boolean;
   rentalConsent: string;
   view: PartnerView;
+  /** The server's clock, so the calendar starts on the same day on both sides. */
+  now: number;
 }) {
   switch (view) {
     case "calendar":
-      return <Calendar desk={desk} />;
+      return <Calendar desk={desk} now={now} />;
     case "vehicles":
       return <Vehicles desk={desk} cars={cars} />;
     case "pickups":
@@ -91,7 +96,7 @@ export function PartnerDesk({
     case "handover":
       return <Handovers desk={desk} />;
     case "returns":
-      return <Returns desk={desk} />;
+      return <Returns desk={desk} now={now} />;
     case "earnings":
       return <Earnings earnings={desk.earnings} />;
     case "reviews":
@@ -263,102 +268,582 @@ function TimeLeft({ acceptBy }: { acceptBy?: string }) {
   );
 }
 
-function Calendar({ desk }: { desk: Desk }) {
+/** Bookings that hold the vehicle: these fill the calendar. */
+const HOLDING = ["PAYMENT_PENDING", "REQUESTED", "CONFIRMED", "ON_TRIP", "RETURNED"];
+const IST_MS = 330 * 60_000;
+const DAY_MS = 86_400_000;
+const CALENDAR_DAYS = 14;
+
+const weekdayShort = new Intl.DateTimeFormat("en-IN", { weekday: "short", timeZone: "Asia/Kolkata" });
+const dayNumber = new Intl.DateTimeFormat("en-IN", { day: "numeric", timeZone: "Asia/Kolkata" });
+const dayHeading = new Intl.DateTimeFormat("en-IN", {
+  weekday: "long",
+  day: "numeric",
+  month: "short",
+  timeZone: "Asia/Kolkata",
+});
+const clock = new Intl.DateTimeFormat("en-IN", {
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: true,
+  timeZone: "Asia/Kolkata",
+});
+
+/** Midnight in India for the day holding `ms`, as a UTC timestamp. */
+function istMidnight(ms: number): number {
+  return Math.floor((ms + IST_MS) / DAY_MS) * DAY_MS - IST_MS;
+}
+
+function overlaps(from: string, to: string, start: number, end: number): boolean {
+  return Date.parse(from) < end && Date.parse(to) > start;
+}
+
+function tripSpan(from: string, to: string): string {
+  const hours = Math.round((Date.parse(to) - Date.parse(from)) / 3_600_000);
+  if (hours < 24) return `${hours} ${hours === 1 ? "hour" : "hours"}`;
+  const days = Math.floor(hours / 24);
+  const rest = hours % 24;
+  return `${days} ${days === 1 ? "day" : "days"}${rest ? ` ${rest} h` : ""}`;
+}
+
+/** Same day: "9:00 am – 6:00 pm". Other day: "9:00 am → Sun 6 Dec, 9:00 am". */
+function timeRange(from: string, to: string): string {
+  const sameDay = istMidnight(Date.parse(from)) === istMidnight(Date.parse(to));
+  return sameDay
+    ? `${clock.format(new Date(from))} – ${clock.format(new Date(to))}`
+    : `${clock.format(new Date(from))} → ${shortDay.format(new Date(to))}, ${clock.format(new Date(to))}`;
+}
+
+function Calendar({ desk, now }: { desk: Desk; now: number }) {
+  const [adding, setAdding] = useState(false);
+  const today = istMidnight(now);
+  const upcoming = desk.bookings
+    .filter((b) => HOLDING.includes(b.status) && Date.parse(b.returnAt) > now)
+    .sort((a, b) => Date.parse(a.pickupAt) - Date.parse(b.pickupAt));
+  const past = desk.bookings
+    .filter((b) => !upcoming.includes(b))
+    .sort((a, b) => Date.parse(b.pickupAt) - Date.parse(a.pickupAt));
+  const blocks = desk.blocks
+    .filter((block) => Date.parse(block.to) > now)
+    .sort((a, b) => Date.parse(a.from) - Date.parse(b.from));
+  // Upcoming bookings, one group per pickup day (a trip already running counts as today).
+  const groups = new Map<number, DeskBooking[]>();
+  for (const booking of upcoming) {
+    const day = Math.max(today, istMidnight(Date.parse(booking.pickupAt)));
+    groups.set(day, [...(groups.get(day) ?? []), booking]);
+  }
+
   return (
-    <section id="calendar" className="flex flex-col gap-4">
-      <h2 className="text-xl font-extrabold tracking-tight text-navy">Calendar</h2>
-      {desk.bookings.length === 0 ? <p className="text-[0.9375rem] leading-7 text-navy">No bookings yet.</p> : null}
-      <ul className="flex flex-col gap-3">
-        {desk.bookings.map((booking) => (
-          <li key={booking.id} className="text-[0.9375rem] leading-7 text-navy">
-            {vehicleName(desk, booking.vehicleId)} ·{" "}
-            {statusLabel[booking.status] ?? booking.status} ·{" "}
-            {kolkataLabel(booking.pickupAt)} to {kolkataLabel(booking.returnAt)}
-          </li>
-        ))}
-      </ul>
-      <h3 className="text-lg font-bold text-navy">Blocked time</h3>
-      {desk.blocks.length === 0 ? <p className="text-[0.9375rem] leading-7 text-navy">No blocked time.</p> : null}
-      {desk.blocks.map((block) => (
-        <BlockRow
-          key={block.id}
-          label={`${vehicleName(desk, block.vehicleId)} · ${kolkataLabel(block.from)} to ${kolkataLabel(block.to)}`}
-          onRemove={() => removeBlock(block.vehicleId, block.id)}
+    <section id="calendar" className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-xl font-extrabold tracking-tight text-navy">Next 2 weeks</h2>
+          <p className="text-sm text-muted">When each vehicle is booked, waiting for you, or blocked.</p>
+        </div>
+        {desk.vehicles.length > 0 ? (
+          <button
+            type="button"
+            className={`${adding ? quietClass : buttonClass} min-h-11 max-sm:w-full`}
+            onClick={() => setAdding((open) => !open)}
+            aria-expanded={adding}
+          >
+            {adding ? "Close" : "Block time"}
+          </button>
+        ) : null}
+      </div>
+
+      {adding ? <BlockForm desk={desk} now={now} onDone={() => setAdding(false)} /> : null}
+
+      {desk.vehicles.length === 0 ? (
+        <EmptyCard
+          icon={<CalendarGlyph big />}
+          title="No vehicles yet"
+          text="Add a vehicle to see its bookings here."
+          action={{ href: "/partner?view=vehicles", label: "Add a vehicle" }}
         />
-      ))}
-      <BlockForm desk={desk} />
+      ) : (
+        <FleetGrid desk={desk} today={today} />
+      )}
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start">
+      <div className="flex flex-col gap-3">
+        <h3 className="text-lg font-extrabold tracking-tight text-navy">Coming up</h3>
+        {groups.size === 0 ? (
+          <p className="rounded-2xl bg-mist px-4 py-3.5 text-[0.9375rem] text-muted">
+            No bookings coming up. New ones show here as soon as customers book.
+          </p>
+        ) : (
+          [...groups].map(([day, bookings]) => (
+            <div key={day} className="flex flex-col gap-2">
+              <p className="text-xs font-extrabold tracking-wide text-muted uppercase">
+                {day === today ? "Today" : day === today + DAY_MS ? "Tomorrow" : dayHeading.format(new Date(day))}
+              </p>
+              <ul className="flex flex-col gap-2">
+                {bookings.map((booking) => (
+                  <li key={booking.id}>
+                    <AgendaRow desk={desk} booking={booking} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))
+        )}
+      </div>
+
+      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-3">
+        <h3 className="text-lg font-extrabold tracking-tight text-navy">Blocked time</h3>
+        {blocks.length === 0 ? (
+          <p className="rounded-2xl bg-mist px-4 py-3.5 text-[0.9375rem] text-muted">
+            Nothing blocked. Block time when a vehicle is in service or busy elsewhere, so no one can book it.
+          </p>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {blocks.map((block) => (
+              <li key={block.id}>
+                <BlockRow
+                  name={vehicleName(desk, block.vehicleId)}
+                  from={block.from}
+                  to={block.to}
+                  onRemove={() => removeBlock(block.vehicleId, block.id)}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      {past.length > 0 ? (
+        <details className="group rounded-2xl border border-line bg-white">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 text-[0.9375rem] font-bold text-navy">
+            Past and cancelled
+            <span className="flex items-center gap-2 text-sm font-semibold text-muted">
+              {past.length}
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </span>
+          </summary>
+          <ul className="flex flex-col divide-y divide-line border-t border-line">
+            {past.map((booking) => (
+              <li key={booking.id} className="flex items-center justify-between gap-3 px-4 py-3">
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-bold text-navy">{vehicleName(desk, booking.vehicleId)}</span>
+                  <span className="block text-xs text-muted">{dayRange(booking.pickupAt, booking.returnAt)}</span>
+                </span>
+                <StatusPill status={booking.status} />
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
+      </div>
+      </div>
     </section>
   );
 }
 
+const CELL: Record<"booked" | "request" | "blocked", { className: string; label: string }> = {
+  booked: { className: "bg-blue", label: "Booked" },
+  request: { className: "bg-[#9ec3ff]", label: "Waiting for you" },
+  blocked: {
+    className: "bg-[repeating-linear-gradient(135deg,#cbd5e1_0_4px,#e2e8f0_4px_8px)]",
+    label: "Blocked",
+  },
+};
+
+type DayState = { kind: keyof typeof CELL; from: string; to: string } | null;
+
+/** What holds a vehicle on the day starting at `start`: a booking first, then a block. */
+function dayState(desk: Desk, vehicleId: string, start: number): DayState {
+  const end = start + DAY_MS;
+  const held = desk.bookings.filter(
+    (b) => b.vehicleId === vehicleId && HOLDING.includes(b.status) && overlaps(b.pickupAt, b.returnAt, start, end),
+  );
+  const booked = held.find((b) => b.status !== "REQUESTED");
+  if (booked) return { kind: "booked", from: booked.pickupAt, to: booked.returnAt };
+  if (held[0]) return { kind: "request", from: held[0].pickupAt, to: held[0].returnAt };
+  const block = desk.blocks.find((b) => b.vehicleId === vehicleId && overlaps(b.from, b.to, start, end));
+  return block ? { kind: "blocked", from: block.from, to: block.to } : null;
+}
+
+/** The part of `from`–`to` that falls on this day, in words. */
+function hoursOnDay(from: string, to: string, start: number): string {
+  const starts = Date.parse(from) > start;
+  const ends = Date.parse(to) < start + DAY_MS;
+  if (starts && ends) return `${clock.format(new Date(from))} – ${clock.format(new Date(to))}`;
+  if (starts) return `From ${clock.format(new Date(from))}`;
+  if (ends) return `Until ${clock.format(new Date(to))}`;
+  return "All day";
+}
+
+function DayLabel({ day, today, tone = "muted" }: { day: number; today: boolean; tone?: "muted" | "blue" }) {
+  return (
+    <span className="flex flex-col items-center leading-tight">
+      <span className={`text-[10px] font-semibold uppercase ${tone === "blue" ? "text-blue" : "text-muted"}`}>
+        {weekdayShort.format(new Date(day))}
+      </span>
+      <span className={`text-[0.9375rem] font-extrabold ${tone === "blue" ? "text-blue" : "text-navy"}`}>
+        {dayNumber.format(new Date(day))}
+      </span>
+      {/* Today: a small dot under the date. */}
+      <span className={`mt-0.5 size-1.5 rounded-full ${today ? "bg-blue" : "bg-transparent"}`} aria-hidden="true" />
+      {today ? <span className="sr-only">Today</span> : null}
+    </span>
+  );
+}
+
+const BAR: Record<keyof typeof CELL, string> = {
+  booked: "bg-blue text-white shadow-[0_6px_14px_-6px_rgba(7,85,232,0.7)]",
+  request: "bg-[#fff4dc] text-[#b45309] ring-1 ring-[#f4dfae]",
+  blocked: "bg-[repeating-linear-gradient(135deg,#dfe5ee_0_6px,#eef2f7_6px_12px)] text-[#475569] ring-1 ring-[#d5dde8]",
+};
+
+/** Runs of days in a row with the same state, so one booking is one bar. */
+function runsFor(desk: Desk, vehicleId: string, days: number[]) {
+  const runs: { start: number; length: number; state: NonNullable<DayState> }[] = [];
+  days.forEach((day, index) => {
+    const state = dayState(desk, vehicleId, day);
+    const last = runs.at(-1);
+    if (!state) return;
+    if (last && last.start + last.length === index && last.state.kind === state.kind && last.state.from === state.from) {
+      last.length += 1;
+    } else {
+      runs.push({ start: index, length: 1, state });
+    }
+  });
+  return runs;
+}
+
+/** Laptop: a timeline with one row per vehicle and one column per day. */
+function Timeline({ desk, days, today }: { desk: Desk; days: number[]; today: number }) {
+  const columns = { gridTemplateColumns: `var(--name-col) repeat(${days.length}, minmax(2.125rem, 1fr))` };
+  const weekend = (day: number) => [0, 6].includes(new Date(day + IST_MS).getUTCDay());
+  const shade = (day: number) => (day === today ? "bg-[#f1f6ff]" : weekend(day) ? "bg-[#f8fafc]" : "");
+  return (
+    <div className="hidden flex-col gap-3 sm:flex">
+      <div className="overflow-x-auto rounded-2xl border border-line">
+        <div className="min-w-[40rem] [--name-col:10.5rem] xl:[--name-col:13.5rem]">
+          <div className="grid border-b border-line bg-white" style={columns}>
+            <div className="flex items-end px-4 pb-2.5 text-xs font-bold text-muted">
+              {desk.vehicles.length} {desk.vehicles.length === 1 ? "vehicle" : "vehicles"}
+            </div>
+            {days.map((day) => (
+              <div key={day} className={`flex justify-center border-l border-line/60 pt-2.5 pb-1.5 ${shade(day)}`}>
+                <DayLabel day={day} today={day === today} tone={day === today ? "blue" : "muted"} />
+              </div>
+            ))}
+          </div>
+          {desk.vehicles.map((vehicle, row) => (
+            <div
+              key={vehicle.id}
+              className={`grid ${row === desk.vehicles.length - 1 ? "" : "border-b border-line"}`}
+              style={columns}
+            >
+              <div className="col-start-1 row-start-1 flex min-w-0 items-center gap-2 bg-white px-3 py-3">
+                <span className="flex h-10 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-mist">
+                  <Image src={ART[vehicle.type] ?? ART.scooter!} alt="" width={80} height={60} className="h-full w-full object-contain p-0.5 mix-blend-multiply" />
+                </span>
+                <span className="min-w-0">
+                  <span className="line-clamp-2 text-sm leading-tight font-bold text-navy">
+                    {vehicle.brand} {vehicle.model}
+                  </span>
+                  <span className="block truncate text-[11px] font-semibold text-muted">{vehicle.registrationNumber}</span>
+                </span>
+              </div>
+              {days.map((day, index) => (
+                <div
+                  key={day}
+                  className={`row-start-1 border-l border-line/60 ${shade(day)}`}
+                  style={{ gridColumnStart: index + 2 }}
+                />
+              ))}
+              {runsFor(desk, vehicle.id, days).map((run) => {
+                const label = CELL[run.state.kind].label;
+                const until = `${shortDay.format(new Date(run.state.to))}, ${clock.format(new Date(run.state.to))}`;
+                return (
+                  <div
+                    key={`${run.start}-${run.state.from}`}
+                    className="row-start-1 flex items-center px-1 py-2.5"
+                    style={{ gridColumn: `${run.start + 2} / span ${run.length}` }}
+                  >
+                    <span
+                      title={`${label}: ${shortDay.format(new Date(run.state.from))}, ${clock.format(new Date(run.state.from))} → ${until}`}
+                      className={`flex h-9 w-full min-w-0 items-center gap-1.5 rounded-lg px-2 text-[11px] font-bold ${BAR[run.state.kind]}`}
+                    >
+                      <span className="truncate">
+                        {run.length >= 3 ? `${label} · until ${until}` : run.length === 2 ? label : ""}
+                      </span>
+                      <span className="sr-only">{run.length === 1 ? label : ""}</span>
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+      </div>
+      <ul className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs font-semibold text-muted">
+        {(Object.keys(CELL) as (keyof typeof CELL)[]).map((kind) => (
+          <li key={kind} className="inline-flex items-center gap-1.5">
+            <span className={`h-3 w-5 rounded-[4px] ${BAR[kind]}`} aria-hidden="true" />
+            {CELL[kind].label}
+          </li>
+        ))}
+        <li className="inline-flex items-center gap-1.5">
+          <span className="size-1.5 rounded-full bg-blue" aria-hidden="true" />
+          Today
+        </li>
+      </ul>
+    </div>
+  );
+}
+
+/** Laptop: a timeline. Phone: pick a day, see every vehicle. */
+function FleetGrid({ desk, today }: { desk: Desk; today: number }) {
+  const days = Array.from({ length: CALENDAR_DAYS }, (_, index) => today + index * DAY_MS);
+  return (
+    <>
+      <PhoneDays desk={desk} days={days} today={today} />
+      <Timeline desk={desk} days={days} today={today} />
+    </>
+  );
+}
+
+const DAY_PILL: Record<keyof typeof CELL, string> = {
+  booked: "bg-sky text-blue",
+  request: "bg-[#fff4dc] text-[#b45309]",
+  blocked: "bg-[#eef1f5] text-[#475569]",
+};
+
+/** Small marks under a phone day: one per kind of hold that day, coloured like the laptop bars. */
+const MARK: Record<keyof typeof CELL, string> = {
+  booked: "bg-blue",
+  request: "bg-[#f59e0b]",
+  blocked: "bg-[repeating-linear-gradient(135deg,#94a3b8_0_2px,#e2e8f0_2px_4px)] ring-1 ring-[#cbd5e1]",
+};
+const KINDS = Object.keys(CELL) as (keyof typeof CELL)[];
+
+function PhoneDays({ desk, days, today }: { desk: Desk; days: number[]; today: number }) {
+  const [picked, setPicked] = useState(today);
+  const kindsOn = (day: number) => {
+    const held = new Set(desk.vehicles.map((v) => dayState(desk, v.id, day)?.kind));
+    return KINDS.filter((kind) => held.has(kind));
+  };
+  return (
+    <div className="flex flex-col gap-3 sm:hidden">
+      <div role="tablist" aria-label="Day" className="flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {days.map((day) => {
+          const on = day === picked;
+          const marks = kindsOn(day);
+          return (
+            <button
+              key={day}
+              type="button"
+              role="tab"
+              aria-selected={on}
+              onClick={() => setPicked(day)}
+              className={`flex w-12 shrink-0 flex-col items-center gap-1 rounded-2xl! border py-2 ${
+                on ? "border-blue! bg-sky!" : "border-line bg-white"
+              }`}
+            >
+              <DayLabel day={day} today={day === today} tone={on ? "blue" : "muted"} />
+              <span className="flex h-2 items-center gap-0.5" aria-hidden="true">
+                {marks.map((kind) => (
+                  <span key={kind} className={`h-1.5 w-2.5 rounded-full ${MARK[kind]}`} />
+                ))}
+              </span>
+              {marks.length ? (
+                <span className="sr-only">{marks.map((kind) => CELL[kind].label).join(", ")}</span>
+              ) : null}
+            </button>
+          );
+        })}
+      </div>
+      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-semibold text-muted">
+        {KINDS.map((kind) => (
+          <li key={kind} className="inline-flex items-center gap-1.5">
+            <span className={`h-1.5 w-2.5 rounded-full ${MARK[kind]}`} aria-hidden="true" />
+            {CELL[kind].label}
+          </li>
+        ))}
+      </ul>
+      <p className="text-sm font-bold text-navy">
+        {picked === today ? "Today" : picked === today + DAY_MS ? "Tomorrow" : dayHeading.format(new Date(picked))}
+      </p>
+      <ul className="flex flex-col gap-2">
+        {desk.vehicles.map((vehicle) => {
+          const state = dayState(desk, vehicle.id, picked);
+          return (
+            <li
+              key={vehicle.id}
+              className={`relative flex items-center gap-3 overflow-hidden rounded-2xl border p-2.5 pl-3.5 ${
+                state?.kind === "blocked" ? "border-[#d5dde8] bg-[#f8fafc]" : "border-line bg-white"
+              }`}
+            >
+              {/* A coloured edge, like the bars on the laptop timeline. */}
+              <span
+                aria-hidden="true"
+                className={`absolute inset-y-0 left-0 w-1.5 ${state ? MARK[state.kind] : "bg-transparent"}`}
+              />
+              <span className="flex h-11 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-mist">
+                <Image src={ART[vehicle.type] ?? ART.scooter!} alt="" width={80} height={60} className="h-full w-full object-contain p-1 mix-blend-multiply" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-bold text-navy">
+                  {vehicle.brand} {vehicle.model}
+                </span>
+                <span className="block truncate text-xs text-muted">
+                  {state ? hoursOnDay(state.from, state.to, picked) : vehicle.registrationNumber}
+                </span>
+              </span>
+              <span
+                className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${
+                  state ? DAY_PILL[state.kind] : "bg-ok-soft text-ok"
+                }`}
+              >
+                {state ? CELL[state.kind].label : "Free"}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+function AgendaRow({ desk, booking }: { desk: Desk; booking: DeskBooking }) {
+  const vehicle = desk.vehicles.find((v) => v.id === booking.vehicleId);
+  return (
+    <article className="flex items-center gap-3 rounded-2xl border border-line bg-white p-3 shadow-[0_4px_14px_rgba(9,38,91,0.04)]">
+      <span className="flex h-12 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-mist">
+        <Image src={ART[vehicle?.type ?? "scooter"] ?? ART.scooter!} alt="" width={96} height={72} className="h-full w-full object-contain p-1 mix-blend-multiply" />
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <div className="flex items-start justify-between gap-2">
+          <p className="truncate text-[0.9375rem] font-bold text-navy">{vehicleName(desk, booking.vehicleId)}</p>
+          <StatusPill status={booking.status} />
+        </div>
+        <p className="text-sm text-navy">{timeRange(booking.pickupAt, booking.returnAt)}</p>
+        <p className="text-xs text-muted">
+          {tripSpan(booking.pickupAt, booking.returnAt)} · {shortId(booking.id)}
+        </p>
+      </div>
+    </article>
+  );
+}
+
 function BlockRow({
-  label,
+  name,
+  from,
+  to,
   onRemove,
 }: {
-  label: string;
+  name: string;
+  from: string;
+  to: string;
   onRemove: () => Promise<ActionResult>;
 }) {
   const form = useForm();
   return (
-    <div className="flex flex-col gap-2">
-      <p className="text-[0.9375rem] leading-7 text-navy">{label}</p>
-      <button
-        type="button"
-        className={quietClass}
-        disabled={form.pending} aria-busy={form.pending}
-        onClick={() => void form.run(onRemove)}
-      >
-        Remove block
-      </button>
+    <div className="flex flex-col gap-2 rounded-2xl border border-line bg-white p-3">
+      <div className="flex items-center gap-3">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[repeating-linear-gradient(135deg,#cbd5e1_0_4px,#e2e8f0_4px_8px)] text-navy" aria-hidden="true">
+          <Glyph className="size-5">
+            <circle cx="12" cy="12" r="8" />
+            <path d="m6.5 6.5 11 11" />
+          </Glyph>
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[0.9375rem] font-bold text-navy">{name}</p>
+          <p className="text-sm text-muted">
+            {shortDay.format(new Date(from))}, {clock.format(new Date(from))} → {shortDay.format(new Date(to))},{" "}
+            {clock.format(new Date(to))}
+          </p>
+        </div>
+        <button
+          type="button"
+          className="inline-flex min-h-10 shrink-0 items-center rounded-lg px-3 text-sm font-bold text-[#be123c] hover:bg-[#fff1f2] disabled:opacity-60"
+          disabled={form.pending}
+          aria-busy={form.pending}
+          onClick={() => void form.run(onRemove)}
+        >
+          Remove
+        </button>
+      </div>
       <FormNote error={form.error} />
     </div>
   );
 }
 
-function BlockForm({ desk }: { desk: Desk }) {
+function BlockForm({ desk, now, onDone }: { desk: Desk; now: number; onDone: () => void }) {
   const form = useForm();
-  if (desk.vehicles.length === 0)
-    return <p className="text-[0.9375rem] leading-7 text-navy">Add a vehicle before blocking time.</p>;
+  // Start at the next full hour, end a day later.
+  const start = Math.ceil(now / 3_600_000) * 3_600_000;
+  const minimum = kolkataWall(new Date(now).toISOString());
   return (
     <form
-      className="flex flex-col gap-3"
+      className="flex flex-col gap-4 rounded-2xl border border-sky-line bg-[#f7faff] p-4"
       onSubmit={(event) => {
         event.preventDefault();
         const data = new FormData(event.currentTarget);
-        void form.run(() =>
-          saveBlock({
-            vehicleId: String(data.get("vehicleId") ?? ""),
-            from: String(data.get("from") ?? ""),
-            to: String(data.get("to") ?? ""),
-          }),
+        void form.run(
+          () =>
+            saveBlock({
+              vehicleId: String(data.get("vehicleId") ?? ""),
+              from: String(data.get("from") ?? ""),
+              to: String(data.get("to") ?? ""),
+            }),
+          onDone,
         );
       }}
     >
+      <div className="flex flex-col gap-0.5">
+        <p className="text-base font-extrabold text-navy">Block time</p>
+        <p className="text-sm text-muted">Customers can&apos;t book the vehicle during this time.</p>
+      </div>
       <label className="flex flex-col gap-1.5 text-sm font-semibold text-navy">
         Vehicle
-        <select
-          className={inputClass}
-          name="vehicleId"
-          defaultValue={desk.vehicles[0]?.id}
-        >
+        <select className={inputClass} name="vehicleId" defaultValue={desk.vehicles[0]?.id}>
           {desk.vehicles.map((vehicle) => (
             <option key={vehicle.id} value={vehicle.id}>
-              {vehicle.brand} {vehicle.model}
+              {vehicle.brand} {vehicle.model} · {vehicle.registrationNumber}
             </option>
           ))}
         </select>
       </label>
-      <label className="flex flex-col gap-1.5 text-sm font-semibold text-navy">
-        From
-        <input className={inputClass} type="datetime-local" name="from" required />
-      </label>
-      <label className="flex flex-col gap-1.5 text-sm font-semibold text-navy">
-        Until
-        <input className={inputClass} type="datetime-local" name="to" required />
-      </label>
-      <button type="submit" className={buttonClass} disabled={form.pending} aria-busy={form.pending}>
-        Block this time
-      </button>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold text-navy">
+          From
+          <input
+            className={inputClass}
+            type="datetime-local"
+            name="from"
+            min={minimum}
+            defaultValue={kolkataWall(new Date(start).toISOString())}
+            required
+          />
+        </label>
+        <label className="flex flex-col gap-1.5 text-sm font-semibold text-navy">
+          Until
+          <input
+            className={inputClass}
+            type="datetime-local"
+            name="to"
+            min={minimum}
+            defaultValue={kolkataWall(new Date(start + DAY_MS).toISOString())}
+            required
+          />
+        </label>
+      </div>
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:justify-end">
+        <button type="button" className={quietClass} onClick={onDone}>
+          Cancel
+        </button>
+        <button type="submit" className={buttonClass} disabled={form.pending} aria-busy={form.pending}>
+          {form.pending ? "Blocking…" : "Block this time"}
+        </button>
+      </div>
       <FormNote error={form.error} />
     </form>
   );
@@ -604,7 +1089,6 @@ function VehicleForm({
         <VehicleFields data={vehicle} pickups={pickups} cars={cars} />
       </fieldset>
       <button type="submit" className={buttonClass} disabled={form.pending} aria-busy={form.pending}>
-        {form.pending ? <Spinner /> : null}
         {form.pending ? stage || "Saving changes…" : "Save changes"}
       </button>
       <FormNote error={form.error} title="Your changes were not saved" />
@@ -804,7 +1288,6 @@ function NewVehicle({
         <VehicleFields data={blank} pickups={pickups} cars={cars} />
       </fieldset>
       <button type="submit" className={buttonClass} disabled={form.pending} aria-busy={form.pending}>
-        {form.pending ? <Spinner /> : null}
         {form.pending ? stage || "Adding the vehicle…" : "Add vehicle"}
       </button>
       <FormNote error={form.error} title="The vehicle was not added" />
@@ -819,6 +1302,102 @@ const DEPOSITS: Record<string, number> = { scooter: 1000, bike: 2000, car: 5000 
 const LATE_FEE_RUPEES = "100";
 
 const money = (n: number) => String(Math.round(n * 100) / 100);
+
+/**
+ * Brand, then model, from the Indian lists for the chosen type. "Other" opens a text box
+ * for anything missing. A saved vehicle whose brand or model is not listed opens on "Other"
+ * with its text, so editing never loses it.
+ */
+function BrandModel({ kind, brand, model }: { kind: string; brand: string; model: string }) {
+  const brands = brandsFor(kind);
+  const knownBrand = brands.includes(brand);
+  const [brandChoice, setBrandChoice] = useState(knownBrand ? brand : brand ? OTHER : "");
+  const [brandText, setBrandText] = useState(knownBrand ? "" : brand);
+  const models = brandChoice && brandChoice !== OTHER ? modelsFor(kind, brandChoice) : [];
+  const knownModel = models.includes(model);
+  const [modelChoice, setModelChoice] = useState(
+    knownModel ? model : model && brandChoice ? OTHER : "",
+  );
+  const [modelText, setModelText] = useState(knownModel ? "" : model);
+  const otherBrand = brandChoice === OTHER;
+  // With a typed brand there is no list, so the model is typed too.
+  const otherModel = otherBrand || modelChoice === OTHER;
+  const kindName = kind === "car" ? "car" : kind === "bike" ? "bike" : "scooty";
+  return (
+    <>
+      <div className="flex min-w-0 flex-col gap-2">
+        <select
+          name={otherBrand ? undefined : "brand"}
+          value={brandChoice}
+          onChange={(event) => {
+            setBrandChoice(event.target.value);
+            setModelChoice("");
+            setModelText("");
+          }}
+          aria-label="Brand"
+          className="w-full min-w-0"
+          required
+        >
+          <option value="" disabled>
+            Brand
+          </option>
+          {brands.map((name) => (
+            <option key={name} value={name}>
+              {name}
+            </option>
+          ))}
+          <option value={OTHER}>Other brand…</option>
+        </select>
+        {otherBrand ? (
+          <input
+            name="brand"
+            value={brandText}
+            onChange={(event) => setBrandText(event.target.value)}
+            placeholder="Type the brand"
+            aria-label="Brand name"
+            className="w-full min-w-0"
+            required
+            autoFocus
+          />
+        ) : null}
+      </div>
+      <div className="flex min-w-0 flex-col gap-2">
+        {otherBrand ? null : (
+          <select
+            name={modelChoice === OTHER ? undefined : "model"}
+            value={modelChoice}
+            onChange={(event) => setModelChoice(event.target.value)}
+            aria-label="Model"
+            className="w-full min-w-0 disabled:opacity-60"
+            disabled={!brandChoice}
+            required
+          >
+            <option value="" disabled>
+              {brandChoice ? "Model" : "Pick a brand first"}
+            </option>
+            {models.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+            <option value={OTHER}>Other model…</option>
+          </select>
+        )}
+        {otherModel ? (
+          <input
+            name="model"
+            value={modelText}
+            onChange={(event) => setModelText(event.target.value)}
+            placeholder={`Type the ${kindName} model`}
+            aria-label="Model name"
+            className="w-full min-w-0"
+            required
+          />
+        ) : null}
+      </div>
+    </>
+  );
+}
 
 function VehicleFields({
   data,
@@ -892,8 +1471,7 @@ function VehicleFields({
       <div className="flex flex-col gap-2">
         <p className="text-[11px] font-bold tracking-[0.08em] text-muted uppercase">Details</p>
         <div className="grid grid-cols-2 gap-2">
-          <input name="brand" defaultValue={data.brand} placeholder="Brand · Honda" aria-label="Brand" className="w-full min-w-0" required />
-          <input name="model" defaultValue={data.model} placeholder="Model · Activa 6G" aria-label="Model" className="w-full min-w-0" required />
+          <BrandModel key={type} kind={type} brand={data.brand} model={data.model} />
           <input
             name="registrationNumber"
             defaultValue={data.registrationNumber}
@@ -1395,233 +1973,591 @@ function DocumentForm({ desk, rentalConsent }: { desk: Desk; rentalConsent: stri
 }
 
 function Handovers({ desk }: { desk: Desk }) {
-  const rows = desk.bookings.filter((booking) => booking.status === "CONFIRMED");
+  const rows = desk.bookings
+    .filter((booking) => booking.status === "CONFIRMED")
+    .sort((a, b) => Date.parse(a.pickupAt) - Date.parse(b.pickupAt));
   if (rows.length === 0) {
     return (
       <EmptyCard
         icon={<DeskIcon name="key" className="size-7" />}
         title="Nothing to hand over"
-        text="No vehicle is waiting for handover."
+        text="Confirmed bookings show here when it's time to give the vehicle to the customer."
       />
     );
   }
   return (
-    <section id="handover" className="flex flex-col gap-4">
-      <h2 className="text-xl font-extrabold tracking-tight text-navy">Handover</h2>
-      {rows.map((booking) => (
-        <HandoverForm
-          key={booking.id}
-          booking={booking}
-          name={vehicleName(desk, booking.vehicleId)}
-          photoMin={desk.handoverPhotoMin}
-        />
-      ))}
+    <section id="handover" className="flex flex-col gap-5">
+      <div className="flex flex-col gap-1">
+        <h2 className="text-xl font-extrabold tracking-tight text-navy">Hand over a vehicle</h2>
+        <p className="text-sm text-muted">
+          Check the customer, take photos, note the reading, and enter their pickup code.
+        </p>
+      </div>
+      {rows.map((booking) => {
+        const vehicle = desk.vehicles.find((v) => v.id === booking.vehicleId);
+        return (
+          <HandoverForm
+            key={booking.id}
+            booking={booking}
+            name={vehicleName(desk, booking.vehicleId)}
+            type={vehicle?.type ?? "scooter"}
+            plate={vehicle?.registrationNumber ?? ""}
+            photoMin={desk.handoverPhotoMin}
+          />
+        );
+      })}
     </section>
+  );
+}
+
+const FUEL_LEVELS = ["Full", "3/4", "Half", "1/4", "Reserve"];
+/** The API takes up to 12 photos at handover and return. */
+const TRIP_PHOTO_MAX = 12;
+
+function StepTitle({ number, title, hint, done }: { number: number; title: string; hint?: string; done: boolean }) {
+  return (
+    <div className="flex items-start gap-3">
+      <span
+        className={`flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-extrabold ${
+          done ? "bg-ok text-white" : "bg-sky text-blue"
+        }`}
+        aria-hidden="true"
+      >
+        {done ? (
+          <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">
+            <path d="m5 12.5 4.5 4.5L19 7.5" />
+          </svg>
+        ) : (
+          number
+        )}
+      </span>
+      <div className="flex min-w-0 flex-col">
+        <p className="text-[0.9375rem] font-bold text-navy">{title}</p>
+        {hint ? <p className="text-xs text-muted">{hint}</p> : null}
+      </div>
+    </div>
+  );
+}
+
+/** Top of a handover or return card: the vehicle, its trip times and the money. */
+function TripHeader({
+  booking,
+  name,
+  type,
+  plate,
+  note,
+  money,
+}: {
+  booking: DeskBooking;
+  name: string;
+  type: string;
+  plate: string;
+  note?: ReactNode;
+  money: { label: string; value: string; strong?: boolean }[];
+}) {
+  return (
+    <header className="flex flex-col gap-4 border-b border-line bg-linear-to-br from-[#f5f9ff] to-white p-4 sm:flex-row sm:items-center sm:p-5">
+      <div className="flex min-w-0 flex-1 items-center gap-3">
+        <VehicleThumb type={type} />
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="truncate text-lg font-extrabold text-navy">{name}</h3>
+            <StatusPill status={booking.status} />
+          </div>
+          <p className="text-xs font-semibold text-muted">
+            {plate ? `${plate} · ` : ""}
+            {shortId(booking.id)}
+          </p>
+          <p className="flex items-center gap-1.5 text-sm text-navy">
+            <CalendarGlyph />
+            Pickup {shortDay.format(new Date(booking.pickupAt))}, {clock.format(new Date(booking.pickupAt))} · Return{" "}
+            {shortDay.format(new Date(booking.returnAt))}, {clock.format(new Date(booking.returnAt))}
+          </p>
+          {note}
+        </div>
+      </div>
+      <dl className={`grid gap-2 sm:shrink-0 ${money.length === 3 ? "grid-cols-3 sm:w-[21rem]" : "grid-cols-2 sm:w-[14rem]"}`}>
+        {money.map((item) => (
+          <div
+            key={item.label}
+            className={`rounded-xl px-3 py-2 ${item.strong ? "bg-blue text-white" : "bg-white ring-1 ring-line"}`}
+          >
+            <dt className={`text-[11px] font-semibold ${item.strong ? "text-white/80" : "text-muted"}`}>{item.label}</dt>
+            <dd className={`text-sm font-extrabold ${item.strong ? "" : "text-navy"}`}>{item.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </header>
+  );
+}
+
+/** Chosen photos as small previews, with a camera tile to add more. */
+function PhotoTiles({
+  files,
+  onFiles,
+  max,
+  label = "Add photo",
+}: {
+  files: File[];
+  onFiles: (files: File[]) => void;
+  max: number;
+  label?: string;
+}) {
+  const [previews, setPreviews] = useState<string[]>([]);
+  useEffect(() => {
+    const urls = files.map((file) => URL.createObjectURL(file));
+    // Previews follow the chosen files; the old URLs are freed below.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setPreviews(urls);
+    return () => urls.forEach((url) => URL.revokeObjectURL(url));
+  }, [files]);
+  const room = max - files.length;
+  return (
+    <ul className="flex flex-wrap gap-2 sm:ml-10">
+      {files.map((file, index) => (
+        <li key={`${file.name}-${file.size}-${index}`} className="relative size-20 overflow-hidden rounded-xl border border-line bg-mist">
+          {previews[index] ? (
+            // A local preview of the chosen file; next/image cannot load blob URLs.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={previews[index]} alt="" className="h-full w-full object-cover" />
+          ) : null}
+          <RemoveButton label={`Remove photo ${index + 1}`} onClick={() => onFiles(files.filter((_, at) => at !== index))} />
+        </li>
+      ))}
+      {room > 0 ? (
+        <li>
+          <label className="flex size-20 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-sky-line bg-sky/40 text-center text-blue hover:border-blue">
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round">
+              <path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2h6l1.5 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5Z" />
+              <circle cx="12" cy="13" r="3.2" />
+            </svg>
+            <span className="px-1 text-[11px] leading-tight font-bold">{label}</span>
+            <input
+              type="file"
+              accept="image/jpeg,image/png"
+              capture="environment"
+              multiple={max > 1}
+              className="sr-only"
+              onChange={(event) => {
+                const picked = Array.from(event.target.files ?? []).slice(0, room);
+                onFiles([...files, ...picked]);
+                event.target.value = "";
+              }}
+            />
+          </label>
+        </li>
+      ) : null}
+    </ul>
+  );
+}
+
+/** Odometer in km and a fuel level picked with one tap. */
+function ReadingFields({
+  odometer,
+  onOdometer,
+  fuel,
+  onFuel,
+}: {
+  odometer: string;
+  onOdometer: (value: string) => void;
+  fuel: string;
+  onFuel: (value: string) => void;
+}) {
+  return (
+    <div className="grid gap-3 sm:ml-10 sm:grid-cols-[12rem_minmax(0,1fr)]">
+      <label className="flex flex-col gap-1.5 text-sm font-semibold text-navy">
+        Odometer
+        <span className="relative">
+          <input
+            className={`${inputClass} pr-12!`}
+            name="odometer"
+            inputMode="numeric"
+            placeholder="12450"
+            value={odometer}
+            onChange={(event) => onOdometer(event.target.value.replace(/\D/g, ""))}
+          />
+          <span className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-sm font-semibold text-muted">km</span>
+        </span>
+      </label>
+      <div className="flex flex-col gap-1.5">
+        <span className="text-sm font-semibold text-navy">Fuel</span>
+        <div role="radiogroup" aria-label="Fuel" className="grid grid-cols-5 gap-1.5 sm:flex sm:flex-wrap sm:gap-2">
+          {FUEL_LEVELS.map((level) => {
+            const on = fuel === level;
+            return (
+              <button
+                key={level}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                onClick={() => onFuel(level)}
+                className={`inline-flex min-h-11 items-center justify-center rounded-xl! border px-1 text-[13px] font-semibold sm:px-3.5 sm:text-sm ${
+                  on ? "border-blue! bg-sky! text-blue!" : "border-line bg-white text-navy hover:border-sky-line"
+                }`}
+              >
+                {level}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
   );
 }
 
 function HandoverForm({
   booking,
   name,
+  type,
+  plate,
   photoMin,
 }: {
   booking: DeskBooking;
   name: string;
+  type: string;
+  plate: string;
   photoMin: number;
 }) {
   const form = useForm();
+  const [checked, setChecked] = useState(false);
+  const [files, setFiles] = useState<File[]>([]);
+  const [odometer, setOdometer] = useState("");
+  const [fuel, setFuel] = useState("");
+  const [code, setCode] = useState("");
+  const total = booking.partnerPayablePaise + booking.depositPaise;
+  const photosDone = files.length >= photoMin;
+  const readingDone = odometer.trim() !== "" && fuel.trim() !== "";
+  const codeDone = /^\d{6}$/.test(code);
   return (
     <form
-      className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-4 shadow-[0_4px_16px_rgba(9,38,91,0.05)] sm:p-5"
+      className="overflow-hidden rounded-[22px] border border-line bg-white shadow-[0_8px_28px_rgba(9,38,91,0.06)]"
       onSubmit={(event) => {
         event.preventDefault();
-        const data = new FormData(event.currentTarget);
-        const files = data
-          .getAll("photos")
-          .filter((file): file is File => file instanceof File && file.size > 0);
-        if (data.get("licence") !== "yes") {
-          form.fail("Confirm that the original licence was seen");
-          return;
-        }
-        if (files.length < photoMin) {
-          form.fail(`Upload at least ${photoMin} photos`);
-          return;
-        }
-        if (!/^\d{6}$/.test(String(data.get("otp") ?? ""))) {
-          form.fail("Enter the 6-digit code");
-          return;
-        }
+        if (!checked) return form.fail("Tick that you checked the customer's original driving licence");
+        if (!photosDone) return form.fail(`Add at least ${photoMin} photos of the vehicle`);
+        if (!/^\d+$/.test(odometer.trim())) return form.fail("Enter the odometer reading in kilometres");
+        if (!fuel.trim()) return form.fail("Choose the fuel level");
+        if (!codeDone) return form.fail("Enter the 6-digit pickup code from the customer");
         void form.run(async () => {
           const photoKeys = [];
           for (const file of files) photoKeys.push(await putPrivate(file));
           return handOver({
             bookingId: booking.id,
             photoKeys,
-            odometerKm: Number(data.get("odometer")),
-            fuelNote: String(data.get("fuel") ?? ""),
+            odometerKm: Number(odometer),
+            fuelNote: fuel.trim(),
             balancePaise: booking.partnerPayablePaise,
             depositPaise: booking.depositPaise,
-            otp: String(data.get("otp") ?? ""),
+            otp: code,
           });
         });
       }}
     >
-      <h3 className="text-lg font-bold text-navy">{name}</h3>
-      <p className="text-[0.9375rem] leading-7 text-navy">
-        Collect {formatPaise(booking.partnerPayablePaise)} and deposit{" "}
-        {formatPaise(booking.depositPaise)}. These are the amounts locked on the booking.
-      </p>
-      <label className="flex min-h-11 items-center gap-3 text-[0.9375rem] font-medium text-navy">
-        <input type="checkbox" name="licence" value="yes" />I saw the original driving
-        licence
-      </label>
-      <label className="flex flex-col gap-1.5 text-sm font-semibold text-navy">
-        Photos, at least {photoMin}, JPEG or PNG
-        <input
-          className={inputClass}
-          type="file"
-          name="photos"
-          accept="image/jpeg,image/png"
-          multiple
-        />
-      </label>
-      <label className="flex flex-col gap-1.5 text-sm font-semibold text-navy">
-        Odometer, kilometres
-        <input className={inputClass} name="odometer" inputMode="numeric" />
-      </label>
-      <label className="flex flex-col gap-1.5 text-sm font-semibold text-navy">
-        Fuel
-        <input className={inputClass} name="fuel" />
-      </label>
-      <label className="flex flex-col gap-1.5 text-sm font-semibold text-navy">
-        Code from the customer
-        <input
-          className={inputClass}
-          name="otp"
-          inputMode="numeric"
-          autoComplete="one-time-code"
-        />
-      </label>
-      <button type="submit" className={buttonClass} disabled={form.pending} aria-busy={form.pending}>
-        Hand over
-      </button>
-      <FormNote error={form.error} />
+      <TripHeader
+        booking={booking}
+        name={name}
+        type={type}
+        plate={plate}
+        money={[
+          { label: "Rent", value: formatPaise(booking.partnerPayablePaise) },
+          { label: "Deposit", value: formatPaise(booking.depositPaise) },
+          { label: "Collect", value: formatPaise(total), strong: true },
+        ]}
+      />
+
+      <fieldset disabled={form.pending} className="flex min-w-0 flex-col divide-y divide-line">
+        <div className="flex flex-col gap-3 p-4 sm:p-5">
+          <StepTitle number={1} title="Check the customer" hint="Match the original driving licence with the person." done={checked} />
+          <label
+            className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-3.5 text-[0.9375rem] font-semibold sm:ml-10 ${
+              checked ? "border-ok bg-ok-soft text-ok" : "border-line bg-white text-navy hover:border-sky-line"
+            }`}
+          >
+            <input
+              type="checkbox"
+              className="size-5 accent-[#16a34a]"
+              checked={checked}
+              onChange={(event) => setChecked(event.target.checked)}
+            />
+            I saw the original driving licence
+          </label>
+        </div>
+
+        <div className="flex flex-col gap-3 p-4 sm:p-5">
+          <StepTitle
+            number={2}
+            title="Photos of the vehicle"
+            hint={`At least ${photoMin}: front, back, both sides. ${files.length} added.`}
+            done={photosDone}
+          />
+          <PhotoTiles files={files} onFiles={setFiles} max={TRIP_PHOTO_MAX} />
+        </div>
+
+        <div className="flex flex-col gap-3 p-4 sm:p-5">
+          <StepTitle number={3} title="Reading at pickup" hint="So the return can be compared." done={readingDone} />
+          <ReadingFields odometer={odometer} onOdometer={setOdometer} fuel={fuel} onFuel={setFuel} />
+        </div>
+
+        <div className="flex flex-col gap-3 p-4 sm:p-5">
+          <StepTitle
+            number={4}
+            title="Pickup code"
+            hint="The customer sees a 6-digit code on their booking. Ask them for it."
+            done={codeDone}
+          />
+          <input
+            className={`${inputClass} max-w-[15rem] text-center text-2xl! font-extrabold tracking-[0.4em] sm:ml-10`}
+            name="otp"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={6}
+            placeholder="••••••"
+            aria-label="Pickup code from the customer"
+            value={code}
+            onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
+          />
+        </div>
+      </fieldset>
+
+      <footer className="flex flex-col gap-3 border-t border-line bg-[#fafcff] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+        <p className="text-sm text-muted">
+          Collect <span className="font-bold text-navy">{formatPaise(total)}</span> before you hand over the keys.
+        </p>
+        <button type="submit" className={`${buttonClass} max-sm:w-full sm:min-w-52`} disabled={form.pending} aria-busy={form.pending}>
+          {form.pending ? "Handing over…" : "Hand over the vehicle"}
+        </button>
+      </footer>
+      {form.error ? (
+        <div className="px-4 pb-4 sm:px-5 sm:pb-5">
+          <FormNote error={form.error} />
+        </div>
+      ) : null}
     </form>
   );
 }
 
-function Returns({ desk }: { desk: Desk }) {
-  const rows = desk.bookings.filter((booking) => booking.status === "ON_TRIP");
+function Returns({ desk, now }: { desk: Desk; now: number }) {
+  const rows = desk.bookings
+    .filter((booking) => booking.status === "ON_TRIP")
+    .sort((a, b) => Date.parse(a.returnAt) - Date.parse(b.returnAt));
   if (rows.length === 0) {
     return (
       <EmptyCard
         icon={<DeskIcon name="return" className="size-7" />}
-        title="Nothing to return"
-        text="No vehicle is out on a trip."
+        title="Nothing to take back"
+        text="Vehicles out on a trip show here when the customer brings them back."
       />
     );
   }
   return (
-    <section id="returns" className="flex flex-col gap-4">
-      <h2 className="text-xl font-extrabold tracking-tight text-navy">Return</h2>
-      {rows.map((booking) => (
-        <ReturnForm
-          key={booking.id}
-          booking={booking}
-          name={vehicleName(desk, booking.vehicleId)}
-        />
-      ))}
+    <section id="returns" className="flex flex-col gap-5">
+      <div className="flex flex-col gap-1">
+        <h2 className="text-xl font-extrabold tracking-tight text-navy">Take a vehicle back</h2>
+        <p className="text-sm text-muted">
+          Take photos, note the reading, and add any damage. The customer then accepts or questions the bill.
+        </p>
+      </div>
+      {rows.map((booking) => {
+        const vehicle = desk.vehicles.find((v) => v.id === booking.vehicleId);
+        return (
+          <ReturnForm
+            key={booking.id}
+            booking={booking}
+            name={vehicleName(desk, booking.vehicleId)}
+            type={vehicle?.type ?? "scooter"}
+            plate={vehicle?.registrationNumber ?? ""}
+            now={now}
+          />
+        );
+      })}
     </section>
   );
 }
 
-function ReturnForm({ booking, name }: { booking: DeskBooking; name: string }) {
+function ReturnForm({
+  booking,
+  name,
+  type,
+  plate,
+  now,
+}: {
+  booking: DeskBooking;
+  name: string;
+  type: string;
+  plate: string;
+  now: number;
+}) {
   const form = useForm();
+  const [files, setFiles] = useState<File[]>([]);
+  const [odometer, setOdometer] = useState("");
+  const [fuel, setFuel] = useState("");
+  const [damaged, setDamaged] = useState<boolean | null>(null);
+  const [damage, setDamage] = useState("");
+  const [amount, setAmount] = useState("");
+  const [damagePhotos, setDamagePhotos] = useState<File[]>([]);
+  const damagePaise = damaged ? (rupeesToPaise(amount) ?? 0) : 0;
+  const refund = Math.max(0, booking.depositPaise - damagePaise);
+  const lateHours = Math.floor((now - Date.parse(booking.returnAt)) / 3_600_000);
+  const photosDone = files.length > 0;
+  const readingDone = odometer.trim() !== "" && fuel.trim() !== "";
+  const damageDone =
+    damaged === false ||
+    (damaged === true && damage.trim() !== "" && rupeesToPaise(amount) !== null && damagePhotos.length > 0);
   return (
     <form
-      className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-4 shadow-[0_4px_16px_rgba(9,38,91,0.05)] sm:p-5"
+      className="overflow-hidden rounded-[22px] border border-line bg-white shadow-[0_8px_28px_rgba(9,38,91,0.06)]"
       onSubmit={(event) => {
         event.preventDefault();
-        const data = new FormData(event.currentTarget);
-        const files = data
-          .getAll("photos")
-          .filter((file): file is File => file instanceof File && file.size > 0);
-        const damageFile = data.get("damagePhoto");
-        const description = String(data.get("damage") ?? "").trim();
-        if (files.length === 0) {
-          form.fail("Add return photos");
-          return;
+        if (!photosDone) return form.fail("Add photos of the vehicle as it came back");
+        if (!/^\d+$/.test(odometer.trim())) return form.fail("Enter the odometer reading in kilometres");
+        if (!fuel.trim()) return form.fail("Choose the fuel level");
+        if (damaged === null) return form.fail("Say whether there is any damage");
+        if (damaged) {
+          if (!damage.trim()) return form.fail("Describe the damage");
+          if (rupeesToPaise(amount) === null) return form.fail("Enter the damage amount in rupees");
+          if (damagePhotos.length === 0) return form.fail("Add a photo of the damage");
         }
         void form.run(async () => {
           const photoKeys = [];
           for (const file of files) photoKeys.push(await putPrivate(file));
-          const damage = [];
-          if (description.length > 0) {
-            const amount = rupeesToPaise(String(data.get("damageAmount") ?? ""));
-            if (amount === null)
-              return { ok: false as const, error: "Enter the damage amount in rupees" };
-            if (!(damageFile instanceof File) || damageFile.size === 0) {
-              return { ok: false as const, error: "Add a photo of the damage" };
-            }
-            damage.push({
-              description,
-              amountPaise: amount,
-              photoKeys: [await putPrivate(damageFile)],
-            });
+          const claims = [];
+          if (damaged) {
+            const keys = [];
+            for (const file of damagePhotos) keys.push(await putPrivate(file));
+            claims.push({ description: damage.trim(), amountPaise: rupeesToPaise(amount) ?? 0, photoKeys: keys });
           }
           return recordReturn({
             bookingId: booking.id,
             photoKeys,
-            odometerKm: Number(data.get("odometer")),
-            fuelNote: String(data.get("fuel") ?? ""),
-            damage,
+            odometerKm: Number(odometer),
+            fuelNote: fuel.trim(),
+            damage: claims,
           });
         });
       }}
     >
-      <h3 className="text-lg font-bold text-navy">{name}</h3>
-      <p className="text-[0.9375rem] leading-7 text-navy">
-        The customer accepts or disputes the bill after you record the return.
-      </p>
-      <label className="flex flex-col gap-1.5 text-sm font-semibold text-navy">
-        Photos, JPEG or PNG
-        <input
-          className={inputClass}
-          type="file"
-          name="photos"
-          accept="image/jpeg,image/png"
-          multiple
-        />
-      </label>
-      <label className="flex flex-col gap-1.5 text-sm font-semibold text-navy">
-        Odometer, kilometres
-        <input className={inputClass} name="odometer" inputMode="numeric" />
-      </label>
-      <label className="flex flex-col gap-1.5 text-sm font-semibold text-navy">
-        Fuel
-        <input className={inputClass} name="fuel" />
-      </label>
-      <label className="flex flex-col gap-1.5 text-sm font-semibold text-navy">
-        Damage, if any
-        <input className={inputClass} name="damage" />
-      </label>
-      <label className="flex flex-col gap-1.5 text-sm font-semibold text-navy">
-        Damage amount, rupees
-        <input className={inputClass} name="damageAmount" inputMode="decimal" />
-      </label>
-      <label className="flex flex-col gap-1.5 text-sm font-semibold text-navy">
-        Damage photo
-        <input
-          className={inputClass}
-          type="file"
-          name="damagePhoto"
-          accept="image/jpeg,image/png"
-        />
-      </label>
-      <button type="submit" className={buttonClass} disabled={form.pending} aria-busy={form.pending}>
-        Record return
-      </button>
-      <FormNote error={form.error} />
+      <TripHeader
+        booking={booking}
+        name={name}
+        type={type}
+        plate={plate}
+        note={
+          lateHours >= 1 ? (
+            <p className="mt-1 w-fit rounded-full bg-[#fff1f2] px-2.5 py-1 text-[11px] font-bold text-[#be123c]">
+              {lateHours} {lateHours === 1 ? "hour" : "hours"} late
+            </p>
+          ) : null
+        }
+        money={[
+          { label: "Deposit held", value: formatPaise(booking.depositPaise) },
+          { label: "Give back", value: formatPaise(refund), strong: true },
+        ]}
+      />
+
+      <fieldset disabled={form.pending} className="flex min-w-0 flex-col divide-y divide-line">
+        <div className="flex flex-col gap-3 p-4 sm:p-5">
+          <StepTitle
+            number={1}
+            title="Photos of the vehicle"
+            hint={`Same angles as at pickup: front, back, both sides. ${files.length} added.`}
+            done={photosDone}
+          />
+          <PhotoTiles files={files} onFiles={setFiles} max={TRIP_PHOTO_MAX} />
+        </div>
+
+        <div className="flex flex-col gap-3 p-4 sm:p-5">
+          <StepTitle number={2} title="Reading at return" hint="Compare it with the reading at pickup." done={readingDone} />
+          <ReadingFields odometer={odometer} onOdometer={setOdometer} fuel={fuel} onFuel={setFuel} />
+        </div>
+
+        <div className="flex flex-col gap-3 p-4 sm:p-5">
+          <StepTitle number={3} title="Any damage?" hint="Only charge for damage you can show in a photo." done={damageDone} />
+          <div role="radiogroup" aria-label="Any damage" className="grid grid-cols-2 gap-2 sm:ml-10 sm:max-w-md">
+            {[
+              { value: false, label: "No damage" },
+              { value: true, label: "Add damage" },
+            ].map((option) => {
+              const on = damaged === option.value;
+              return (
+                <button
+                  key={option.label}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  onClick={() => setDamaged(option.value)}
+                  className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-xl! border text-[0.9375rem] font-semibold ${
+                    on
+                      ? option.value
+                        ? "border-[#be123c]! bg-[#fff1f2]! text-[#be123c]!"
+                        : "border-ok! bg-ok-soft! text-ok!"
+                      : "border-line bg-white text-navy hover:border-sky-line"
+                  }`}
+                >
+                  {option.label}
+                </button>
+              );
+            })}
+          </div>
+          {damaged ? (
+            <div className="flex flex-col gap-3 rounded-2xl border border-[#fecdd3] bg-[#fff8f8] p-3.5 sm:ml-10">
+              <label className="flex flex-col gap-1.5 text-sm font-semibold text-navy">
+                What is damaged
+                <input
+                  className={inputClass}
+                  name="damage"
+                  placeholder="Scratch on the left side panel"
+                  maxLength={300}
+                  value={damage}
+                  onChange={(event) => setDamage(event.target.value)}
+                />
+              </label>
+              <label className="flex max-w-[14rem] flex-col gap-1.5 text-sm font-semibold text-navy">
+                Charge for it
+                <span className="relative">
+                  <span className="pointer-events-none absolute top-1/2 left-3.5 z-10 -translate-y-1/2 text-sm font-semibold text-muted">₹</span>
+                  <input
+                    className={`${inputClass} pl-8!`}
+                    name="damageAmount"
+                    inputMode="decimal"
+                    placeholder="500"
+                    value={amount}
+                    onChange={(event) => setAmount(event.target.value.replace(/[^\d.]/g, ""))}
+                  />
+                </span>
+              </label>
+              <div className="flex flex-col gap-1.5">
+                <span className="text-sm font-semibold text-navy">Photo of the damage</span>
+                <div className="sm:[&>ul]:ml-0">
+                  <PhotoTiles files={damagePhotos} onFiles={setDamagePhotos} max={4} />
+                </div>
+              </div>
+            </div>
+          ) : null}
+        </div>
+      </fieldset>
+
+      <footer className="flex flex-col gap-3 border-t border-line bg-[#fafcff] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+        <p className="text-sm text-muted">
+          {damagePaise > 0 ? (
+            <>
+              Keep <span className="font-bold text-[#be123c]">{formatPaise(Math.min(damagePaise, booking.depositPaise))}</span> for damage, give back{" "}
+              <span className="font-bold text-navy">{formatPaise(refund)}</span>.
+            </>
+          ) : (
+            <>
+              Give back the deposit of <span className="font-bold text-navy">{formatPaise(booking.depositPaise)}</span>.
+            </>
+          )}
+        </p>
+        <button type="submit" className={`${buttonClass} max-sm:w-full sm:min-w-52`} disabled={form.pending} aria-busy={form.pending}>
+          {form.pending ? "Saving the return…" : "Record the return"}
+        </button>
+      </footer>
+      {form.error ? (
+        <div className="px-4 pb-4 sm:px-5 sm:pb-5">
+          <FormNote error={form.error} />
+        </div>
+      ) : null}
     </form>
   );
 }
@@ -2205,15 +3141,6 @@ function SuccessNote({ message, onClose }: { message: string; onClose: () => voi
   );
 }
 
-function Spinner() {
-  return (
-    <span
-      aria-hidden="true"
-      className="size-4 shrink-0 animate-spin rounded-full border-2 border-white/40 border-t-white"
-    />
-  );
-}
-
 function fieldsFrom(data: FormData, fallback: DeskVehicle) {
   return {
     pickupPointId: String(data.get("pickupPointId") ?? fallback.pickupPointId),
@@ -2256,7 +3183,12 @@ function expiryText(expiresAt: string, warning: "ok" | "soon" | "expired"): stri
   return `Expires on ${when}`;
 }
 
-async function putPrivate(file: File): Promise<string> {
+async function putPrivate(picked: File): Promise<string> {
+  // Phone photos can pass the 10 MB upload limit; shrink them like vehicle photos.
+  const file =
+    picked.type === "image/jpeg" || picked.type === "image/png"
+      ? await shrinkPhoto(picked)
+      : picked;
   if (
     file.type !== "image/jpeg" &&
     file.type !== "image/png" &&
@@ -2281,10 +3213,49 @@ async function putPrivate(file: File): Promise<string> {
   return ticket.data.fileKey;
 }
 
-async function publishPhoto(file: File): Promise<string> {
-  if (file.type !== "image/jpeg" && file.type !== "image/png") {
+/** Longest side of a vehicle photo after shrinking. The site never shows one bigger. */
+const PHOTO_EDGE = 2560;
+
+/**
+ * Phone cameras shoot 12 to 200 megapixels. Shrink the photo in the browser so the upload
+ * is quick on mobile data and the server never gets a huge image. If the browser can't
+ * read the photo, the original goes up as it is.
+ */
+async function shrinkPhoto(file: File): Promise<File> {
+  try {
+    const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+    const scale = Math.min(1, PHOTO_EDGE / Math.max(bitmap.width, bitmap.height));
+    if (scale === 1 && file.size <= 3_000_000) {
+      bitmap.close();
+      return file;
+    }
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    const context = canvas.getContext("2d");
+    if (!context) {
+      bitmap.close();
+      return file;
+    }
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    const blob = await new Promise<Blob | null>((done) =>
+      canvas.toBlob(done, "image/jpeg", 0.88),
+    );
+    if (!blob) return file;
+    return new File([blob], file.name.replace(/\.\w+$/, "") + ".jpg", {
+      type: "image/jpeg",
+    });
+  } catch {
+    return file;
+  }
+}
+
+async function publishPhoto(picked: File): Promise<string> {
+  if (picked.type !== "image/jpeg" && picked.type !== "image/png") {
     throw new Error("Use a JPEG or PNG photo");
   }
+  const file = await shrinkPhoto(picked);
   const ticket = await presignUpload({
     kind: "photos",
     contentType: file.type,
