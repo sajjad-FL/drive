@@ -15,7 +15,16 @@ export const metadata = pageMeta({
 
 const KIND: Record<string, string> = { scooter: "Scooty", bike: "Bike", car: "Car" };
 
-export default function LicencePage() {
+/** Only a path on this site, so the link back after the upload cannot leave Dwijo. */
+function safeNext(value: string | undefined): string | undefined {
+  return value && value.startsWith("/") && !value.startsWith("//") ? value : undefined;
+}
+
+export default function LicencePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string }>;
+}) {
   return (
     <AccountFrame
       current="licence"
@@ -23,13 +32,18 @@ export default function LicencePage() {
       intro="A booking needs an approved licence that covers the vehicle and is still valid when you bring it back. The file stays private."
     >
       <Suspense fallback={<RowsLoader label="Loading your licence…" count={1} />}>
-        <Licence />
+        <Licence searchParams={searchParams} />
       </Suspense>
     </AccountFrame>
   );
 }
 
-async function Licence() {
+async function Licence({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string }>;
+}) {
+  const next = safeNext((await searchParams).next);
   const licence = await loadLicence();
   const current = licence === "error" ? null : licence;
   return (
@@ -49,6 +63,7 @@ async function Licence() {
           cars={CARS_ENABLED}
           consent={DRIVING_LICENCE_CONSENT}
           name={current?.name ?? ""}
+          next={next}
         />
       </section>
       <aside className="flex flex-col gap-4 xl:sticky xl:top-24">

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { presignUpload } from "../app/account/actions";
 import {
   acceptRequest,
@@ -180,7 +180,9 @@ function RequestCard({
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
         <Money3 label="Collect" value={formatPaise(booking.partnerPayablePaise)} />
         <Money3 label="Deposit" value={formatPaise(booking.depositPaise)} />
-        <Money3 label="Booking fee" value={formatPaise(booking.bookingFeePaise)} />
+        {booking.bookingFeePaise > 0 ? (
+          <Money3 label="Booking fee" value={formatPaise(booking.bookingFeePaise)} />
+        ) : null}
         {rejecting ? null : (
           <div className="grid grid-cols-2 gap-2 max-sm:w-full sm:ml-auto">
             <button type="button" className={`${quietClass} min-h-11`} onClick={() => setRejecting(true)}>
@@ -366,6 +368,18 @@ function Vehicles({ desk, cars }: { desk: Desk; cars: boolean }) {
   const [kind, setKind] = useState("all");
   const [editing, setEditing] = useState<string | null>(null);
   const [adding, setAdding] = useState(desk.vehicles.length === 0);
+  const [notice, setNotice] = useState("");
+  const top = useRef<HTMLDivElement>(null);
+  // The message stays a few seconds, then goes by itself.
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(""), 6000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+  const done = (message: string) => {
+    setNotice(message);
+    top.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
   const kinds = [
     { id: "all", label: "All" },
     ...(cars ? [{ id: "car", label: "Car" }] : []),
@@ -374,7 +388,9 @@ function Vehicles({ desk, cars }: { desk: Desk; cars: boolean }) {
   ];
   const shown = kind === "all" ? desk.vehicles : desk.vehicles.filter((v) => v.type === kind);
   return (
-    <div id="vehicles" className="flex flex-col gap-4">
+    <div id="vehicles" ref={top} className="flex scroll-mt-24 flex-col gap-4">
+      {notice ? <SuccessNote message={notice} onClose={() => setNotice("")} /> : null}
+      {desk.shopStatus !== "approved" ? <ShopApprovalNote status={desk.shopStatus} /> : null}
       {desk.vehicles.length > 0 ? (
       <FilterTabs
         tabs={kinds.map((tab) => ({
@@ -409,7 +425,7 @@ function Vehicles({ desk, cars }: { desk: Desk; cars: boolean }) {
                     {formatPaise(vehicle.pricePerDayPaise)}
                     <span className="text-xs font-medium text-muted"> / day</span>
                   </p>
-                  <VehicleStatus vehicle={vehicle} />
+                  <VehicleStatus vehicle={vehicle} shopApproved={desk.shopStatus === "approved"} />
                 </div>
                 <button
                   type="button"
@@ -421,7 +437,15 @@ function Vehicles({ desk, cars }: { desk: Desk; cars: boolean }) {
               </div>
               {open ? (
                 <div className="border-t border-line p-4 sm:p-5">
-                  <VehicleForm vehicle={vehicle} pickups={desk.pickups} cars={cars} />
+                  <VehicleForm
+                    vehicle={vehicle}
+                    pickups={desk.pickups}
+                    cars={cars}
+                    onSaved={(name) => {
+                      setEditing(null);
+                      done(`${name} is updated.`);
+                    }}
+                  />
                 </div>
               ) : null}
             </li>
@@ -474,7 +498,16 @@ function Vehicles({ desk, cars }: { desk: Desk; cars: boolean }) {
               </button>
             ) : null}
           </div>
-          <NewVehicle pickups={desk.pickups} cars={cars} />
+          <NewVehicle
+            pickups={desk.pickups}
+            cars={cars}
+            onAdded={(name) => {
+              // Close the form, so it starts empty next time, and show the list.
+              setAdding(false);
+              setKind("all");
+              done(`${name} is added.`);
+            }}
+          />
         </div>
       ) : (
         <button type="button" onClick={() => setAdding(true)} className={buttonClass}>
@@ -486,15 +519,45 @@ function Vehicles({ desk, cars }: { desk: Desk; cars: boolean }) {
   );
 }
 
-function VehicleStatus({ vehicle }: { vehicle: DeskVehicle }) {
-  const [label, tone] =
-    vehicle.status === "approved"
-      ? vehicle.listed
+/**
+ * Dwijo only connects customers to dealers. We check a new shop's papers on
+ * WhatsApp and approve the shop once; until then its vehicles stay hidden.
+ */
+function ShopApprovalNote({ status }: { status: Desk["shopStatus"] }) {
+  const [title, text] =
+    status === "rejected" || status === "suspended"
+      ? [
+          "Your shop is not live",
+          "Customers can't see your vehicles. Message us on WhatsApp and we'll help you sort it out.",
+        ]
+      : [
+          "We're checking your shop",
+          "We'll message you on WhatsApp for your shop papers. Once we approve your shop, all your vehicles show to customers. You can add vehicles now.",
+        ];
+  return (
+    <div
+      role="status"
+      className="flex items-start gap-3 rounded-2xl border border-[#fde68a] bg-[#fffbeb] px-4 py-3"
+    >
+      <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-[#f59e0b] text-xs font-bold text-white">
+        !
+      </span>
+      <span className="flex flex-col gap-0.5">
+        <span className="text-sm font-bold text-navy">{title}</span>
+        <span className="text-sm leading-6 text-[#7a4a05]">{text}</span>
+      </span>
+    </div>
+  );
+}
+
+function VehicleStatus({ vehicle, shopApproved }: { vehicle: DeskVehicle; shopApproved: boolean }) {
+  const [label, tone] = !vehicle.listed
+    ? ["Hidden", "bg-mist text-muted"]
+    : vehicle.status === "rejected" || vehicle.status === "inactive"
+      ? ["Not shown", "bg-[#fff1f2] text-[#be123c]"]
+      : shopApproved
         ? ["Available", "bg-ok-soft text-ok"]
-        : ["Hidden", "bg-mist text-muted"]
-      : vehicle.status === "rejected"
-        ? ["Rejected", "bg-[#fff1f2] text-[#be123c]"]
-        : ["In review", "bg-[#fff4dc] text-[#b45309]"];
+        : ["Waiting for shop approval", "bg-[#fff4dc] text-[#b45309]"];
   return (
     <span className={`w-fit rounded-full px-2.5 py-0.5 text-[11px] font-bold ${tone}`}>{label}</span>
   );
@@ -504,12 +567,15 @@ function VehicleForm({
   vehicle,
   pickups,
   cars,
+  onSaved,
 }: {
   vehicle: DeskVehicle;
   pickups: DeskPoint[];
   cars: boolean;
+  onSaved: (name: string) => void;
 }) {
   const form = useForm();
+  const [stage, setStage] = useState("");
   const [saved, setSaved] = useState(vehicle.photos);
   const [files, setFiles] = useState<File[]>([]);
   return (
@@ -522,22 +588,26 @@ function VehicleForm({
           form.fail("Keep at least one photo");
           return;
         }
-        void form.run(async () => {
-          const added = await publishPhotos(files);
-          return saveVehicle({
-            id: vehicle.id,
-            photos: [...saved, ...added],
-            ...fieldsFrom(data, vehicle),
-          });
-        });
+        const fields = fieldsFrom(data, vehicle);
+        void form.run(
+          async () => {
+            const added = await publishPhotos(files, setStage);
+            setStage("Saving changes…");
+            return saveVehicle({ id: vehicle.id, photos: [...saved, ...added], ...fields });
+          },
+          () => onSaved(`${fields.brand} ${fields.model}`.trim() || "The vehicle"),
+        );
       }}
     >
-      <PhotoPicker files={files} onFiles={setFiles} saved={saved} onSaved={setSaved} />
-      <VehicleFields data={vehicle} pickups={pickups} cars={cars} />
+      <fieldset disabled={form.pending} className="flex min-w-0 flex-col gap-4 disabled:opacity-70">
+        <PhotoPicker files={files} onFiles={setFiles} saved={saved} onSaved={setSaved} />
+        <VehicleFields data={vehicle} pickups={pickups} cars={cars} />
+      </fieldset>
       <button type="submit" className={buttonClass} disabled={form.pending} aria-busy={form.pending}>
-        Save changes
+        {form.pending ? <Spinner /> : null}
+        {form.pending ? stage || "Saving changes…" : "Save changes"}
       </button>
-      <FormNote error={form.error} />
+      <FormNote error={form.error} title="Your changes were not saved" />
     </form>
   );
 }
@@ -654,14 +724,34 @@ function RemoveButton({ label, onClick }: { label: string; onClick: () => void }
 }
 
 /** Uploads each photo in turn and returns the stored keys. */
-async function publishPhotos(files: File[]): Promise<string[]> {
+async function publishPhotos(
+  files: File[],
+  onStage: (stage: string) => void = () => {},
+): Promise<string[]> {
   const keys: string[] = [];
-  for (const file of files) keys.push(await publishPhoto(file));
+  for (const [index, file] of files.entries()) {
+    onStage(
+      files.length > 1
+        ? `Uploading photo ${index + 1} of ${files.length}…`
+        : "Uploading photo…",
+    );
+    keys.push(await publishPhoto(file));
+  }
   return keys;
 }
 
-function NewVehicle({ pickups, cars }: { pickups: DeskPoint[]; cars: boolean }) {
+function NewVehicle({
+  pickups,
+  cars,
+  onAdded,
+}: {
+  pickups: DeskPoint[];
+  cars: boolean;
+  /** Called with the vehicle's name once it is saved. */
+  onAdded: (name: string) => void;
+}) {
   const form = useForm();
+  const [stage, setStage] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const blank: DeskVehicle = {
     id: "",
@@ -693,22 +783,31 @@ function NewVehicle({ pickups, cars }: { pickups: DeskPoint[]; cars: boolean }) 
           form.fail("Add at least one photo");
           return;
         }
-        void form.run(async () => {
-          const keys = await publishPhotos(files);
-          return createVehicle({ id: "", photos: keys, ...fieldsFrom(data, blank) });
-        });
+        const fields = fieldsFrom(data, blank);
+        const element = event.currentTarget;
+        void form.run(
+          async () => {
+            const keys = await publishPhotos(files, setStage);
+            setStage("Adding the vehicle…");
+            return createVehicle({ id: "", photos: keys, ...fields });
+          },
+          () => {
+            element.reset();
+            setFiles([]);
+            onAdded(`${fields.brand} ${fields.model}`.trim() || "The vehicle");
+          },
+        );
       }}
     >
-      <PhotoPicker files={files} onFiles={setFiles} />
-      <VehicleFields data={blank} pickups={pickups} cars={cars} />
+      <fieldset disabled={form.pending} className="flex min-w-0 flex-col gap-3 disabled:opacity-70">
+        <PhotoPicker files={files} onFiles={setFiles} />
+        <VehicleFields data={blank} pickups={pickups} cars={cars} />
+      </fieldset>
       <button type="submit" className={buttonClass} disabled={form.pending} aria-busy={form.pending}>
-        {form.pending
-          ? files.length > 1
-            ? `Uploading ${files.length} photos…`
-            : "Saving…"
-          : "Add vehicle"}
+        {form.pending ? <Spinner /> : null}
+        {form.pending ? stage || "Adding the vehicle…" : "Add vehicle"}
       </button>
-      <FormNote error={form.error} />
+      <FormNote error={form.error} title="The vehicle was not added" />
     </form>
   );
 }
@@ -1185,10 +1284,26 @@ function Documents({ desk, rentalConsent }: { desk: Desk; rentalConsent: string 
 
 function DocumentForm({ desk, rentalConsent }: { desk: Desk; rentalConsent: string }) {
   const form = useForm();
-  const [type, setType] = useState("rental_licence");
+  // The "Upload" links on the Vehicles page say which paper, and for which vehicle.
+  const query = useSearchParams();
+  const askedPaper = query.get("paper");
+  const askedVehicle = query.get("vehicle");
+  const [type, setType] = useState(() =>
+    papers.some((item) => item.value === askedPaper) ? String(askedPaper) : "rental_licence",
+  );
+  const [vehicleId, setVehicleId] = useState(() =>
+    desk.vehicles.some((item) => item.id === askedVehicle)
+      ? String(askedVehicle)
+      : (desk.vehicles[0]?.id ?? ""),
+  );
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (askedPaper) formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [askedPaper]);
   return (
     <form
-      className="flex flex-col gap-3"
+      ref={formRef}
+      className="flex scroll-mt-24 flex-col gap-3"
       onSubmit={(event) => {
         event.preventDefault();
         const data = new FormData(event.currentTarget);
@@ -1241,7 +1356,8 @@ function DocumentForm({ desk, rentalConsent }: { desk: Desk; rentalConsent: stri
           <select
             className={inputClass}
             name="vehicleId"
-            defaultValue={desk.vehicles[0]?.id}
+            value={vehicleId}
+            onChange={(event) => setVehicleId(event.target.value)}
           >
             {desk.vehicles.map((vehicle) => (
               <option key={vehicle.id} value={vehicle.id}>
@@ -1532,13 +1648,11 @@ function Earnings({ earnings }: { earnings: Desk["earnings"] }) {
         rows={[
           { label: "Completed", value: earnings.completed.partnerPaise, text: formatPaise(earnings.completed.partnerPaise) },
           { label: "Open", value: earnings.open.partnerPaise, text: formatPaise(earnings.open.partnerPaise) },
-          { label: "No-shows (fee kept)", value: earnings.noShow.commissionPaise, text: formatPaise(earnings.noShow.commissionPaise) },
         ]}
       />
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2">
         <Bucket title="Completed trips" text="Recorded for the shop." bucket={earnings.completed} partner />
         <Bucket title="Open bookings" text="Locked on unfinished trips." bucket={earnings.open} partner />
-        <Bucket title="No-shows" text="Booking fee kept by Dwijo." bucket={earnings.noShow} partner={false} />
       </div>
     </div>
   );
@@ -1761,21 +1875,13 @@ function BookingRow({ desk, booking }: { desk: Desk; booking: DeskBooking }) {
 
 /** Store profile hub: the shop card and every setup page with its state. */
 function StoreProfile({ desk }: { desk: Desk }) {
-  const docsDue = desk.documents.filter((d) => d.warning !== "ok").length;
-  const approved = desk.documents.length > 0 && desk.documents.every((d) => d.reviewStatus === "approved");
+  const approved = desk.shopStatus === "approved";
   const rows = [
     {
       href: "/partner?view=pickups",
       icon: <PinGlyph className="size-5" />,
       label: "Pickup points",
       note: `${desk.pickups.length} saved`,
-    },
-    {
-      href: "/partner?view=documents",
-      icon: <FileGlyph />,
-      label: "Documents",
-      note: docsDue ? `${docsDue} need attention` : `${desk.documents.length} uploaded`,
-      warn: docsDue > 0,
     },
     {
       href: "/partner?view=reviews",
@@ -1799,7 +1905,7 @@ function StoreProfile({ desk }: { desk: Desk }) {
               approved ? "bg-ok-soft text-ok" : "bg-[#fff4dc] text-[#b45309]"
             }`}
           >
-            {approved ? "Verified dealer" : "Verification in progress"}
+            {approved ? "Approved dealer" : "Waiting for approval"}
           </span>
           {desk.pickups[0] ? (
             <p className="flex items-center gap-1.5 text-sm text-muted">
@@ -1817,7 +1923,7 @@ function StoreProfile({ desk }: { desk: Desk }) {
               <span className="flex size-10 items-center justify-center rounded-xl bg-sky text-blue">{row.icon}</span>
               <span className="flex flex-1 flex-col">
                 <span className="text-[0.9375rem] font-bold text-navy">{row.label}</span>
-                <span className={`text-xs ${row.warn ? "font-semibold text-[#b45309]" : "text-muted"}`}>{row.note}</span>
+                <span className="text-xs text-muted">{row.note}</span>
               </span>
               <span className="text-muted">›</span>
             </Link>
@@ -1990,12 +2096,6 @@ const StarGlyph = () => (
     <path d="m12 3 2.8 5.8 6.2.9-4.5 4.4 1 6.2L12 17.3l-5.5 3 1-6.2L3 9.7l6.2-.9z" />
   </Glyph>
 );
-const FileGlyph = () => (
-  <Glyph className="size-5">
-    <path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8Z" />
-    <path d="M14 3v5h5M9 13h6M9 17h4" />
-  </Glyph>
-);
 const GearGlyph = () => (
   <Glyph className="size-5">
     <circle cx="12" cy="12" r="3" />
@@ -2025,14 +2125,18 @@ function useForm() {
     fail(message: string) {
       setError(message);
     },
-    async run(work: () => Promise<ActionResult>) {
+    /** Runs the work, then refreshes the page. `onDone` runs only when it worked. */
+    async run(work: () => Promise<ActionResult>, onDone?: () => void) {
       setPending(true);
       setError("");
       try {
         const result = await work();
         setPending(false);
         if (!result.ok) setError(result.error);
-        else router.refresh();
+        else {
+          onDone?.();
+          router.refresh();
+        }
       } catch (caught) {
         setPending(false);
         setError(caught instanceof Error ? caught.message : "Request failed");
@@ -2041,9 +2145,73 @@ function useForm() {
   };
 }
 
-function FormNote({ error }: { error: string }) {
+function FormNote({ error, title }: { error: string; title?: string }) {
   if (!error) return null;
-  return <p role="alert" className="rounded-xl bg-[#fff1f2] px-3 py-2 text-sm font-medium text-[#9f1239]">{error}</p>;
+  if (!title) {
+    return <p role="alert" className="rounded-xl bg-[#fff1f2] px-3 py-2 text-sm font-medium text-[#9f1239]">{error}</p>;
+  }
+  return (
+    <div
+      role="alert"
+      className="flex items-start gap-3 rounded-2xl border border-[#fecdd3] bg-[#fff1f2] px-4 py-3 text-[#9f1239]"
+    >
+      <Glyph className="mt-0.5 size-5 shrink-0">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 7.5v5.5M12 16.5h.01" />
+      </Glyph>
+      <span className="flex flex-col gap-0.5">
+        <span className="text-sm font-bold">{title}</span>
+        <span className="text-sm">{friendlyError(error)}</span>
+      </span>
+    </div>
+  );
+}
+
+/** Server messages, with the next step added where there is an obvious one. */
+function friendlyError(error: string): string {
+  if (/registration number is already listed/i.test(error)) {
+    return "This registration number is already on Dwijo. Check the number, or edit that vehicle in your list.";
+  }
+  if (/failed to fetch|network|request failed/i.test(error)) {
+    return "We couldn't reach the server. Check your connection and try again. Nothing was saved.";
+  }
+  return error;
+}
+
+/** A green note above the list after a save. It closes by itself. */
+function SuccessNote({ message, onClose }: { message: string; onClose: () => void }) {
+  return (
+    <div
+      role="status"
+      className="flex items-start gap-3 rounded-2xl border border-[#bbf7d0] bg-[#ecfdf3] px-4 py-3 text-[#166534]"
+    >
+      <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[#16a34a] text-white">
+        <Glyph className="size-3.5">
+          <path d="m5 12.5 4.5 4.5L19 7.5" />
+        </Glyph>
+      </span>
+      <span className="flex-1 text-sm font-semibold leading-6">{message}</span>
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label="Close message"
+        className="-m-1 flex size-8 shrink-0 items-center justify-center rounded-lg hover:bg-white/60"
+      >
+        <Glyph className="size-4">
+          <path d="M6 6l12 12M18 6 6 18" />
+        </Glyph>
+      </button>
+    </div>
+  );
+}
+
+function Spinner() {
+  return (
+    <span
+      aria-hidden="true"
+      className="size-4 shrink-0 animate-spin rounded-full border-2 border-white/40 border-t-white"
+    />
+  );
 }
 
 function fieldsFrom(data: FormData, fallback: DeskVehicle) {
@@ -2057,7 +2225,8 @@ function fieldsFrom(data: FormData, fallback: DeskVehicle) {
     ),
     fuelRule: String(data.get("fuelRule") ?? fallback.fuelRule),
     day: String(data.get("day") ?? ""),
-    halfDay: String(data.get("halfDay") ?? ""),
+    // An empty half-day box sends the suggested price in a hidden field after it.
+    halfDay: data.getAll("halfDay").map(String).find((value) => value.trim() !== "") ?? "",
     deposit: String(data.get("deposit") ?? ""),
     lateFee: String(data.get("lateFee") ?? ""),
   };

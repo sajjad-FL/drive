@@ -7,7 +7,6 @@ import { RowsLoader } from "../../../components/loader";
 import { signOut } from "../../login/actions";
 import {
   initials,
-  licenceBadge,
   loadLicence,
   myBookings,
   sessionPhone,
@@ -38,17 +37,6 @@ async function Hub() {
     myBookings(),
   ]);
   const name = licence !== "error" && licence?.name ? licence.name : "";
-  const badge = licenceBadge(licence);
-  const licenceLine =
-    licence === "error"
-      ? "Could not be loaded"
-      : !licence
-        ? "Add it once to start booking"
-        : licence.reviewStatus === "approved"
-          ? "Approved · you can book"
-          : licence.reviewStatus === "pending"
-            ? "In review · you can book once it is approved"
-            : "Not accepted · send a clearer photo";
   return (
     <div className="flex max-w-3xl flex-col">
       <div className="relative overflow-hidden rounded-[24px] p-5 text-white">
@@ -88,21 +76,13 @@ async function Hub() {
             }
           />
           <Stat
-            label="Licence"
-            value={badge.text}
-            tone={badge.attention ? "text-[#fcd34d]" : ""}
+            label="All trips"
+            value={bookings ? String(bookings.length) : "–"}
           />
         </dl>
       </div>
 
       <Group title="Your account">
-        <Row
-          href="/account/licence"
-          icon="licence"
-          title="Driving licence"
-          line={licenceLine}
-          tone={badge.attention ? "bg-[#fff4dc] text-[#b45309]" : undefined}
-        />
         <Row
           href="/account/settings"
           icon="settings"

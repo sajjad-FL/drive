@@ -80,6 +80,11 @@ export function bookingRouter(
         returnAt: new Date(body.returnAt),
         delivery: body.delivery,
       });
+      if (booking.status !== "PAYMENT_PENDING") {
+        // No payment: the request is already with the dealer.
+        res.status(201).json(booking);
+        return;
+      }
       const razorpay = await payments.createOrder(actor(res), booking.id);
       res.status(201).json({ ...booking, razorpay });
     },

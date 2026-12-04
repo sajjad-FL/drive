@@ -8,11 +8,12 @@ import { Brand, Icon } from "../components/brand";
 import {
   HeaderAccountFallback,
   HeaderAccountLink,
+  PhoneMenuButton,
+  BottomTabBar,
+  PhoneMenuFallback,
   PhoneSignIn,
   RoleBell,
   SiteNav,
-  TabBar,
-  TabBarFallback,
 } from "../components/role-nav";
 import { gaMeasurementId, googleSiteVerification, siteUrl } from "../lib/seo";
 import "./globals.css";
@@ -43,14 +44,12 @@ const FOOTER_GROUPS = [
       { href: "/contact", label: "Contact" },
     ],
   },
-  {
-    title: "Policies",
-    links: [
-      { href: "/privacy", label: "Privacy" },
-      { href: "/terms", label: "Terms" },
-      { href: "/refunds", label: "Refunds" },
-    ],
-  },
+];
+
+const POLICY_LINKS = [
+  { href: "/privacy", label: "Privacy" },
+  { href: "/terms", label: "Terms" },
+  { href: "/refunds", label: "Refunds" },
 ];
 
 export const metadata: Metadata = {
@@ -99,9 +98,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <Suspense fallback={null}>
                 <RoleBell />
               </Suspense>
-              <span className="md:hidden">
+              <span className="flex items-center gap-2 md:hidden">
                 <Suspense fallback={null}>
                   <PhoneSignIn />
+                </Suspense>
+                <Suspense fallback={<PhoneMenuFallback />}>
+                  <PhoneMenuButton />
                 </Suspense>
               </span>
               <span className="hidden md:inline-flex">
@@ -115,13 +117,27 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <div className="page-shell mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 pt-6 sm:px-6 sm:pt-8">
           {children}
         </div>
-        <footer className="site-footer mt-10 border-t border-line bg-white">
+        <footer className="site-footer mt-10 hidden border-t border-line bg-white md:block">
           <div className="footer-inner mx-auto w-full max-w-5xl px-4 sm:px-6">
             <div className="footer-brand">
               <Brand />
               <p className="mt-3 max-w-xs text-sm leading-6 text-muted">
-                Cars, bikes and scooties from verified rental shops.
+                Cars, bikes and scooties from verified rental shops in Guwahati.
               </p>
+              <Link href="/partner" className="footer-cta">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white text-blue shadow-[0_4px_12px_rgba(9,38,91,0.08)]">
+                  <Icon name="store" className="size-5" />
+                </span>
+                <span className="flex min-w-0 flex-col">
+                  <span className="text-sm font-extrabold text-navy">
+                    Run a rental shop?
+                  </span>
+                  <span className="text-[max(0.8125rem,12px)] text-muted">
+                    List your vehicles on Dwijo
+                  </span>
+                </span>
+                <Icon name="chevron" className="ml-auto size-4 shrink-0 text-blue" />
+              </Link>
             </div>
             <nav aria-label="Footer" className="footer-links">
               {FOOTER_GROUPS.map((group) => (
@@ -136,24 +152,44 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               ))}
             </nav>
           </div>
+          <div className="footer-emergency mx-auto w-full max-w-5xl px-4 sm:px-6">
+            <a href="tel:112" className="footer-sos">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#be123c] text-white">
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  className="size-4"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2.2}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" />
+                </svg>
+              </span>
+              <span className="flex flex-col">
+                <span className="text-sm font-extrabold">Emergency on a trip?</span>
+                <span className="text-[max(0.8125rem,12px)]">
+                  Call 112, then tell the shop
+                </span>
+              </span>
+            </a>
+          </div>
           <div className="footer-base mx-auto w-full max-w-5xl px-4 sm:px-6">
             <p>© Dwijo · Guwahati, Assam</p>
-            <p className="footer-emergency">
-              Emergency?{" "}
-              <a href="tel:112" className="footer-link font-semibold">
-                Call 112
-              </a>
-            </p>
+            <nav aria-label="Policies" className="flex gap-4">
+              {POLICY_LINKS.map((link) => (
+                <Link key={link.href} href={link.href} className="footer-policy">
+                  {link.label}
+                </Link>
+              ))}
+            </nav>
           </div>
         </footer>
-        <nav
-          aria-label="Tabs"
-          className="tab-bar fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-30 rounded-[24px] border border-line bg-white/95 shadow-[0_18px_36px_-12px_rgba(9,38,91,0.3)] backdrop-blur md:hidden"
-        >
-          <Suspense fallback={<TabBarFallback />}>
-            <TabBar />
-          </Suspense>
-        </nav>
+        <Suspense fallback={null}>
+          <BottomTabBar />
+        </Suspense>
         <AnalyticsConsent measurementId={gaMeasurementId()} />
       </body>
     </html>

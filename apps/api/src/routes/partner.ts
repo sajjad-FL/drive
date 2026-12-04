@@ -38,6 +38,7 @@ export function partnerRouter(
         }));
         res.json({
           shopName: shop.shopName,
+          shopStatus: shop.shopStatus,
           vehicles: shop.vehicles,
           pickups: shop.pickups,
           blocks: shop.blocks.map((block) => ({

@@ -10,12 +10,15 @@ export function PhotoBanner({
   className = "",
   priority = true,
   full = false,
+  cover = false,
 }: {
   children: ReactNode;
   className?: string;
   priority?: boolean;
   /** Edge to edge under the site header, for the first block on a page. */
   full?: boolean;
+  /** Phones: the photo fills the whole banner behind the text, instead of a strip on top. */
+  cover?: boolean;
 }) {
   return (
     <section
@@ -23,7 +26,9 @@ export function PhotoBanner({
         full ? "left-1/2 -mt-6 w-screen -translate-x-1/2 sm:-mt-8" : "rounded-[28px]"
       } ${className}`}
     >
-      <div className="absolute inset-x-0 top-0 -z-10 h-[14.375rem] md:hidden">
+      <div
+        className={`absolute inset-x-0 top-0 -z-10 md:hidden ${cover ? "bottom-0" : "h-[14.375rem]"}`}
+      >
         <Image
           src="/art/pack/hero-road-sunset-phone.webp"
           alt=""
@@ -32,7 +37,13 @@ export function PhotoBanner({
           sizes="100vw"
           className="object-cover object-[50%_55%]"
         />
-        <div className="absolute inset-0 bg-linear-to-b from-transparent via-[#1d2935]/40 to-[#1d2935]" />
+        <div
+          className={`absolute inset-0 bg-linear-to-b ${
+            cover
+              ? "from-[#0b1424]/35 via-[#0b1424]/65 to-[#0b1424]/95"
+              : "from-transparent via-[#1d2935]/40 to-[#1d2935]"
+          }`}
+        />
       </div>
       <Image
         src="/art/pack/hero-road-sunset.webp"
@@ -67,7 +78,11 @@ export function BannerBadges({ items }: { items: { icon: ReactNode; label: strin
   );
 }
 
-export function BannerGlyph({ name }: { name: "shield" | "bolt" | "rupee" | "pin" | "calendar" }) {
+export function BannerGlyph({
+  name,
+}: {
+  name: "shield" | "bolt" | "rupee" | "pin" | "calendar";
+}) {
   if (name === "bolt") {
     return (
       <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" fill="currentColor">

@@ -38,9 +38,9 @@ export default function TermsPage() {
           shop&apos;s rate card do not change a booking already made.
         </p>
         <p>
-          The booking fee is paid in the app. The rest of the rent and the refundable
-          deposit are paid to the shop at pickup. Rent is by the day and the half day of
-          12 hours. A late return and damage are also paid to the shop and recorded on the booking.
+          Booking in the app is free. Dwijo connects you with the shop, and the shop calls
+          you to confirm. You pay the rent, any advance and the refundable deposit to the
+          shop, as you agree with them. Rent is by the day and the half day of 12 hours. A late return and damage are also paid to the shop and recorded on the booking.
         </p>
       </InfoCard>
       <RelatedPages hrefs={["/privacy", "/refunds", "/how-it-works"]} />

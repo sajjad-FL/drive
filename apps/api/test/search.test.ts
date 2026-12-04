@@ -222,7 +222,7 @@ describe("search rules", () => {
     ).toBe(false);
   });
 
-  it("requires approved papers that outlast the return", () => {
+  it("shows a listed vehicle of an approved dealer, papers or not", () => {
     const returnAt = new Date("2026-12-02T10:00:00.000Z");
     const papers = readyPapers(returnAt);
     expect(
@@ -235,36 +235,17 @@ describe("search rules", () => {
         partnerPapers: papers.partner,
       }),
     ).toBe(true);
-
-    const expiring = readyPapers(returnAt);
-    const puc = expiring.vehicle.find((paper) => paper.type === "puc");
-    if (!puc) throw new Error("missing puc");
-    puc.expiresAt = returnAt;
+    // Papers are checked outside the app, so none on file still shows.
     expect(
       passesSafety({
         listed: true,
         vehicleStatus: "approved",
         partnerStatus: "approved",
         returnAt,
-        vehiclePapers: expiring.vehicle,
-        partnerPapers: expiring.partner,
+        vehiclePapers: [],
+        partnerPapers: [],
       }),
-    ).toBe(false);
-
-    const pending = readyPapers(returnAt);
-    const insurance = pending.vehicle.find((paper) => paper.type === "insurance");
-    if (!insurance) throw new Error("missing insurance");
-    insurance.reviewStatus = "pending";
-    expect(
-      passesSafety({
-        listed: true,
-        vehicleStatus: "approved",
-        partnerStatus: "approved",
-        returnAt,
-        vehiclePapers: pending.vehicle,
-        partnerPapers: pending.partner,
-      }),
-    ).toBe(false);
+    ).toBe(true);
     expect(
       passesSafety({
         listed: false,
@@ -295,19 +276,9 @@ describe("search rules", () => {
         partnerPapers: papers.partner,
       }),
     ).toBe(false);
-    expect(
-      passesSafety({
-        listed: true,
-        vehicleStatus: "approved",
-        partnerStatus: "approved",
-        returnAt,
-        vehiclePapers: papers.vehicle,
-        partnerPapers: [],
-      }),
-    ).toBe(false);
   });
 
-  it("drops an unsafe or overlapping vehicle and sorts the rest by price", () => {
+  it("drops an overlapping vehicle and sorts the rest by price", () => {
     const stored = new Settings(initialSettings);
     const pickupAt = new Date("2026-12-03T04:00:00.000Z");
     const returnAt = new Date("2026-12-03T12:00:00.000Z");
@@ -347,7 +318,8 @@ describe("search rules", () => {
       sort: "price",
     });
 
-    expect(kept.map((row) => row.vehicleId)).toEqual(["cheap"]);
+    // "near" has an expired paper but still shows: papers no longer decide.
+    expect(kept.map((row) => row.vehicleId)).toEqual(["cheap", "near"]);
   });
 
   it("sorts unrated vehicles after rated ones", () => {

@@ -437,3 +437,51 @@ function selfCheck(): void {
 }
 
 if (process.argv[1]?.endsWith("listing.ts")) selfCheck();
+
+const SHORT_DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+/** "09:00" → "9 AM", "18:30" → "6:30 PM". */
+export function clockLabel(hhmm: string): string {
+  const [h = 0, m = 0] = hhmm.split(":").map(Number);
+  const hour = h % 12 === 0 ? 12 : h % 12;
+  return `${hour}${m ? `:${String(m).padStart(2, "0")}` : ""} ${h < 12 ? "AM" : "PM"}`;
+}
+
+/**
+ * Opening hours grouped into runs of days with the same times, Monday first:
+ * "Every day · 9 AM – 6 PM", or "Mon–Sat · 9 AM – 6 PM" and "Sun · Closed".
+ */
+export function compactHours(hours: readonly OpeningHour[]): string[] {
+  const text = (hour: OpeningHour | undefined) =>
+    !hour || hour.closed || !hour.opens || !hour.closes
+      ? "Closed"
+      : `${clockLabel(hour.opens)} – ${clockLabel(hour.closes)}`;
+  const week = [1, 2, 3, 4, 5, 6, 0].map((day) => ({
+    day,
+    text: text(hours.find((hour) => hour.day === day)),
+  }));
+  if (hours.length === 0) return [];
+  if (week.every((row) => row.text === week[0]!.text)) return [`Every day · ${week[0]!.text}`];
+  const runs: { from: number; to: number; text: string }[] = [];
+  for (const row of week) {
+    const last = runs.at(-1);
+    if (last && last.text === row.text) last.to = row.day;
+    else runs.push({ from: row.day, to: row.day, text: row.text });
+  }
+  return runs.map((run) => {
+    const days =
+      run.from === run.to
+        ? SHORT_DAYS[run.from]
+        : `${SHORT_DAYS[run.from]}–${SHORT_DAYS[run.to]}`;
+    return `${days} · ${run.text}`;
+  });
+}
+
+/** A Google Maps directions link to a pickup point, by its pin when it has one. */
+export function directionsUrl(point: Listing["pickupPoint"]): string {
+  const destination =
+    point.latitude != null && point.longitude != null
+      ? `${point.latitude},${point.longitude}`
+      : `${point.name}, ${point.address}`;
+  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}`;
+}

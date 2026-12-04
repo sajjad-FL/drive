@@ -35,7 +35,7 @@ export async function generateMetadata({
   const low = fleet.status === "ok" ? lowestDayPaise(fleet.data.vehicles) : null;
   return pageMeta({
     title: `Scooter and bike rental in ${town.name}`,
-    description: `Scooter and bike rental in ${town.name} from verified local shops${low == null ? "" : `, from ${formatPaise(low)} a day`}. Pay the booking fee in the app and the rest at pickup.`,
+    description: `Scooter and bike rental in ${town.name} from verified local shops${low == null ? "" : `, from ${formatPaise(low)} a day`}. Book for free and pay the shop directly.`,
     path,
   });
 }

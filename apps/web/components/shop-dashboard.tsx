@@ -145,7 +145,7 @@ export function ShopDashboard({
 }
 
 function SetupCard({ desk }: { desk: Desk }) {
-  const approved = desk.vehicles.some((v) => v.status === "approved");
+  const approved = desk.shopStatus === "approved";
   const steps = [
     {
       title: "Pickup point",
@@ -162,20 +162,13 @@ function SetupCard({ desk }: { desk: Desk }) {
       action: { href: "/partner?view=vehicles", label: "Add vehicle" },
     },
     {
-      title: "Documents",
-      todo: "Upload documents",
-      text: "Rental licence and vehicle papers",
-      done: desk.documents.length > 0,
-      action: { href: "/partner?view=documents", label: "Upload" },
-    },
-    {
-      title: "Go live",
-      todo: "Go live",
+      title: "Shop approved",
+      todo: "Shop approval",
       text: approved
-        ? "Your vehicle is approved. List it so customers can book."
-        : "We approve your vehicle, then customers can book",
-      done: false,
-      action: approved ? { href: "/partner?view=vehicles", label: "List vehicle" } : null,
+        ? "Customers can find and book your vehicles"
+        : "We'll message you on WhatsApp for your shop papers, then approve your shop",
+      done: approved,
+      action: null,
     },
   ];
   const done = steps.filter((step) => step.done).length;

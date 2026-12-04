@@ -8,10 +8,13 @@ export function BookButton({
   vehicleId,
   pickupAt,
   returnAt,
+  free = false,
 }: {
   vehicleId: string;
   pickupAt: string;
   returnAt: string;
+  /** No booking fee: the booking goes straight to the shop as a request. */
+  free?: boolean;
 }) {
   const router = useRouter();
   const [error, setError] = useState("");
@@ -36,7 +39,13 @@ export function BookButton({
           });
         }}
       >
-        {pending ? "Starting the booking…" : "Book and pay the fee"}
+        {pending
+          ? free
+            ? "Sending your request…"
+            : "Starting the booking…"
+          : free
+            ? "Send booking request"
+            : "Book and pay the fee"}
       </button>
       {error ? <p className="text-[0.9375rem] text-navy">{error}</p> : null}
     </div>

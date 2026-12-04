@@ -109,7 +109,8 @@ describe("partner catalogue", () => {
       vehicleInput(point.id, owner.userId),
       settings.carsEnabled,
     );
-    expect(vehicle.status).toBe("pending_review");
+    // No per-vehicle review: the dealer is approved once.
+    expect(vehicle.status).toBe("approved");
     await expect(
       catalog.createVehicle(
         owner,
@@ -143,7 +144,7 @@ describe("partner catalogue", () => {
       settings.carsEnabled,
     );
     expect(edited.model).toBe("Dio");
-    expect(edited.status).toBe("pending_review");
+    expect(edited.status).toBe("approved");
     await expect(
       catalog.updateVehicle(
         other,

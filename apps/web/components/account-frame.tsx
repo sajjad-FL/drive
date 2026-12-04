@@ -5,7 +5,6 @@ import type { BookingStatus } from "@drivekhom/shared";
 import { signOut } from "../app/login/actions";
 import {
   initials,
-  licenceBadge,
   loadLicence,
   myBookings,
   sessionPhone,
@@ -102,7 +101,6 @@ async function AccountSide({ current }: { current: AccountPage }) {
     myBookings(),
   ]);
   const name = licence !== "error" && licence?.name ? licence.name : "";
-  const badge = licenceBadge(licence);
   const upcoming =
     bookings?.filter((booking) => UPCOMING.has(booking.status)).length ?? 0;
   return (
@@ -138,18 +136,6 @@ async function AccountSide({ current }: { current: AccountPage }) {
                 {upcoming}
               </span>
             ) : null}
-          </SideLink>
-          <SideLink
-            href="/account/licence"
-            icon="licence"
-            current={current === "licence"}
-          >
-            Driving licence
-            <span
-              className={`ml-auto rounded-full px-2 py-0.5 text-[11px] font-extrabold whitespace-nowrap ${badge.tone}`}
-            >
-              {badge.text}
-            </span>
           </SideLink>
           <SideLink
             href="/account/settings"

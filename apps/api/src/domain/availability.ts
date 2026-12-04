@@ -1,6 +1,5 @@
 import { LAUNCH_VEHICLE_TYPES, LOCALITIES } from "@drivekhom/shared";
 import { HttpError } from "../http/errors.js";
-import { VEHICLE_PAPERS } from "./expiry.js";
 
 export { LOCALITIES };
 
@@ -129,17 +128,11 @@ export function passesSafety(input: {
   vehiclePapers: readonly SafetyPaper[];
   partnerPapers: readonly SafetyPaper[];
 }): boolean {
-  if (!input.listed || input.vehicleStatus !== "approved") return false;
-  if (input.partnerStatus !== "approved") return false;
-  const valid = (papers: readonly SafetyPaper[], type: string) =>
-    papers.some(
-      (paper) =>
-        paper.type === type &&
-        paper.reviewStatus === "approved" &&
-        paper.expiresAt > input.returnAt,
-    );
-  if (!valid(input.partnerPapers, "rental_licence")) return false;
-  return VEHICLE_PAPERS.every((type) => valid(input.vehiclePapers, type));
+  // Dwijo only connects customers to dealers. An admin approves each dealer
+  // once, after checking their papers outside the app (on WhatsApp). Paper
+  // uploads no longer decide whether a vehicle shows; the papers stay in the
+  // signature so a later phase can bring the check back.
+  return input.listed && input.vehicleStatus === "approved" && input.partnerStatus === "approved";
 }
 
 export function bookingOccupies(status: string): boolean {

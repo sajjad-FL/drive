@@ -46,7 +46,7 @@ export async function generateMetadata({
   const low = lowestDayPaise(vehicles);
   return pageMeta({
     title: `${rental.label} in ${town.name}`,
-    description: `${rental.label} in ${town.name} from verified local shops${low == null ? "" : `, from ${formatPaise(low)} a day`}. Pay the booking fee in the app and the rest, plus the refundable deposit, at pickup.`,
+    description: `${rental.label} in ${town.name} from verified local shops${low == null ? "" : `, from ${formatPaise(low)} a day`}. Book for free and pay the shop directly, plus the refundable deposit, at pickup.`,
     path,
   });
 }

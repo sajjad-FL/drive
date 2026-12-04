@@ -32,14 +32,10 @@ export function TripPanel({
 }) {
   return (
     <div className="flex flex-col gap-8">
-      {status === "REQUESTED" || status === "CONFIRMED" ? (
-        <>
-          <CancelForm bookingId={bookingId} />
-          <DateForm bookingId={bookingId} />
-        </>
-      ) : null}
-      {status === "CONFIRMED" ? <HandoverCode bookingId={bookingId} /> : null}
+      {/* The step the trip is waiting on comes first: the bill after a return, the
+          review once complete. The handover code sits at the top of the booking page. */}
       {status === "RETURNED" ? <Bill bookingId={bookingId} /> : null}
+      {status === "COMPLETED" ? <ReviewForm bookingId={bookingId} /> : null}
       {status === "CONFIRMED" || status === "ON_TRIP" ? (
         <ExtendForm bookingId={bookingId} pendingFeePaise={pendingFeePaise} />
       ) : null}
@@ -47,7 +43,13 @@ export function TripPanel({
         bookingId={bookingId}
         canReport={status === "ON_TRIP" || status === "INCIDENT"}
       />
-      {status === "COMPLETED" ? <ReviewForm bookingId={bookingId} /> : null}
+      {/* A free date change is offered before cancelling. */}
+      {status === "REQUESTED" || status === "CONFIRMED" ? (
+        <>
+          <DateForm bookingId={bookingId} />
+          <CancelForm bookingId={bookingId} />
+        </>
+      ) : null}
     </div>
   );
 }
@@ -61,8 +63,8 @@ function CancelForm({ bookingId }: { bookingId: string }) {
     <section className="flex flex-col gap-3 rounded-[22px] border border-line bg-white p-5 shadow-[0_8px_28px_rgba(9,38,91,0.06)] sm:p-6">
       <h2 className="text-xl font-extrabold tracking-tight text-navy">Cancel</h2>
       <p className="text-[0.9375rem] leading-7 text-muted">
-        Cancelling well before pickup refunds the booking fee. Later, part of the fee is
-        kept. The share is the one stored for this booking.
+        Cancel if your plans change, so the shop can free the vehicle. If you paid the shop
+        an advance, settle it with the shop.
       </p>
       <button
         type="button"
@@ -361,7 +363,7 @@ function ReviewForm({ bookingId }: { bookingId: string }) {
   );
 }
 
-function HandoverCode({ bookingId }: { bookingId: string }) {
+export function HandoverCode({ bookingId }: { bookingId: string }) {
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);

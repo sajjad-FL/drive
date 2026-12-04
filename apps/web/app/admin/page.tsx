@@ -50,11 +50,8 @@ async function Board() {
   if (!result.ok) return <p className="text-lg">{result.error}</p>;
   const desk = readAdminDesk(result.body);
   if (!desk) return <p className="text-lg">The desk could not be read.</p>;
-  const waiting =
-    desk.users.length +
-    desk.partners.length +
-    desk.documents.length +
-    desk.pendingVehicles.length;
+  // Only dealers are approved now; customers, vehicles and papers are not reviewed.
+  const waiting = desk.partners.length;
   return (
     <>
       <StatGrid

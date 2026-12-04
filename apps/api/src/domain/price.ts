@@ -77,13 +77,26 @@ export function quotePrice(input: {
           : `${kmText(input.distanceMetres)} km`,
       paise: deliveryFeePaise,
     },
-    { code: "booking_fee", label: "Booking fee", detail: "Pay now", paise: fee },
-    {
-      code: "partner_payable",
-      label: "Pay the partner at pickup",
-      detail: "Rest of the rent and the delivery",
-      paise: partnerPayablePaise,
-    },
+    // With no booking fee (no payments in the app) the customer pays the dealer
+    // everything, as the two agree on the phone.
+    ...(fee > 0
+      ? [
+          { code: "booking_fee" as const, label: "Booking fee", detail: "Pay now", paise: fee },
+          {
+            code: "partner_payable" as const,
+            label: "Pay the partner at pickup",
+            detail: "Rest of the rent and the delivery",
+            paise: partnerPayablePaise,
+          },
+        ]
+      : [
+          {
+            code: "partner_payable" as const,
+            label: "Pay the dealer",
+            detail: "Rent and delivery. The dealer may ask for an advance",
+            paise: partnerPayablePaise,
+          },
+        ]),
     {
       code: "deposit",
       label: "Refundable deposit",

@@ -146,7 +146,10 @@ export function createApp(
       standardHeaders: true,
       legacyHeaders: false,
       message: { error: "Too many requests" },
-      skip: (req) => req.path === "/webhooks/razorpay",
+      // In development every page the web app renders calls the API from one
+      // local address, so the per-IP limit is soon spent. Limits stay on elsewhere.
+      skip: (req) =>
+        env.NODE_ENV === "development" || req.path === "/webhooks/razorpay",
     }),
   );
   app.use(

@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import type { BookingStatus } from "@drivekhom/shared";
 import { AccountFrame } from "../../components/account-frame";
@@ -7,7 +8,7 @@ import { Icon } from "../../components/brand";
 import { RowsLoader } from "../../components/loader";
 import { ART } from "../../components/result-card";
 import { loadVehicle } from "../../lib/catalog";
-import { loadLicence, msUntil, myBookings, type LicenceStatus } from "../../lib/customer";
+import { msUntil, myBookings } from "../../lib/customer";
 import { formatPaise, formatWhen, type Listing } from "../../lib/listing";
 import { pageMeta } from "../../lib/seo";
 import { statusLabel, type TripBooking } from "../../lib/trip-view";
@@ -56,7 +57,9 @@ export default function AccountPage({ searchParams }: PageProps<"/account">) {
 
 async function Account({ searchParams }: Pick<PageProps<"/account">, "searchParams">) {
   const asked = (await searchParams).tab;
-  const [licence, bookings] = await Promise.all([loadLicence(), myBookings()]);
+  // The trip labels ("in 3 days", "5 h left") read the clock, so render at request time.
+  await connection();
+  const bookings = await myBookings();
   const vehicles = new Map<string, Listing>();
   if (bookings) {
     const ids = [...new Set(bookings.map((booking) => booking.vehicleId))];
@@ -99,7 +102,7 @@ async function Account({ searchParams }: Pick<PageProps<"/account">, "searchPara
       ) : fresh ? (
         <>
           <FirstRide />
-          <Steps licence={licence} />
+          <Steps />
         </>
       ) : (
         <>
@@ -213,9 +216,7 @@ function FirstRide() {
   );
 }
 
-function Steps({ licence }: { licence: LicenceStatus | null | "error" }) {
-  const status = licence === "error" || licence === null ? null : licence.reviewStatus;
-  const licenceDone = status === "approved";
+function Steps() {
   return (
     <section className="flex flex-col gap-3">
       <h2 className="text-xl font-extrabold tracking-tight">
@@ -229,28 +230,17 @@ function Steps({ licence }: { licence: LicenceStatus | null | "error" }) {
           text="Your phone is your login"
         />
         <Step
-          state={licenceDone ? "done" : "now"}
+          state="now"
           number={2}
-          title={status === "pending" ? "Licence in review" : "Add your licence"}
-          text={
-            status === "pending"
-              ? "We are checking it. Booking opens once it is approved."
-              : status === "rejected"
-                ? "It was not accepted. Send a clearer photo."
-                : "Checked once, used for every trip"
-          }
-          action={
-            licenceDone || status === "pending"
-              ? undefined
-              : { href: "/account/licence", label: "Add licence" }
-          }
+          title="Book a vehicle"
+          text="Free to book. The shop calls you to confirm"
+          action={{ href: "/search", label: "Find a vehicle" }}
         />
         <Step
-          state={licenceDone ? "now" : "next"}
+          state="next"
           number={3}
-          title="Book a vehicle"
-          text="Pay the fee now, the rest at pickup"
-          action={licenceDone ? { href: "/search", label: "Find a vehicle" } : undefined}
+          title="Show your licence at pickup"
+          text="The shop checks your original driving licence"
         />
       </ol>
     </section>

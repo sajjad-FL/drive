@@ -23,7 +23,7 @@ export function useRange(): Range {
   return useContext(RangeContext);
 }
 
-function inRange(distance: number | undefined, km: number): boolean {
+export function inRange(distance: number | undefined, km: number): boolean {
   return km >= KM_MAX || distance == null || distance <= km;
 }
 
@@ -43,15 +43,17 @@ export function InRange({
 export function RangeCount({
   distances,
   town,
+  noun = "vehicle",
 }: {
   distances: (number | undefined)[];
   town: string;
+  noun?: "vehicle" | "dealer";
 }) {
   const { km } = useRange();
   const count = distances.filter((distance) => inRange(distance, km)).length;
   return (
     <span aria-live="polite">
-      {count} {count === 1 ? "vehicle" : "vehicles"} in {town}
+      {count} {count === 1 ? noun : `${noun}s`} in {town}
     </span>
   );
 }
