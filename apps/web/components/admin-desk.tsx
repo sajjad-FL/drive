@@ -67,50 +67,28 @@ export function AdminDeskView({ desk }: { desk: AdminDesk }) {
 }
 
 function Queue({ desk }: { desk: AdminDesk }) {
-  const empty =
-    desk.users.length +
-      desk.partners.length +
-      desk.pendingVehicles.length +
-      desk.documents.length ===
-    0;
+  // Dwijo only connects customers to dealers, so the one check is the dealer:
+  // check their shop papers on WhatsApp, then approve the shop here once.
+  // Its vehicles show to customers straight after.
   return (
     <section id="queue" className="flex flex-col gap-4">
-      <h2 className="text-xl font-extrabold tracking-tight text-navy">Verification queue</h2>
-      {empty ? <p className="text-[0.9375rem] leading-7 text-navy">Nothing is waiting for review.</p> : null}
-      {desk.users.map((user) => (
-        <ReviewCard
-          key={user.id}
-          kind="users"
-          id={user.id}
-          title={user.name || user.phone || user.id}
-          detail={`${user.role} · ${user.phone}`}
-        />
-      ))}
+      <div className="flex flex-col gap-1">
+        <h2 className="text-xl font-extrabold tracking-tight text-navy">Dealers to approve</h2>
+        <p className="text-sm leading-6 text-muted">
+          Check the shop&apos;s papers on WhatsApp first. Once you approve a dealer, all their
+          vehicles show to customers.
+        </p>
+      </div>
+      {desk.partners.length === 0 ? (
+        <p className="text-[0.9375rem] leading-7 text-navy">No dealers are waiting.</p>
+      ) : null}
       {desk.partners.map((partner) => (
         <ReviewCard
           key={partner.id}
           kind="partners"
           id={partner.id}
           title={partner.shopName}
-          detail="Shop"
-        />
-      ))}
-      {desk.pendingVehicles.map((vehicle) => (
-        <ReviewCard
-          key={vehicle.id}
-          kind="vehicles"
-          id={vehicle.id}
-          title={`${vehicle.brand} ${vehicle.model}`}
-          detail={vehicle.registrationNumber ?? "Vehicle"}
-        />
-      ))}
-      {desk.documents.map((document) => (
-        <ReviewCard
-          key={document.id}
-          kind="documents"
-          id={document.id}
-          title={document.type}
-          detail={`${document.ownerType} · expires ${kolkataLabel(document.expiresAt)}`}
+          detail="New dealer"
         />
       ))}
     </section>
@@ -134,9 +112,14 @@ function ReviewCard({
       className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-4 shadow-[0_4px_16px_rgba(9,38,91,0.05)] sm:p-5"
       onSubmit={(event) => {
         event.preventDefault();
-        const data = new FormData(event.currentTarget);
+        // The clicked button carries the decision; FormData only includes it
+        // when the submitter is passed in.
+        const data = new FormData(event.currentTarget, event.nativeEvent.submitter);
         const decision = String(data.get("decision") ?? "");
-        if (decision !== "approve" && decision !== "reject") return;
+        if (decision !== "approve" && decision !== "reject") {
+          form.fail("Choose Approve or Reject");
+          return;
+        }
         void form.run(() =>
           reviewItem({
             kind,

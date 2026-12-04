@@ -167,48 +167,212 @@ function Avatar({
   );
 }
 
-/** Phones: the floating bottom tabs. The open one is a blue pill with its name. */
-export function TabLinks({ tabs }: { tabs: NavLink[] }) {
-  return <TabRow tabs={tabs} path={usePathname() ?? "/"} />;
-}
+/** Phones: a menu button in the header that opens a panel from the right. */
+export function PhoneMenu({
+  links,
+  person,
+  help,
+}: {
+  links: NavLink[];
+  /** Signed-in person, or none for a guest. */
+  person: MenuPerson | null;
+  help: NavLink[];
+}) {
+  const path = usePathname() ?? "/";
+  const panel = useRef<HTMLDialogElement>(null);
 
-/** The tabs with none marked, while the address streams in. */
-export function TabLinksFallback({ tabs }: { tabs: NavLink[] }) {
-  return <TabRow tabs={tabs} path={null} />;
-}
+  // A new page closes the menu.
+  useEffect(() => {
+    panel.current?.close();
+  }, [path]);
 
-function TabRow({ tabs, path }: { tabs: NavLink[]; path: string | null }) {
+  const close = () => panel.current?.close();
+  // The person's own pages, without repeating a main or help row.
+  const extra = person?.items.filter(
+    (item) => ![...links, ...help].some((link) => link.href === item.href),
+  );
+
   return (
-    <div className="flex h-16 items-center gap-1 px-1.5">
-      {tabs.map((tab) => {
-        const current = path != null && isCurrent(path, tab.href);
-        return (
-          <Link
-            key={tab.href}
-            href={tab.href}
-            aria-current={current ? "page" : undefined}
-            className={`relative inline-flex h-12 min-w-0 items-center justify-center gap-2 rounded-[17px] text-[0.8125rem] font-extrabold transition-[flex-grow,background-color] duration-200 ${
-              current
-                ? "flex-[1.5] bg-linear-to-br from-[#2d8cff] to-[#0546c2] text-white shadow-[0_8px_18px_-8px_rgba(7,85,232,0.8)]"
-                : "flex-1 text-muted active:bg-mist"
-            }`}
-          >
-            <Icon name={tab.icon} className="size-5 shrink-0" />
-            <span className={current ? "truncate" : "sr-only"}>{tab.label}</span>
-            {tab.dot ? (
-              <>
-                <span className="sr-only"> (needs attention)</span>
-                <span
-                  aria-hidden="true"
-                  className={`absolute top-2.5 size-2 rounded-full bg-[#f59e0b] ${
-                    current ? "right-3" : "left-[calc(50%+0.4rem)]"
-                  }`}
-                />
-              </>
-            ) : null}
-          </Link>
-        );
-      })}
-    </div>
+    <>
+      <button
+        type="button"
+        aria-label={`Menu${person?.attention ? ", needs attention" : ""}`}
+        aria-haspopup="dialog"
+        onClick={() => panel.current?.showModal()}
+        className="relative inline-flex size-11 items-center justify-center rounded-xl border border-line bg-white text-navy active:bg-mist"
+      >
+        <Icon name="menu" className="size-5" />
+        {person?.attention ? (
+          <span
+            aria-hidden="true"
+            className="absolute top-2 right-2 size-2.5 rounded-full border-2 border-white bg-[#f59e0b]"
+          />
+        ) : null}
+      </button>
+      <dialog
+        ref={panel}
+        aria-label="Menu"
+        // A press on the dimmed area outside the panel closes it.
+        onClick={(event) => {
+          if (event.target === event.currentTarget) close();
+        }}
+        className="phone-menu fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-[min(21rem,88vw)] max-w-none bg-white p-0 text-navy shadow-[-24px_0_60px_rgba(9,38,91,0.2)] backdrop:bg-navy/45"
+      >
+        <div className="flex min-h-full flex-col px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <div className="flex h-12 items-center justify-between">
+            <p className="text-lg font-extrabold">Menu</p>
+            <button
+              type="button"
+              aria-label="Close menu"
+              onClick={close}
+              className="inline-flex size-11 items-center justify-center rounded-xl text-muted active:bg-mist"
+            >
+              <Icon name="close" className="size-5" />
+            </button>
+          </div>
+
+          {person ? (
+            <div className="mt-2 flex items-center gap-3 rounded-[18px] bg-mist p-3">
+              <Avatar person={person} className="size-11 rounded-[13px] text-sm" />
+              <span className="flex min-w-0 flex-col">
+                <span className="truncate font-extrabold">{person.name}</span>
+                {person.phone ? (
+                  <span className="text-[max(0.8125rem,12px)] text-muted">
+                    {person.phone}
+                  </span>
+                ) : null}
+              </span>
+            </div>
+          ) : null}
+          {person?.nudge ? (
+            <Link
+              href="/account/licence"
+              className="mt-2 block rounded-[14px] border border-[#fde7b0] bg-[#fff8e8] px-3 py-2.5 text-[max(0.8125rem,12px)] leading-5 text-[#7a4a05]"
+            >
+              <span className="font-bold">{person.nudge.title}</span> ·{" "}
+              {person.nudge.text}
+            </Link>
+          ) : null}
+
+          <nav aria-label="Main" className="mt-3 flex flex-col">
+            {links.map((link) => (
+              <MenuLink key={link.href} link={link} path={path} />
+            ))}
+            {extra?.map((item) => (
+              <MenuLink key={item.href} link={item} path={path} badge={item.badge} />
+            ))}
+          </nav>
+
+          <div className="my-3 h-px bg-line" />
+          <nav aria-label="Help" className="flex flex-col">
+            {help.map((link) => (
+              <MenuLink key={link.href} link={link} path={path} quiet />
+            ))}
+          </nav>
+
+          <div className="mt-auto pt-4">
+            {person ? (
+              <form action={signOut}>
+                <button
+                  type="submit"
+                  className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#fff1f2] text-[0.9375rem] font-bold text-[#be123c]"
+                >
+                  <Icon name="logout" className="size-[1.15rem]" />
+                  Sign out
+                </button>
+              </form>
+            ) : (
+              <Link
+                href="/login"
+                className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-linear-to-r from-[#1a7bff] to-[#0546c2] text-[0.9375rem] font-bold text-white"
+              >
+                <Icon name="profile" className="size-5" />
+                Sign in
+              </Link>
+            )}
+          </div>
+        </div>
+      </dialog>
+    </>
+  );
+}
+
+function MenuLink({
+  link,
+  path,
+  badge,
+  quiet = false,
+}: {
+  link: NavLink;
+  path: string;
+  badge?: { text: string; tone: string };
+  quiet?: boolean;
+}) {
+  // Home is only the home page here, since Find a vehicle has its own row.
+  const current = link.href === "/" ? path === "/" : isCurrent(path, link.href);
+  return (
+    <Link
+      href={link.href}
+      aria-current={current ? "page" : undefined}
+      className={`flex min-h-12 items-center gap-3 rounded-xl px-3 font-semibold active:bg-mist aria-[current=page]:bg-sky aria-[current=page]:text-blue ${
+        quiet ? "text-[0.9375rem] text-muted" : "text-base text-navy"
+      }`}
+    >
+      <Icon name={link.icon} className="size-5 shrink-0" />
+      {link.label}
+      {badge ? (
+        <span
+          className={`ml-auto rounded-full px-2 py-0.5 text-[11px] font-extrabold whitespace-nowrap ${badge.tone}`}
+        >
+          {badge.text}
+        </span>
+      ) : null}
+    </Link>
+  );
+}
+
+/** The pages the bottom tabs lead to. Like the app, the tabs show only on these. */
+const TAB_HOMES = ["/", "/account", "/account/me"];
+
+/**
+ * Phones: Home, Bookings and Profile at the bottom, as in the customer flow. Inner pages
+ * (results, a vehicle, a booking) keep their own back button and bottom bar instead.
+ */
+export function BottomTabs({ tabs }: { tabs: NavLink[] }) {
+  const path = usePathname() ?? "/";
+  if (!TAB_HOMES.includes(path)) return null;
+  return (
+    <nav
+      aria-label="Tabs"
+      className="tab-bar fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
+    >
+      <div className="mx-auto grid h-16 max-w-lg grid-cols-3">
+        {tabs.map((tab) => {
+          const current = tab.href === "/" ? path === "/" : path === tab.href;
+          return (
+            <Link
+              key={tab.label}
+              href={tab.href}
+              aria-current={current ? "page" : undefined}
+              className={`relative flex flex-col items-center justify-center gap-1 text-[0.75rem] font-semibold ${
+                current ? "text-blue" : "text-muted active:bg-mist"
+              }`}
+            >
+              <Icon name={tab.icon} className="size-6" />
+              {tab.label}
+              {tab.dot ? (
+                <>
+                  <span className="sr-only"> (needs attention)</span>
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-2.5 left-[calc(50%+0.5rem)] size-2 rounded-full bg-[#f59e0b] ring-2 ring-white"
+                  />
+                </>
+              ) : null}
+            </Link>
+          );
+        })}
+      </div>
+    </nav>
   );
 }

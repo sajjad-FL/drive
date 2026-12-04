@@ -17,6 +17,9 @@ import {
   RangeProvider,
 } from "../../components/result-range";
 import { ResultsLoader } from "../../components/loader";
+import { RetryButton } from "../../components/retry-button";
+import { DealerRow, dealersFrom } from "../../components/dealer-row";
+import { PhoneResultsBar } from "../../components/results-bar";
 import { TripSearch } from "../../components/search-form";
 import { ART } from "../../components/result-card";
 import { ResultRow } from "../../components/result-row";
@@ -64,6 +67,8 @@ async function Search({
   const returnWall = text(query.return) || kolkataWall(fallback.returnAt);
   const town: Town = TOWNS.find((row) => row.slug === text(query.town)) ?? TOWNS[0];
   const type = text(query.type);
+  // The Dealers tab lists the shops behind the free vehicles instead of the vehicles.
+  const dealersView = text(query.view) === "dealers";
   const q = text(query.q).trim();
   const sort = text(query.sort) || "nearest";
   // Either end of a slider means no limit.
@@ -92,6 +97,8 @@ async function Search({
 
   const dates = `pickup=${encodeURIComponent(pickupWall)}&return=${encodeURIComponent(returnWall)}`;
   const filtered = Boolean(q || type || min || max);
+  // Only the vehicle type narrows the search, so "Show all vehicles" is the way out.
+  const onlyType = Boolean(type && !q && !min && !max);
   // Phones show the result list, like the app. ?edit=1 shows the search fields instead.
   const editing = text(query.edit) === "1";
   const link = (change: Record<string, string | null>) => {
@@ -115,25 +122,65 @@ async function Search({
   ].map((row) => ({
     ...row,
     art: ART[row.value]?.src,
-    href: link({ type: row.value || null }),
-    on: row.value === type,
+    href: link({ type: row.value || null, view: null }),
+    on: !dealersView && row.value === type,
   }));
+  const dealersTab = {
+    label: "Dealers",
+    href: link({ type: null, view: "dealers" }),
+    on: dealersView,
+  };
+  const tabs = [
+    ...types.map((row) => ({
+      label: row.value ? row.label : "All",
+      href: row.href,
+      on: row.on,
+    })),
+    { ...dealersTab, dealers: true },
+  ];
   const sorts = [
-    { label: "Nearest", value: "nearest" },
+    { label: "Closest", value: "nearest" },
     { label: "Lowest price", value: "price" },
-    { label: "Rating", value: "rating" },
+    { label: "Top rated", value: "rating" },
   ].map((row) => ({ ...row, href: link({ sort: row.value }), on: row.value === sort }));
   const clearHref = link({ q: null, type: null, min: null, max: null, km: null });
+  const tags = [
+    ...(min || max
+      ? [
+          {
+            label: min && max ? `₹${min} – ₹${max}` : min ? `₹${min}+` : `Up to ₹${max}`,
+            href: link({ min: null, max: null }),
+          },
+        ]
+      : []),
+    ...(km < KM_MAX ? [{ label: `Within ${km} km`, href: link({ km: null }) }] : []),
+    ...(q ? [{ label: `“${q}”`, href: link({ q: null }) }] : []),
+  ];
+  const active = (min || max ? 1 : 0) + (km < KM_MAX ? 1 : 0);
   const filters: FilterState = {
     params: link({}).split("?")[1] ?? "",
     clearHref,
-    types,
+    types: [...types, { ...dealersTab, art: undefined }],
     sorts,
     q,
     min,
     max,
   };
-  const distances = shown.map((vehicle) => vehicle.distanceKm);
+  const dealers = dealersFrom(dealersView ? loaded.vehicles : shown).filter(
+    (dealer) => !dealersView || dealer.shopName.toLowerCase().includes(needle),
+  );
+  // A name search also shows the shops whose name matches, above the vehicles.
+  const matchedDealers =
+    q && !dealersView
+      ? dealersFrom(loaded.vehicles).filter((dealer) =>
+          dealer.shopName.toLowerCase().includes(needle),
+        )
+      : [];
+  const distances = dealersView
+    ? dealers.map((dealer) => dealer.distanceKm)
+    : shown.map((vehicle) => vehicle.distanceKm);
+  const noun = dealersView ? "dealer" : "vehicle";
+  const nothing = dealersView ? dealers.length === 0 : shown.length === 0;
   const pickupAt = kolkataIso(pickupWall);
   const returnAt = kolkataIso(returnWall);
   const length = tripLength(pickupWall, returnWall);
@@ -151,13 +198,15 @@ async function Search({
           Back to the vehicles
         </Link>
       ) : (
-        <ResultsBar
-          town={town.name}
+        <PhoneResultsBar
+          q={q}
+          params={link({}).split("?")[1] ?? ""}
+          town={{ slug: town.slug, name: town.name }}
+          towns={TOWNS}
           pickup={pickupWall}
           ret={returnWall}
-          length={length}
-          edit={link({ edit: "1" })}
-          types={types}
+          tabs={tabs}
+          active={active}
         />
       )}
 
@@ -193,12 +242,24 @@ async function Search({
           <section id="results" className="flex min-w-0 flex-col gap-3 md:gap-4">
             <FilterSheet
               {...filters}
-              heading={<RangeCount distances={distances} town={town.name} />}
+              distances={distances}
+              km={km}
+              unavailable={Boolean(loaded.error)}
+              tags={tags}
+              noun={noun}
+              tabs={tabs}
+              heading={
+                loaded.error ? (
+                  `${dealersView ? "Dealers" : "Vehicles"} in ${town.name}`
+                ) : (
+                  <RangeCount distances={distances} town={town.name} noun={noun} />
+                )
+              }
             />
             <div className="hidden items-center justify-between gap-4 lg:flex">
               <div>
                 <h2 className="text-[1.375rem] font-extrabold tracking-tight">
-                  <RangeCount distances={distances} town={town.name} />
+                  <RangeCount distances={distances} town={town.name} noun={noun} />
                 </h2>
                 <p className="text-sm text-muted">
                   Available {weekDay(pickupWall)} to {weekDay(returnWall)}
@@ -224,10 +285,60 @@ async function Search({
               </nav>
             </div>
             {loaded.error ? (
-              <p className="rounded-2xl border border-line bg-white p-5 text-base">
-                {loaded.error}
-              </p>
-            ) : shown.length === 0 ? (
+              <div
+                role="alert"
+                className="relative flex flex-col items-center gap-5 overflow-hidden rounded-[24px] border border-line bg-white px-6 py-9 text-center shadow-[0_14px_40px_-14px_rgba(9,38,91,0.14)]"
+              >
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-linear-to-b from-[#fff7e6]/70 to-transparent"
+                />
+                <span className="relative flex size-16 items-center justify-center rounded-2xl bg-linear-to-br from-[#fff7e6] to-[#ffedd5] text-[#b45309] ring-4 ring-[#fff4dc]/70">
+                  <Svg size={28}>
+                    {loaded.offline ? (
+                      <>
+                        <path d="M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0" />
+                        <circle cx="12" cy="19" r="1" />
+                      </>
+                    ) : (
+                      <>
+                        <circle cx="12" cy="12" r="9" />
+                        <path d="M12 7.5v5.5M12 16.5h.01" />
+                      </>
+                    )}
+                  </Svg>
+                </span>
+                <div className="relative flex max-w-sm flex-col items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#fff4dc] px-3 py-1 text-xs font-bold tracking-wide text-[#92400e] uppercase">
+                    <span className="size-1.5 rounded-full bg-[#d97706]" />
+                    {loaded.offline ? "Connection issue" : "Search error"}
+                  </span>
+                  <h2 className="text-xl font-extrabold text-navy sm:text-2xl">
+                    {loaded.offline
+                      ? "We couldn\u2019t reach the server"
+                      : "This search did not work"}
+                  </h2>
+                  <p className="text-[0.9375rem] leading-6 text-muted">
+                    {loaded.offline
+                      ? "Check your internet connection or try again in a moment."
+                      : `${loaded.error}. Change the dates or clear the filters and search again.`}
+                  </p>
+                </div>
+                <div className="relative flex w-full max-w-sm flex-col gap-2.5 sm:flex-row">
+                  {loaded.offline ? <RetryButton /> : null}
+                  <Link
+                    href={loaded.offline ? link({ edit: "1" }) : clearHref}
+                    className={`inline-flex min-h-12 flex-1 items-center justify-center rounded-2xl px-5 text-[0.9375rem] font-bold transition ${
+                      loaded.offline
+                        ? "border border-[#dfe7f5] bg-mist text-navy hover:border-blue/40 hover:text-blue"
+                        : "bg-blue text-white hover:brightness-110"
+                    }`}
+                  >
+                    {loaded.offline ? "Change search" : "Clear filters"}
+                  </Link>
+                </div>
+              </div>
+            ) : nothing ? (
               <div className="flex flex-col items-center gap-5 rounded-[24px] border border-line bg-white p-6 text-center shadow-[0_8px_28px_rgba(9,38,91,0.08)] sm:flex-row sm:p-8 sm:text-left">
                 <Image
                   src="/art/pack/no-availability.webp"
@@ -238,29 +349,63 @@ async function Search({
                 />
                 <div className="flex flex-1 flex-col gap-1">
                   <h2 className="text-xl font-extrabold">
-                    {q
-                      ? `No “${q}” is free for those dates`
-                      : "Nothing is free for those dates"}
+                    {dealersView && q
+                      ? `No dealer called “${q}” has a free vehicle`
+                      : dealersView
+                        ? "No dealer has a free vehicle for those dates"
+                        : q
+                          ? `No “${q}” is free for those dates`
+                          : TYPE_PLURAL[type]
+                            ? `No ${TYPE_PLURAL[type]} are free for those dates`
+                            : "Nothing is free for those dates"}
                   </h2>
                   <p className="text-base text-muted">
-                    {filtered
-                      ? "Clear the filters to see every vehicle in " +
-                        town.name +
-                        ", or try other dates."
-                      : "Try a later pickup or a shorter trip."}
+                    {onlyType
+                      ? `Other vehicles may be free in ${town.name}, or try other dates.`
+                      : filtered
+                        ? `Clear the filters to see every vehicle in ${town.name}, or try other dates.`
+                        : "Try a later pickup or a shorter trip."}
                   </p>
                 </div>
-                {filtered ? (
-                  <Link
-                    href={clearHref}
-                    className="inline-flex min-h-12 shrink-0 items-center rounded-xl bg-blue px-5 text-[0.9375rem] font-semibold text-white"
-                  >
-                    Clear filters
-                  </Link>
-                ) : null}
+                <div className="flex w-full shrink-0 flex-col gap-2 sm:w-auto">
+                  {filtered ? (
+                    <Link
+                      href={onlyType ? link({ type: null }) : clearHref}
+                      className="inline-flex min-h-12 items-center justify-center rounded-xl bg-blue px-5 text-[0.9375rem] font-semibold text-white"
+                    >
+                      {onlyType ? "Show all vehicles" : "Clear filters"}
+                    </Link>
+                  ) : null}
+                  <ChangeDates
+                    className={`inline-flex min-h-12 items-center justify-center rounded-xl px-5 text-[0.9375rem] font-semibold md:hidden ${
+                      filtered ? "bg-sky text-blue" : "bg-blue text-white"
+                    }`}
+                  />
+                </div>
               </div>
+            ) : dealersView ? (
+              <>
+                {dealers.map((dealer) => (
+                  <InRange key={dealer.id} distance={dealer.distanceKm}>
+                    <DealerRow dealer={dealer} />
+                  </InRange>
+                ))}
+              </>
             ) : (
               <>
+                {matchedDealers.length > 0 ? (
+                  <>
+                    <h3 className="mt-1 text-xs font-extrabold tracking-wider text-muted uppercase">
+                      Dealers
+                    </h3>
+                    {matchedDealers.map((dealer) => (
+                      <DealerRow key={dealer.id} dealer={dealer} />
+                    ))}
+                    <h3 className="mt-2 text-xs font-extrabold tracking-wider text-muted uppercase">
+                      Vehicles · {shown.length}
+                    </h3>
+                  </>
+                ) : null}
                 {shown.map((vehicle) => (
                   <InRange key={vehicle.id} distance={vehicle.distanceKm}>
                     <ResultRow
@@ -291,7 +436,7 @@ async function Search({
                           Try other dates to see more vehicles.
                         </span>
                       </span>
-                      <ChangeDates editHref={link({ edit: "1" })} />
+                      <ChangeDates />
                     </div>
                   }
                 />
@@ -300,76 +445,6 @@ async function Search({
           </section>
         </RangeProvider>
       </div>
-    </div>
-  );
-}
-
-/** Phones, after a search: back, the trip in one line, edit, and the vehicle types. */
-function ResultsBar({
-  town,
-  pickup,
-  ret,
-  length,
-  edit,
-  types,
-}: {
-  town: string;
-  pickup: string;
-  ret: string;
-  length: string;
-  edit: string;
-  types: FilterState["types"];
-}) {
-  return (
-    <div
-      data-app-bar
-      className="sticky top-0 z-20 bg-white shadow-[0_1px_0_#e3e8f0] md:hidden"
-    >
-      <div className="flex items-center gap-1 px-2 pt-2">
-        <Link
-          href="/"
-          aria-label="Back to the home page"
-          className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl text-navy hover:bg-mist"
-        >
-          <BackGlyph />
-        </Link>
-        <Link
-          href={edit}
-          aria-label={`Change the search: ${town}, ${dayMonth(pickup)} to ${dayMonth(ret)}`}
-          className="flex min-h-12 min-w-0 flex-1 items-center gap-2 rounded-[14px] border border-[#dfe7f5] px-3.5 py-1.5"
-        >
-          <span className="flex min-w-0 flex-1 flex-col">
-            <span className="truncate text-[0.9375rem] font-bold text-navy">{town}</span>
-            <span className="truncate text-xs text-muted">
-              {dayMonth(pickup)} – {dayMonth(ret)}
-              {length ? ` · ${length}` : ""}
-            </span>
-          </span>
-          <span className="inline-flex items-center gap-1.5 text-sm font-bold text-blue">
-            <PencilGlyph />
-            Edit
-          </span>
-        </Link>
-      </div>
-      <nav
-        aria-label="Vehicle type"
-        className="flex gap-2 overflow-x-auto px-4 py-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-      >
-        {types.map((chip) => (
-          <Link
-            key={chip.label}
-            href={chip.href}
-            aria-current={chip.on ? "true" : undefined}
-            className={`inline-flex min-h-10 shrink-0 items-center rounded-full! border px-4 text-sm font-semibold ${
-              chip.on
-                ? "border-blue bg-blue text-white"
-                : "border-[#dfe7f5] bg-white text-navy"
-            }`}
-          >
-            {chip.label === "All vehicles" ? "All" : chip.label}
-          </Link>
-        ))}
-      </nav>
     </div>
   );
 }
@@ -425,13 +500,6 @@ const CalendarGlyph = () => (
     <path d="M3.5 10h17M8 3v4M16 3v4" />
   </Svg>
 );
-const PencilGlyph = () => (
-  <Svg size={18}>
-    <path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16Z" />
-    <path d="m13.5 6.5 4 4" />
-  </Svg>
-);
-
 function Svg({ children, size = 26 }: { children: ReactNode; size?: number }) {
   return (
     <svg
@@ -458,7 +526,7 @@ async function searchFleet(input: {
   sort: string;
   min: string;
   max: string;
-}): Promise<{ vehicles: Listing[]; error?: string }> {
+}): Promise<{ vehicles: Listing[]; error?: string; offline?: boolean }> {
   const pickupAt = kolkataIso(input.pickup);
   const returnAt = kolkataIso(input.return);
   if (!pickupAt || !returnAt)
@@ -503,9 +571,16 @@ async function searchFleet(input: {
     if (!vehicles) return { vehicles: [], error: "Search failed" };
     return { vehicles };
   } catch {
-    return { vehicles: [], error: "The server did not respond" };
+    return { vehicles: [], error: "The server did not respond", offline: true };
   }
 }
+
+/** Vehicle types as the empty state names them. */
+const TYPE_PLURAL: Record<string, string> = {
+  scooter: "scooties",
+  bike: "bikes",
+  car: "cars",
+};
 
 function text(value: string | string[] | undefined): string {
   const raw = Array.isArray(value) ? value[0] : value;

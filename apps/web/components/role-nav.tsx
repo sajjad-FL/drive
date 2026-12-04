@@ -1,21 +1,19 @@
 import Link from "next/link";
-import { navLinks, tabLinks, type Viewer } from "../lib/nav";
+import { navLinks, type NavLink, type Viewer } from "../lib/nav";
 import { viewer } from "../lib/viewer";
 import {
   initials,
-  licenceBadge,
   loadLicence,
   sessionPhone,
-  type LicenceStatus,
 } from "../lib/customer";
 import { loadNotifications } from "../app/notifications/actions";
 import { Icon } from "./brand";
 import { NotificationBell } from "./notification-bell";
 import {
   AccountMenu,
+  BottomTabs,
+  PhoneMenu,
   SiteNavLinks,
-  TabLinks,
-  TabLinksFallback,
   type MenuPerson,
 } from "./site-nav";
 
@@ -57,7 +55,7 @@ export async function HeaderAccountLink() {
   return <AccountMenu person={await personFor(who)} />;
 }
 
-/** Phones: a small Sign in button for guests. Signed-in people use the tabs. */
+/** Phones: a small Sign in button for guests, next to the menu button. */
 export async function PhoneSignIn() {
   if ((await viewer()) !== "guest") return null;
   return (
@@ -87,47 +85,70 @@ async function personFor(who: Exclude<Viewer, "guest">): Promise<MenuPerson> {
     };
   }
   const [licence, phone] = await Promise.all([loadLicence(), sessionPhone()]);
+  // An older account may have given its name with a licence. No licence is
+  // needed to book: the dealer checks the original at pickup.
   const name = licence !== "error" && licence?.name ? licence.name : "";
-  const badge = licenceBadge(licence);
   return {
     initials: initials(name),
     short: name ? name.split(/\s+/)[0]! : "Account",
     name: name || "Your account",
     phone,
-    attention: badge.attention,
-    nudge: nudgeFor(licence),
+    attention: false,
     items: [
       { href: "/account", label: "My trips", icon: "trips" },
-      { href: "/account/licence", label: "Driving licence", icon: "licence", badge },
       { href: "/account/settings", label: "Settings", icon: "settings" },
       help,
     ],
   };
 }
 
-function nudgeFor(licence: LicenceStatus | null | "error"): MenuPerson["nudge"] {
-  if (licence === "error" || licence?.reviewStatus === "approved") return undefined;
-  if (!licence) {
-    return { title: "Add your licence", text: "you need it to book.", progress: 15 };
-  }
-  if (licence.reviewStatus === "pending") {
-    return {
-      title: "Licence in review",
-      text: "you can book once it is approved.",
-      progress: 66,
-    };
-  }
-  return { title: "Licence not accepted", text: "send a clearer photo.", progress: 33 };
+const HELP_LINKS: NavLink[] = [
+  { href: "/how-it-works", label: "How booking works", icon: "calendar" },
+  { href: "/faq", label: "Questions", icon: "help" },
+  { href: "/contact", label: "Contact", icon: "chat" },
+];
+
+/** Phones: the menu button's place while the person loads. */
+export function PhoneMenuFallback() {
+  return (
+    <span
+      aria-hidden="true"
+      className="inline-flex size-11 items-center justify-center rounded-xl border border-line bg-white text-navy"
+    >
+      <Icon name="menu" className="size-5" />
+    </span>
+  );
 }
 
-/** Phones: the bottom tabs for each kind of person. */
-export function TabBarFallback() {
-  return <TabLinksFallback tabs={tabLinks("guest")} />;
-}
+/** Phones: the menu button and its panel, for whoever is signed in. */
 
-export async function TabBar() {
+export async function PhoneMenuButton() {
   const who = await viewer();
-  const attention =
-    who === "customer" ? licenceBadge(await loadLicence()).attention : false;
-  return <TabLinks tabs={tabLinks(who, attention)} />;
+  const person = who === "guest" ? null : await personFor(who);
+  return <PhoneMenu links={phoneLinks(who)} person={person} help={HELP_LINKS} />;
+}
+
+function phoneLinks(who: Viewer): NavLink[] {
+  return [{ href: "/", label: "Home", icon: "home" }, ...navLinks(who)];
+}
+
+/** Phones: the Home, Bookings and Profile tabs for customers and guests. */
+export async function BottomTabBar() {
+  const who = await viewer();
+  if (who === "partner" || who === "admin") return null;
+  const guest = who === "guest";
+  return (
+    <BottomTabs
+      tabs={[
+        { href: "/", label: "Home", icon: "home" },
+        { href: guest ? "/login" : "/account", label: "Bookings", icon: "bookings" },
+        {
+          href: guest ? "/login" : "/account/me",
+          label: "Profile",
+          icon: "profile",
+          dot: false,
+        },
+      ]}
+    />
+  );
 }

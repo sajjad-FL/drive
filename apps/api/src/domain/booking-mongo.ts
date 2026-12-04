@@ -29,7 +29,7 @@ export function mongoBookingStore(): BookingStore {
         let value: Awaited<ReturnType<typeof work>> | undefined;
         try {
           await session.withTransaction(async () => {
-            value = await work(ops(session));
+            value = await work(oneAtATime(ops(session)));
           });
         } catch (error: unknown) {
           if (isDuplicate(error)) {
@@ -44,6 +44,28 @@ export function mongoBookingStore(): BookingStore {
       }
     },
   };
+}
+
+/**
+ * MongoDB rejects two operations at once on one transaction's session ("Only servers in a
+ * sharded cluster can start a new transaction…"). The booking service often asks for
+ * several things with Promise.all, so queue each call behind the one before it.
+ */
+function oneAtATime(target: BookingOps): BookingOps {
+  let tail: Promise<unknown> = Promise.resolve();
+  return new Proxy(target, {
+    get(object, key, receiver) {
+      const value: unknown = Reflect.get(object, key, receiver);
+      if (typeof value !== "function") return value;
+      return (...args: unknown[]) => {
+        const run = tail.then(() =>
+          (value as (...a: unknown[]) => unknown).apply(object, args),
+        );
+        tail = run.catch(() => undefined);
+        return run;
+      };
+    },
+  });
 }
 
 function ops(session: ClientSession): BookingOps {
@@ -90,15 +112,16 @@ function ops(session: ClientSession): BookingOps {
     },
 
     async adminSnapshot() {
-      const [bookings, incidents, disputes, handovers, refunds, coupons] =
-        await Promise.all([
-          Booking.find().sort({ pickupAt: -1 }).session(session).lean(),
-          Incident.find().session(session).lean(),
-          Dispute.find().session(session).lean(),
-          Handover.find().session(session).lean(),
-          Refund.find().sort({ createdAt: -1 }).session(session).lean(),
-          Coupon.find().session(session).lean(),
-        ]);
+      // One query at a time: a transaction's session cannot run two at once.
+      const bookings = await Booking.find()
+        .sort({ pickupAt: -1 })
+        .session(session)
+        .lean();
+      const incidents = await Incident.find().session(session).lean();
+      const disputes = await Dispute.find().session(session).lean();
+      const handovers = await Handover.find().session(session).lean();
+      const refunds = await Refund.find().sort({ createdAt: -1 }).session(session).lean();
+      const coupons = await Coupon.find().session(session).lean();
       return {
         bookings: bookings.map((doc) => bookingFrom(doc)),
         incidents: incidents.map((doc) => incidentFrom(doc)),
@@ -197,10 +220,8 @@ function ops(session: ClientSession): BookingOps {
 
     async occupancy(vehicleId) {
       const id = asId(vehicleId);
-      const [bookings, locks] = await Promise.all([
-        Booking.find({ vehicleId: id }).session(session).lean(),
-        SlotLock.find({ vehicleId: id }).session(session).lean(),
-      ]);
+      const bookings = await Booking.find({ vehicleId: id }).session(session).lean();
+      const locks = await SlotLock.find({ vehicleId: id }).session(session).lean();
       return {
         bookings: bookings.map((row) => ({
           id: String(row._id),

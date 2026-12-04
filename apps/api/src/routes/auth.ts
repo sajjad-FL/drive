@@ -22,6 +22,8 @@ export function authRouter(env: Env, auth: AuthService, tokens: PushTokens): Rou
     standardHeaders: true,
     legacyHeaders: false,
     message: { error: "Too many requests" },
+    // The per-phone send and attempt limits in the auth service still apply.
+    skip: () => env.NODE_ENV === "development",
   });
 
   router.post("/auth/otp/request", otpIpLimit, async (req, res) => {

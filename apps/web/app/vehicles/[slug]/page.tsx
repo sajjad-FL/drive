@@ -7,7 +7,8 @@ import { JsonLd } from "../../../components/json-ld";
 import { PageMain, TextLink } from "../../../components/page-main";
 import { Icon } from "../../../components/brand";
 import {
-  HourList,
+  BookingSteps,
+  PickupCard,
   PriceList,
 } from "../../../components/vehicle-card";
 import { ShareButton, VehicleGallery } from "../../../components/vehicle-gallery";
@@ -226,7 +227,7 @@ async function Vehicle({
           <section className="flex flex-col gap-3">
             <h2 className="text-xl font-extrabold tracking-tight text-navy">About this vehicle</h2>
             <ul className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-[0.9375rem] text-navy">
-              <Check>Verified dealer</Check>
+              <Check>Free to book</Check>
               <Check>No kilometre limit</Check>
               <Check>{vehicle.fuelRule === "same_level" ? "Same fuel level back" : "Full tank back"}</Check>
               <Check>Refundable deposit</Check>
@@ -239,47 +240,46 @@ async function Vehicle({
             Select dates
           </h2>
           {dates.pickup && dates.return ? (
-            <div className="flex items-center gap-2">
-              <p className="flex flex-1 flex-col rounded-xl bg-mist px-3 py-2">
-                <span className="text-xs font-bold text-muted">Pickup</span>
-                <span className="text-sm font-bold">{dates.pickup.replace("T", " ")}</span>
-              </p>
-              <span aria-hidden="true" className="text-muted">
-                →
-              </span>
-              <p className="flex flex-1 flex-col rounded-xl bg-mist px-3 py-2">
-                <span className="text-xs font-bold text-muted">Return</span>
-                <span className="text-sm font-bold">{dates.return.replace("T", " ")}</span>
-              </p>
-            </div>
+            <>
+              <div className="flex items-center gap-2">
+                <p className="flex flex-1 flex-col rounded-xl bg-mist px-3 py-2">
+                  <span className="text-xs font-bold text-muted">Pick-up</span>
+                  <span className="text-sm font-bold">{wallDay(dates.pickup)}</span>
+                  <span className="text-xs text-navy/75">{wallTime(dates.pickup)}</span>
+                </p>
+                <span className="flex shrink-0 flex-col items-center gap-0.5">
+                  <span className="rounded-full bg-navy px-2.5 py-0.5 text-[11px] font-bold whitespace-nowrap text-white">
+                    {tripLength(dates.pickup, dates.return)}
+                  </span>
+                  <span aria-hidden="true" className="text-muted">
+                    →
+                  </span>
+                </span>
+                <p className="flex flex-1 flex-col rounded-xl bg-mist px-3 py-2 text-right">
+                  <span className="text-xs font-bold text-muted">Return</span>
+                  <span className="text-sm font-bold">{wallDay(dates.return)}</span>
+                  <span className="text-xs text-navy/75">{wallTime(dates.return)}</span>
+                </p>
+              </div>
+              <Link
+                href={backHref}
+                className="inline-flex min-h-11 w-fit items-center text-sm font-bold text-blue"
+              >
+                Change dates
+              </Link>
+            </>
           ) : (
             <TextLink href="/search">Choose dates</TextLink>
           )}
         </section>
 
-        <section className="flex flex-col gap-2 rounded-2xl border border-line p-4">
-          <h2 className="text-base font-extrabold">Delivery type</h2>
-          <div className="grid grid-cols-2 gap-2">
-            <p className="flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-line px-2 text-center text-sm font-semibold text-muted">
-              Home delivery
-              <span className="text-xs font-medium">In the app</span>
-            </p>
-            <p className="flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-blue bg-sky px-2 text-center text-sm font-extrabold text-blue">
-              <Icon name="store" />
-              Pickup from dealer
-            </p>
-          </div>
-          <p className="text-sm leading-6 text-muted">
-            {vehicle.pickupPoint.name}. {vehicle.pickupPoint.address}. You pay the booking
-            fee here. The rest of the rent and the refundable deposit are paid at the shop.
-          </p>
-          <a
-            href={`drivekhom://vehicles/${vehicle.id}`}
-            className="inline-flex min-h-11 items-center text-sm font-bold text-blue"
-          >
-            Open in the Dwijo app for home delivery
+        <PickupCard point={vehicle.pickupPoint} />
+        <p className="-mt-2 text-sm leading-6 text-muted">
+          Want it at your door?{" "}
+          <a href={`drivekhom://vehicles/${vehicle.id}`} className="font-bold text-blue">
+            Home delivery is in the Dwijo app
           </a>
-        </section>
+        </p>
 
         <div id="book" className="scroll-mt-20">
           <Quote
@@ -291,6 +291,7 @@ async function Vehicle({
         </div>
         </div>
       </article>
+      <BookingSteps />
       <section className="flex flex-col gap-1 rounded-[18px] border border-line bg-white p-5">
         <h2 className="text-lg font-extrabold">Rates</h2>
         <p className="text-sm leading-6 text-muted">
@@ -313,15 +314,10 @@ async function Vehicle({
             the shop.
           </li>
           <li>
-            Cancel well before pickup and the booking fee is refunded. Later, part of the
-            fee is kept. The window and the share are shown before you pay.{" "}
-            <TextLink href="/refunds">Refunds and cancellation</TextLink>
+            Plans changed? Cancel the booking from your trips so the shop knows. Any advance
+            you paid is settled with the shop.
           </li>
         </ul>
-      </section>
-      <section className="flex flex-col gap-2 rounded-[18px] border border-line bg-white p-5">
-        <h2 className="text-lg font-extrabold">Opening hours</h2>
-        <HourList hours={vehicle.pickupPoint.openingHours} />
       </section>
       <nav className="flex flex-wrap gap-x-5" aria-label="Related pages">
         <TextLink href={partnerPath(vehicle.partner)}>
@@ -336,13 +332,20 @@ async function Vehicle({
         <TextLink href="/how-it-works">How booking works</TextLink>
         <TextLink href="/login">Sign in with your phone</TextLink>
       </nav>
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t border-line bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden">
+        <p className="flex shrink-0 flex-col">
+          <span className="text-lg leading-tight font-extrabold text-navy">
+            {formatPaise(vehicle.pricePerDayPaise)}
+            <span className="text-xs font-semibold text-muted"> / day</span>
+          </span>
+          <span className="text-xs text-muted">Free to book</span>
+        </p>
         <a
-          href={dates.pickup && dates.return ? "#book" : "/search"}
-          className="flex min-h-14 items-center justify-center gap-3 rounded-2xl bg-linear-to-r from-[#1a7bff] via-[#0a5ff0] to-[#2f4fe0] text-lg font-bold text-white shadow-[0_10px_24px_-8px_rgba(7,85,232,0.6)]"
+          href={dates.pickup && dates.return ? "#book" : backHref}
+          className="flex min-h-13 flex-1 items-center justify-center gap-2 rounded-2xl bg-blue text-base font-bold text-white shadow-[0_10px_24px_-8px_rgba(7,85,232,0.6)]"
         >
-          <Icon name="calendar" className="size-6" />
-          {dates.pickup && dates.return ? "Book Now" : "Choose dates"}
+          <Icon name="calendar" className="size-5" />
+          {dates.pickup && dates.return ? "Book now" : "Choose dates"}
         </a>
       </div>
     </PageMain>
@@ -369,13 +372,17 @@ async function Quote({
   if (!(await signedIn())) {
     return (
       <section className="flex flex-col gap-2 rounded-2xl border border-line p-4">
-        <h2 className="text-base font-extrabold">Price for these dates</h2>
+        <h2 className="text-base font-extrabold">Book these dates</h2>
         <p className="text-sm leading-6 text-muted">
-          Sign in to see the booking fee, what you pay the shop, and the deposit.
+          Sign in with your phone to book. You come straight back here to see the booking
+          price, what you pay the shop, and the deposit.
         </p>
-        <TextLink href={`/login?next=${encodeURIComponent(next)}`}>
-          Sign in to see the price
-        </TextLink>
+        <a
+          href={`/login?next=${encodeURIComponent(next)}`}
+          className="inline-flex min-h-12 items-center justify-center rounded-xl bg-blue px-5 text-[0.9375rem] font-semibold text-white hover:bg-ink"
+        >
+          Sign in to book
+        </a>
       </section>
     );
   }
@@ -389,7 +396,6 @@ async function Quote({
       <section className="flex flex-col gap-2 rounded-2xl border border-line p-4">
         <h2 className="text-base font-extrabold">Price for these dates</h2>
         <p className="text-lg leading-7">{result.error}</p>
-        <TextLink href="/account/licence">Upload a driving licence</TextLink>
       </section>
     );
   }
@@ -411,16 +417,38 @@ async function Quote({
           </li>
         ))}
       </ul>
-      <p className="flex items-baseline justify-between rounded-2xl bg-sky px-4 py-3">
-        <span className="font-bold">Pay now</span>
-        <span className="text-2xl font-black">{formatPaise(price.payNowPaise)}</span>
+      {price.payNowPaise > 0 ? (
+        <>
+          <p className="flex items-baseline justify-between rounded-2xl bg-sky px-4 py-3">
+            <span className="font-bold">Pay now</span>
+            <span className="text-2xl font-black">{formatPaise(price.payNowPaise)}</span>
+          </p>
+          <p className="flex justify-between text-sm text-muted">
+            <span>Pay the shop at pickup</span>
+            <span className="font-bold text-navy">{formatPaise(price.payAtPickupPaise)}</span>
+          </p>
+        </>
+      ) : (
+        <div className="flex flex-col gap-1 rounded-2xl bg-sky px-4 py-3">
+          <p className="flex items-baseline justify-between">
+            <span className="font-bold">Nothing to pay now</span>
+            <span className="text-2xl font-black">{formatPaise(0)}</span>
+          </p>
+          <p className="text-sm leading-6 text-navy/80">
+            We send your request to the shop. They call you to confirm and agree the price.
+            They may ask for an advance to hold the vehicle.
+          </p>
+        </div>
+      )}
+      <BookButton
+        vehicleId={vehicleId}
+        pickupAt={pickupAt}
+        returnAt={returnAt}
+        free={price.payNowPaise === 0}
+      />
+      <p className="text-sm leading-6 text-muted">
+        Bring your original driving licence. The shop checks it at pickup.
       </p>
-      <p className="flex justify-between text-sm text-muted">
-        <span>Pay the shop at pickup</span>
-        <span className="font-bold text-navy">{formatPaise(price.payAtPickupPaise)}</span>
-      </p>
-      <BookButton vehicleId={vehicleId} pickupAt={pickupAt} returnAt={returnAt} />
-      <TextLink href="/account/licence">Upload a driving licence</TextLink>
     </section>
   );
 }
@@ -488,4 +516,34 @@ function Check({ children }: { children: React.ReactNode }) {
       {children}
     </li>
   );
+}
+
+/** "2026-12-06T09:00" → "Sun, 6 Dec". The text is India wall time, so read it as UTC. */
+function wallDay(wall: string): string {
+  const [y, m, d] = wall.slice(0, 10).split("-").map(Number);
+  if (!y || !m || !d) return wall;
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-IN", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  });
+}
+
+/** "2026-12-06T09:00" → "9:00 AM". */
+function wallTime(wall: string): string {
+  const [h = 0, m = 0] = wall.slice(11, 16).split(":").map(Number);
+  return `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+}
+
+/** "1 day", "2 days 6 h", "8 h". */
+function tripLength(pickup: string, ret: string): string {
+  const from = kolkataIso(pickup);
+  const to = kolkataIso(ret);
+  if (!from || !to) return "";
+  const hours = Math.max(0, Math.round((Date.parse(to) - Date.parse(from)) / 3_600_000));
+  const days = Math.floor(hours / 24);
+  const rest = hours % 24;
+  if (days === 0) return `${rest} h`;
+  return `${days} ${days === 1 ? "day" : "days"}${rest ? ` ${rest} h` : ""}`;
 }

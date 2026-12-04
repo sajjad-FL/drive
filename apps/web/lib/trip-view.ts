@@ -16,6 +16,10 @@ export type TripBooking = {
   vehicleId: string;
   dateChangesUsed: number;
   pendingFeePaise?: number;
+  /** While PAYMENT_PENDING: the vehicle is held for the customer until this time. */
+  holdExpiresAt?: string;
+  /** While REQUESTED: the shop must accept by this time, or the fee is refunded. */
+  acceptBy?: string;
   price: TripPrice;
 };
 
@@ -78,6 +82,8 @@ export function readBooking(body: unknown): TripBooking | null {
     dateChangesUsed: typeof body.dateChangesUsed === "number" ? body.dateChangesUsed : 0,
     pendingFeePaise:
       typeof body.pendingFeePaise === "number" ? body.pendingFeePaise : undefined,
+    holdExpiresAt: typeof body.holdExpiresAt === "string" ? body.holdExpiresAt : undefined,
+    acceptBy: typeof body.acceptBy === "string" ? body.acceptBy : undefined,
     price,
   };
 }

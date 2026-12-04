@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { KM_MAX, KM_MIN, PRICE_MAX, PRICE_STEP } from "../lib/search-limits";
 import { startProgress } from "./nav-progress";
-import { useRange } from "./result-range";
+import { inRange, useRange } from "./result-range";
+import { OPEN_DATES, OPEN_FILTERS } from "./results-bar";
 
 /** A filter that is a link: it keeps the rest of the search as it is. */
 export type FilterLink = { label: string; href: string; on: boolean; art?: string };
@@ -45,7 +46,7 @@ export function FilterPanel(props: FilterState) {
       className="sticky top-24 hidden max-h-[calc(100dvh-7rem)] overflow-y-auto rounded-[22px] [scrollbar-width:none] border border-line bg-white p-5 lg:block"
     >
       <PanelHead clearHref={props.clearHref} />
-      <Group label="Vehicle type">
+      <Group label="Show">
         <TypeList types={props.types} />
       </Group>
       <PriceRange {...props} />
@@ -54,121 +55,219 @@ export function FilterPanel(props: FilterState) {
   );
 }
 
-/** Smaller screens: the count, the sort, and a Filters button that opens a sheet. */
-export function FilterSheet({ heading, ...props }: FilterState & { heading: ReactNode }) {
+/**
+ * Smaller screens: the count, how the list is sorted, and tags for the filters that are on.
+ * The filter button in the top bar opens the sheet with sort, price and distance.
+ */
+export function FilterSheet({
+  heading,
+  distances,
+  km: savedKm,
+  unavailable,
+  tags,
+  noun,
+  tabs,
+  ...props
+}: FilterState & {
+  /** The type and Dealers tabs, for tablets, which have no phone top bar. */
+  tabs: { label: string; href: string; on: boolean }[];
+  heading: ReactNode;
+  /** Each result's distance, to count what the sheet will show. */
+  distances: (number | undefined)[];
+  /** The distance in the address, before any drag. */
+  km: number;
+  /** The search failed: no sort note and no tags. */
+  unavailable: boolean;
+  /** One per filter that is on, each with a link that takes it off. */
+  tags: { label: string; href: string }[];
+  /** What the list shows, for the count on the button. */
+  noun: "vehicle" | "dealer";
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const go = useGo(props.params);
+  const { km } = useRange();
   const sort = props.sorts.find((row) => row.on) ?? props.sorts[0];
-  const open = () => dialog.current?.showModal();
+  const close = () => dialog.current?.close();
+  const count = distances.filter((distance) => inRange(distance, km)).length;
+  const active = (props.min || props.max ? 1 : 0) + (savedKm < KM_MAX ? 1 : 0);
+
+  useEffect(() => {
+    const open = () => dialog.current?.showModal();
+    window.addEventListener(OPEN_FILTERS, open);
+    return () => window.removeEventListener(OPEN_FILTERS, open);
+  }, []);
+
   return (
     <div className="lg:hidden">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-lg font-extrabold tracking-tight text-navy">{heading}</h2>
+      <div className="mb-3 hidden items-center gap-2 md:flex">
+        <nav aria-label="Show" className="flex flex-1 flex-wrap gap-2">
+          {tabs.map((tab) => (
+            <Link
+              key={tab.label}
+              href={tab.href}
+              scroll={false}
+              aria-current={tab.on ? "true" : undefined}
+              className={`inline-flex min-h-10 items-center rounded-full border px-4 text-sm font-semibold ${
+                tab.on
+                  ? "border-blue bg-blue text-white"
+                  : "border-line bg-white text-navy"
+              }`}
+            >
+              {tab.label}
+            </Link>
+          ))}
+        </nav>
         <button
           type="button"
-          onClick={open}
-          className="inline-flex min-h-11 items-center gap-1 text-sm font-bold text-blue"
+          onClick={() => dialog.current?.showModal()}
+          className="relative inline-flex min-h-10 items-center gap-2 rounded-full bg-navy px-4 text-sm font-bold text-white"
         >
-          {sort?.label}
           <Glyph className="size-4">
-            <path d="m6 9 6 6 6-6" />
+            <path d="M4 6h16M7 12h10M10 18h4" />
           </Glyph>
+          Filter
+          {active > 0 ? (
+            <span className="flex size-5 items-center justify-center rounded-full bg-[#5fb0ff] text-[11px] font-extrabold text-navy">
+              {active}
+            </span>
+          ) : null}
         </button>
       </div>
-      <button
-        type="button"
-        onClick={open}
-        className="fixed bottom-[calc(5.75rem+env(safe-area-inset-bottom))] left-1/2 z-20 inline-flex min-h-12 -translate-x-1/2 items-center gap-2 rounded-full! bg-navy px-6 text-[0.9375rem] font-bold text-white shadow-[0_10px_24px_rgba(9,20,50,0.35)] md:bottom-6"
-      >
-        <Glyph className="size-5">
-          <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
-          <circle cx="16" cy="7" r="2" />
-          <circle cx="8" cy="17" r="2" />
-        </Glyph>
-        Filters
-      </button>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-lg font-extrabold tracking-tight text-navy">{heading}</h2>
+        {unavailable ? null : (
+          <span className="shrink-0 text-[max(0.8125rem,12px)] font-semibold text-muted">
+            {sort?.label} first
+          </span>
+        )}
+      </div>
+      {!unavailable && tags.length > 0 ? (
+        <ul aria-label="Filters on" className="mt-2 flex flex-wrap gap-1.5">
+          {tags.map((tag) => (
+            <li key={tag.label}>
+              <Link
+                href={tag.href}
+                scroll={false}
+                aria-label={`Remove ${tag.label}`}
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-sky py-1 pr-1.5 pl-3 text-[0.8125rem] font-bold text-blue"
+              >
+                {tag.label}
+                <span className="flex size-6 items-center justify-center rounded-full bg-white">
+                  <Glyph className="size-3.5">
+                    <path d="M6 6l12 12M18 6 6 18" />
+                  </Glyph>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : null}
       <dialog
         ref={dialog}
-        aria-label="Filters"
+        aria-label="Filter"
         // A press on the backdrop lands on the dialog itself.
         onClick={(event) => {
           if (event.target === event.currentTarget) event.currentTarget.close();
         }}
-        className="fixed inset-x-0 top-auto bottom-0 m-0 mx-auto max-h-[88dvh] w-full max-w-lg overflow-y-auto rounded-t-[26px] bg-white text-navy backdrop:bg-navy/55"
+        className="fixed inset-x-0 top-auto bottom-0 m-0 mx-auto max-h-[88dvh] w-full max-w-lg overflow-hidden rounded-t-[26px] bg-white text-navy backdrop:bg-navy/55"
       >
-        <form
-          className="px-4 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
-          onSubmit={(event) => {
-            event.preventDefault();
-            const q = String(new FormData(event.currentTarget).get("q") ?? "").trim();
-            if (q !== props.q) go({ q: q || null });
-            dialog.current?.close();
-          }}
-        >
-          <span
-            aria-hidden="true"
-            className="mx-auto mb-4 block h-1.5 w-11 rounded-full bg-line"
-          />
-          <PanelHead clearHref={props.clearHref} />
-          <div className="max-md:hidden">
-            <Group label="Vehicle type">
-              <TypeList types={props.types} />
-            </Group>
-          </div>
-          <Group label="Sort by">
-            <div className="flex flex-wrap gap-2">
-              {props.sorts.map((row) => (
-                <Link
-                  key={row.label}
-                  href={row.href}
-                  scroll={false}
-                  aria-current={row.on ? "true" : undefined}
-                  className={`inline-flex min-h-10 items-center rounded-full border px-4 text-sm font-semibold ${
-                    row.on
-                      ? "border-[#9fc0fb] bg-sky text-blue"
-                      : "border-[#dfe7f5] text-navy"
-                  }`}
-                >
-                  {row.label}
-                </Link>
-              ))}
-            </div>
-          </Group>
-          <PriceRange {...props} />
-          <DistanceRange {...props} />
-          <Group label="Vehicle or dealer">
-            <input
-              key={props.q}
-              name="q"
-              type="search"
-              aria-label="Search by vehicle or dealer"
-              defaultValue={props.q}
-              placeholder="Search by name"
-              className="w-full"
+        <div className="flex max-h-[88dvh] flex-col">
+          <div className="shrink-0 border-b border-line px-4 pt-2.5 pb-3">
+            <span
+              aria-hidden="true"
+              className="mx-auto mb-2.5 block h-1.5 w-11 rounded-full bg-line"
             />
-          </Group>
-          <button
-            type="submit"
-            className="mt-5 inline-flex min-h-13 w-full items-center justify-center bg-blue px-5 text-base font-bold text-white"
-          >
-            Show vehicles
-          </button>
-        </form>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={close}
+                aria-label="Close"
+                className="-ml-2 inline-flex size-11 items-center justify-center rounded-xl text-muted active:bg-mist"
+              >
+                <Glyph className="size-5">
+                  <path d="M6 6l12 12M18 6 6 18" />
+                </Glyph>
+              </button>
+              <p className="flex-1 text-lg font-extrabold tracking-tight">Filter</p>
+              {active > 0 ? (
+                <Link
+                  href={props.clearHref}
+                  scroll={false}
+                  className="inline-flex min-h-11 items-center text-sm font-bold text-blue"
+                >
+                  Clear all
+                </Link>
+              ) : null}
+            </div>
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-5">
+            <Group label="Sort by">
+              <div className="grid grid-cols-3 gap-2">
+                {props.sorts.map((row) => (
+                  <Link
+                    key={row.label}
+                    href={row.href}
+                    scroll={false}
+                    aria-current={row.on ? "true" : undefined}
+                    className={`flex min-h-16 flex-col items-center justify-center gap-1 rounded-2xl border-[1.5px] px-1 text-center text-[0.8125rem] font-bold ${
+                      row.on ? "border-blue bg-sky text-blue" : "border-line text-navy"
+                    }`}
+                  >
+                    <SortGlyph label={row.label} />
+                    {row.label}
+                  </Link>
+                ))}
+              </div>
+            </Group>
+            <PriceRange {...props} />
+            <DistanceRange {...props} />
+          </div>
+          <div className="shrink-0 border-t border-line bg-white px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+            <button
+              type="button"
+              onClick={close}
+              className="inline-flex min-h-13 w-full items-center justify-center rounded-2xl bg-blue px-5 text-base font-bold text-white"
+            >
+              {count === 0
+                ? `No ${noun}s match`
+                : `Show ${count} ${count === 1 ? noun : `${noun}s`}`}
+            </button>
+          </div>
+        </div>
       </dialog>
     </div>
   );
 }
 
-/** Opens the pick-up date on wide screens, and the search fields on phones. */
-export function ChangeDates({ editHref }: { editHref: string }) {
-  const router = useRouter();
+function SortGlyph({ label }: { label: string }) {
+  return (
+    <Glyph className="size-5">
+      {label === "Lowest price" ? (
+        <path d="M6 4h12M6 9h12M9 4c5.5 0 5.5 10 0 10H6l8.5 7" />
+      ) : label === "Top rated" ? (
+        <path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" />
+      ) : (
+        <>
+          <path d="M12 21s-6.5-5.7-6.5-11a6.5 6.5 0 0 1 13 0c0 5.3-6.5 11-6.5 11z" />
+          <circle cx="12" cy="10" r="2.2" />
+        </>
+      )}
+    </Glyph>
+  );
+}
+
+/** Opens the pick-up date on wide screens, and the date sheet on phones. */
+export function ChangeDates({
+  className = "inline-flex min-h-11 shrink-0 items-center text-sm font-bold text-blue hover:underline",
+}: {
+  className?: string;
+}) {
   return (
     <button
       type="button"
-      className="inline-flex min-h-11 shrink-0 items-center text-sm font-bold text-blue hover:underline"
+      className={className}
       onClick={() => {
         if (!window.matchMedia("(min-width: 48rem)").matches) {
-          router.push(editHref);
+          window.dispatchEvent(new Event(OPEN_DATES));
           return;
         }
         const input = document.querySelector<HTMLInputElement>(
@@ -234,6 +333,10 @@ function TypeList({ types }: { types: FilterLink[] }) {
                   sizes="3rem"
                   className="h-full w-full object-contain mix-blend-multiply"
                 />
+              ) : row.label === "Dealers" ? (
+                <Glyph className="size-5">
+                  <path d="M4 9.5 5.5 4h13L20 9.5M4 9.5h16M4 9.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0M5.5 12v8h13v-8M10 20v-4.5h4V20" />
+                </Glyph>
               ) : (
                 <Glyph className="size-5">
                   <path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" />
@@ -276,10 +379,11 @@ function PriceRange({ params, min, max }: FilterState) {
     });
   return (
     <Group label="Price per day">
-      <div className="flex justify-between text-[0.9375rem] font-extrabold">
-        <span>{rupees(low)}</span>
-        <span>{rupees(high)}</span>
-      </div>
+      <p className="text-[0.9375rem] font-extrabold">
+        {low === 0 && high >= PRICE_MAX
+          ? "Any price"
+          : `${rupees(low)} – ${rupees(high)}`}
+      </p>
       <Track from={low / PRICE_MAX} to={high / PRICE_MAX}>
         <Thumb
           label="Minimum price per day"

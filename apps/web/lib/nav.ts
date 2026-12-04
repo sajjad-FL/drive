@@ -26,29 +26,6 @@ export function navLinks(viewer: Viewer): NavLink[] {
   }
 }
 
-/** Phone bottom tabs. `attention` puts a dot on Account (the licence needs something). */
-export function tabLinks(viewer: Viewer, attention = false): NavLink[] {
-  const explore: NavLink = { href: "/", label: "Explore", icon: "search" };
-  switch (viewer) {
-    case "customer":
-      return [
-        explore,
-        { href: "/account", label: "My trips", icon: "trips" },
-        { href: "/account/me", label: "Account", icon: "profile", dot: attention },
-      ];
-    case "partner":
-      return [explore, { href: "/partner", label: "My shop", icon: "store" }];
-    case "admin":
-      return [explore, { href: "/admin", label: "Admin", icon: "shield" }];
-    default:
-      return [
-        explore,
-        { href: "/partner", label: "For dealers", icon: "store" },
-        { href: "/login", label: "Sign in", icon: "profile" },
-      ];
-  }
-}
-
 /** Where "Account" leads. */
 export function homeOf(viewer: Viewer): string {
   if (viewer === "guest") return "/login";

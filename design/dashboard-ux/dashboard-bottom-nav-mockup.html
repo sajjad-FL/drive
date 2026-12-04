@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>User dashboard and bottom nav UX · v2</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+/* Two neutrals and one accent. Blue is only for the main button and the active dot. */
+:root{--ink:#0f172a;--ink2:#475569;--ink3:#94a3b8;--line:#eceff3;--soft:#f5f6f8;--bg:#fff;--blue:#0755e8}
+*{box-sizing:border-box;margin:0;padding:0}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+body{font-family:Inter,system-ui,sans-serif;background:#eef0f3;color:var(--ink);min-height:100vh;padding:28px 16px 40px;display:flex;flex-direction:column;align-items:center;gap:16px}
+.intro{max-width:720px;text-align:center}
+.intro h1{font-size:22px;font-weight:800}
+.intro p{color:var(--ink2);font-size:14px;margin-top:6px;line-height:1.55}
+.steps{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.steps button{font-size:13px;font-weight:600;border:1px solid #d9dde3;background:#fff;border-radius:999px;padding:8px 14px}
+.steps button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.stage{display:flex;gap:28px;align-items:flex-start;flex-wrap:wrap;justify-content:center}
+.notes{width:320px;max-width:100%;background:#fff;border-radius:20px;padding:20px;border:1px solid var(--line)}
+.notes h2{font-size:16px;font-weight:800;margin-bottom:10px}
+.notes ul{padding-left:18px;display:flex;flex-direction:column;gap:8px;font-size:13.5px;line-height:1.5;color:var(--ink2)}
+.notes b{color:var(--ink)}
+.phone{position:relative;width:375px;max-width:100%;height:780px;background:var(--bg);border-radius:36px;border:10px solid #0b0f17;overflow:hidden;box-shadow:0 30px 60px -24px rgba(15,23,42,.45)}
+.screen{position:absolute;inset:0;overflow-y:auto;scrollbar-width:none;padding-bottom:92px;display:none}
+.screen.on{display:block}
+.pad{padding:0 20px}
+svg{flex-shrink:0}
+
+/* header */
+.top{display:flex;align-items:center;justify-content:space-between;padding:18px 20px 6px}
+.top h1{font-size:28px;font-weight:800;letter-spacing:-.02em}
+.top small{display:block;font-size:13px;color:var(--ink2);font-weight:500;margin-bottom:2px}
+.av{width:40px;height:40px;border-radius:50%;background:var(--soft);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px}
+
+/* "Where to?" box */
+.where{margin:14px 20px 0;display:flex;align-items:center;gap:12px;background:var(--soft);border-radius:16px;padding:0 8px 0 16px;height:56px}
+.where span{flex:1;font-size:17px;font-weight:600;color:var(--ink)}
+.when{display:flex;align-items:center;gap:6px;background:#fff;border-radius:999px;padding:8px 12px;font-size:13px;font-weight:600;box-shadow:0 1px 2px rgba(15,23,42,.08)}
+
+/* shortcuts */
+.short{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 20px 0}
+.sc{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12.5px;font-weight:600}
+.sc i{width:100%;aspect-ratio:1/0.82;border-radius:14px;background:var(--soft);display:flex;align-items:center;justify-content:center;font-style:normal}
+
+.h2{font-size:18px;font-weight:800;margin:26px 20px 10px;display:flex;justify-content:space-between;align-items:baseline}
+.h2 a{font-size:13px;font-weight:600;color:var(--ink2);text-decoration:none}
+
+/* next trip: plain white card */
+.trip{margin:0 20px;border:1px solid var(--line);border-radius:18px;padding:16px}
+.trip .r{display:flex;align-items:center;gap:12px}
+.trip .pic{width:56px;height:56px;border-radius:12px;background:var(--soft);display:flex;align-items:center;justify-content:center}
+.trip b{font-size:16px;display:block}
+.trip small{font-size:13px;color:var(--ink2)}
+.tag{margin-left:auto;font-size:12px;font-weight:600;color:var(--ink2);display:flex;align-items:center;gap:6px;white-space:nowrap}
+.tag i{width:7px;height:7px;border-radius:50%;background:var(--blue)}
+.line{display:flex;align-items:center;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line);font-size:13.5px}
+.line .d{flex:1}
+.line .d small{display:block;font-size:12px;color:var(--ink3)}
+.line .d b{font-size:14px;font-weight:600}
+.line .arr{color:var(--ink3)}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.btn{height:44px;border-radius:12px;background:var(--soft);font-weight:600;font-size:14px;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn.dark{background:var(--ink);color:#fff}
+.btn.blue{background:var(--blue);color:#fff}
+
+/* simple rows */
+.list{margin:0 20px}
+.row{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row .ic{width:40px;height:40px;border-radius:50%;background:var(--soft);display:flex;align-items:center;justify-content:center}
+.row b{font-size:15px;font-weight:600;display:block}
+.row small{font-size:13px;color:var(--ink2)}
+.row .end{margin-left:auto;color:var(--ink3);font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px}
+.row .end.act{color:var(--ink)}
+
+.note{margin:14px 20px 0;display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:13.5px}
+.note b{font-weight:600}
+.note .go{margin-left:auto;font-weight:700;font-size:13px}
+
+/* live */
+.big{font-size:40px;font-weight:800;letter-spacing:-.03em;margin-top:2px}
+.prog{height:4px;border-radius:999px;background:var(--line);margin-top:12px;overflow:hidden}
+.prog i{display:block;height:100%;width:62%;background:var(--ink)}
+
+/* segmented */
+.seg{display:flex;gap:22px;margin:8px 20px 0;border-bottom:1px solid var(--line)}
+.seg button{padding:10px 0;font-size:14px;font-weight:600;color:var(--ink3);border-bottom:2px solid transparent;margin-bottom:-1px}
+.seg button.on{color:var(--ink);border-color:var(--ink)}
+
+/* bottom bar */
+.nav{position:absolute;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:8px 8px 18px;z-index:5}
+.nav button{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;font-weight:600;color:var(--ink3);position:relative;min-height:50px;justify-content:center}
+.nav button.on{color:var(--ink)}
+.nav .dot{position:absolute;top:6px;left:calc(50% + 8px);width:8px;height:8px;border-radius:50%;background:var(--blue);border:2px solid #fff;box-sizing:content-box}
+.bookbar{position:absolute;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 20px 22px;display:flex;align-items:center;gap:12px;z-index:5}
+.bookbar b{font-size:18px;font-weight:800}
+.bookbar small{display:block;font-size:12px;color:var(--ink2)}
+.bookbar .btn{margin-left:auto;padding:0 24px}
+.hint{margin:16px 20px 0;font-size:12px;color:var(--ink2);background:var(--soft);border-radius:12px;padding:10px 12px;line-height:1.45}
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>Dashboard + bottom nav · v2 (minimal)</h1>
+  <p>Black, white and grey, with blue used only for the main button. Home is one big "Where to?" box, 4 shortcuts and your next trip. Nothing else.</p>
+</div>
+<div class="steps" id="steps">
+  <button data-s="home" class="on">Home · trip booked</button>
+  <button data-s="fresh">Home · new user</button>
+  <button data-s="live">Home · on a trip</button>
+  <button data-s="trips">Trips</button>
+  <button data-s="account">Account</button>
+  <button data-s="vehicle">Vehicle page</button>
+</div>
+
+<!-- line icons, one stroke weight, one colour -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></symbol>
+    <symbol id="i-home-f" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="currentColor"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></g></symbol>
+    <symbol id="i-trips" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></g></symbol>
+    <symbol id="i-trips-f" viewBox="0 0 24 24"><path d="M8 2.5a1 1 0 0 1 1 1V4h6v-.5a1 1 0 1 1 2 0V4h1A3 3 0 0 1 21 7v1.5H3V7a3 3 0 0 1 3-3h1v-.5a1 1 0 0 1 1-1zM3 10.5h18V18a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z" fill="currentColor"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></g></symbol>
+    <symbol id="i-user-f" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.5" fill="currentColor"/><path d="M3.5 21c1.6-4.4 4.8-6.5 8.5-6.5s6.9 2.1 8.5 6.5z" fill="currentColor"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></g></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 21s-6.5-5.7-6.5-11a6.5 6.5 0 0 1 13 0c0 5.3-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.2"/></g></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 4h3.5l1.5 4-2 1.5a11 11 0 0 0 6.5 6.5l1.5-2 4 1.5V19a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></symbol>
+    <symbol id="i-scooter" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="17" r="2.5"/><circle cx="18" cy="17" r="2.5"/><path d="M8.5 17h7M15 6h2l1.5 8.5M9 13.5h7l-1-5H8.5"/></g></symbol>
+    <symbol id="i-bike" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="16.5" r="3"/><circle cx="18.5" cy="16.5" r="3"/><path d="M5.5 16.5 9 10h6l3.5 6.5M14 6h2.5l2 4.5M9 10l3 6.5h1"/></g></symbol>
+    <symbol id="i-car" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16v-4l2-5h12l2 5v4M3 16h18v2H3z"/><circle cx="7.5" cy="16" r="1.5"/><circle cx="16.5" cy="16" r="1.5"/></g></symbol>
+    <symbol id="i-store" viewBox="0 0 24 24"><path d="M4 9.5 5.5 4h13L20 9.5M4 9.5h16M4 9.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0M5.5 12v8h13v-8M10 20v-4.5h4V20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-id" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.6-1.4 1.7-2 3-2s2.4.6 3 2M14.5 10h3.5M14.5 13.5h3.5"/></g></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></g></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></g></symbol>
+    <symbol id="i-sos" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 3 2.5 20h19z" stroke-linejoin="round"/><path d="M12 10v4M12 17h.01"/></g></symbol>
+    <symbol id="i-redo" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-out" viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+
+<div class="stage">
+<div class="phone">
+
+  <!-- Home: trip booked -->
+  <div class="screen on" id="s-home">
+    <div class="top"><div><small>Good evening, Rahul</small><h1>Ride anywhere</h1></div><div class="av">RS</div></div>
+    <div class="where"><svg width="22" height="22"><use href="#i-search"/></svg><span>Where to?</span><div class="when"><svg width="15" height="15"><use href="#i-clock"/></svg>Tomorrow</div></div>
+    <div class="short">
+      <div class="sc"><i><svg width="30" height="30"><use href="#i-scooter"/></svg></i>Scooty</div>
+      <div class="sc"><i><svg width="30" height="30"><use href="#i-bike"/></svg></i>Bike</div>
+      <div class="sc"><i><svg width="30" height="30"><use href="#i-car"/></svg></i>Car</div>
+      <div class="sc"><i><svg width="28" height="28"><use href="#i-store"/></svg></i>Dealers</div>
+    </div>
+
+    <div class="h2">Your next trip</div>
+    <div class="trip">
+      <div class="r"><div class="pic"><svg width="30" height="30"><use href="#i-scooter"/></svg></div><div><b>Honda Activa 6G</b><small>Riverside Scooters</small></div><span class="tag"><i></i>In 14 h</span></div>
+      <div class="line"><div class="d"><small>Pick-up</small><b>Sat 5 Dec, 9 AM</b></div><svg class="arr" width="18" height="18"><use href="#i-arrow"/></svg><div class="d" style="text-align:right"><small>Return</small><b>Sun 6 Dec, 9 AM</b></div></div>
+      <div class="btns"><button class="btn"><svg width="17" height="17"><use href="#i-pin"/></svg>Directions</button><button class="btn"><svg width="17" height="17"><use href="#i-phone"/></svg>Call shop</button></div>
+    </div>
+    <div class="note"><svg width="20" height="20"><use href="#i-id"/></svg><b>Licence in review</b><span class="go">View</span></div>
+
+    <div class="h2">Ride again</div>
+    <div class="list">
+      <div class="row"><div class="ic"><svg width="22" height="22"><use href="#i-bike"/></svg></div><div><b>Bajaj Pulsar 150</b><small>Hill Riders · 22 Nov</small></div><span class="end act"><svg width="16" height="16"><use href="#i-redo"/></svg>Rebook</span></div>
+      <div class="row"><div class="ic"><svg width="22" height="22"><use href="#i-scooter"/></svg></div><div><b>TVS Jupiter</b><small>Riverside Scooters · 30 Oct</small></div><span class="end act"><svg width="16" height="16"><use href="#i-redo"/></svg>Rebook</span></div>
+    </div>
+  </div>
+
+  <!-- Home: new user -->
+  <div class="screen" id="s-fresh">
+    <div class="top"><div><small>Welcome, Rahul</small><h1>Ride anywhere</h1></div><div class="av">RS</div></div>
+    <div class="where"><svg width="22" height="22"><use href="#i-search"/></svg><span>Where to?</span><div class="when"><svg width="15" height="15"><use href="#i-clock"/></svg>Tomorrow</div></div>
+    <div class="short">
+      <div class="sc"><i><svg width="30" height="30"><use href="#i-scooter"/></svg></i>Scooty</div>
+      <div class="sc"><i><svg width="30" height="30"><use href="#i-bike"/></svg></i>Bike</div>
+      <div class="sc"><i><svg width="30" height="30"><use href="#i-car"/></svg></i>Car</div>
+      <div class="sc"><i><svg width="28" height="28"><use href="#i-store"/></svg></i>Dealers</div>
+    </div>
+    <div class="h2">Before your first ride</div>
+    <div class="trip">
+      <div class="r"><div class="pic"><svg width="26" height="26"><use href="#i-id"/></svg></div><div><b>Add your driving licence</b><small>Shops check it at pick-up. Takes 1 minute.</small></div></div>
+      <div class="btns" style="grid-template-columns:1fr"><button class="btn dark">Add licence</button></div>
+    </div>
+    <div class="h2">How it works</div>
+    <div class="list">
+      <div class="row"><div class="ic"><b>1</b></div><div><b>Pick dates and a vehicle</b><small>From local shops near you</small></div></div>
+      <div class="row"><div class="ic"><b>2</b></div><div><b>Book, pay at the shop</b><small>Cash or UPI at pick-up</small></div></div>
+      <div class="row"><div class="ic"><b>3</b></div><div><b>Ride and return on time</b><small>Same shop, same fuel</small></div></div>
+    </div>
+  </div>
+
+  <!-- Home: on a trip -->
+  <div class="screen" id="s-live">
+    <div class="top"><div><small>Enjoy the ride, Rahul</small><h1>On a trip</h1></div><div class="av">RS</div></div>
+    <div class="trip" style="margin-top:14px">
+      <div class="r"><div class="pic"><svg width="30" height="30"><use href="#i-scooter"/></svg></div><div><b>Honda Activa 6G</b><small>Return to Riverside Scooters</small></div></div>
+      <div style="margin-top:16px"><small style="color:var(--ink2);font-size:13px">Time left · return by Sun 9 AM</small><div class="big">5 h 42 min</div><div class="prog"><i></i></div></div>
+      <div class="btns"><button class="btn"><svg width="17" height="17"><use href="#i-pin"/></svg>Shop route</button><button class="btn dark"><svg width="17" height="17"><use href="#i-phone"/></svg>Call shop</button></div>
+    </div>
+    <div class="h2">Need help?</div>
+    <div class="list">
+      <div class="row"><div class="ic"><svg width="20" height="20"><use href="#i-help"/></svg></div><div><b>Breakdown or flat tyre</b><small>Call the shop first</small></div><span class="end"><svg width="18" height="18"><use href="#i-chev"/></svg></span></div>
+      <div class="row"><div class="ic"><svg width="20" height="20"><use href="#i-sos"/></svg></div><div><b>Emergency</b><small>Police, ambulance, fire</small></div><span class="end act">Call 112</span></div>
+    </div>
+  </div>
+
+  <!-- Trips -->
+  <div class="screen" id="s-trips">
+    <div class="top"><h1>Trips</h1></div>
+    <div class="seg"><button class="on">Upcoming</button><button>Past</button><button>Cancelled</button></div>
+    <div class="trip" style="margin-top:16px">
+      <div class="r"><div class="pic"><svg width="30" height="30"><use href="#i-scooter"/></svg></div><div><b>Honda Activa 6G</b><small>Riverside Scooters</small></div><span class="tag"><i></i>Confirmed</span></div>
+      <div class="line"><div class="d"><small>Pick-up</small><b>Sat 5 Dec, 9 AM</b></div><svg class="arr" width="18" height="18"><use href="#i-arrow"/></svg><div class="d" style="text-align:right"><small>Return</small><b>Sun 6 Dec, 9 AM</b></div></div>
+      <div class="btns"><button class="btn"><svg width="17" height="17"><use href="#i-pin"/></svg>Directions</button><button class="btn">View booking</button></div>
+    </div>
+    <div class="h2">Earlier</div>
+    <div class="list">
+      <div class="row"><div class="ic"><svg width="22" height="22"><use href="#i-bike"/></svg></div><div><b>Bajaj Pulsar 150</b><small>22 Nov · ₹900</small></div><span class="end act"><svg width="16" height="16"><use href="#i-redo"/></svg>Rebook</span></div>
+      <div class="row"><div class="ic"><svg width="22" height="22"><use href="#i-scooter"/></svg></div><div><b>TVS Jupiter</b><small>30 Oct · ₹500</small></div><span class="end act"><svg width="16" height="16"><use href="#i-redo"/></svg>Rebook</span></div>
+    </div>
+  </div>
+
+  <!-- Account -->
+  <div class="screen" id="s-account">
+    <div class="top"><div><h1>Rahul Sharma</h1><small style="margin-top:2px">+91 98••• ••210</small></div><div class="av" style="width:56px;height:56px;font-size:18px">RS</div></div>
+    <div class="short" style="grid-template-columns:repeat(3,1fr)">
+      <div class="sc"><i style="aspect-ratio:auto;padding:14px 0;flex-direction:column;gap:4px"><svg width="22" height="22"><use href="#i-help"/></svg></i>Help</div>
+      <div class="sc"><i style="aspect-ratio:auto;padding:14px 0"><svg width="22" height="22"><use href="#i-trips"/></svg></i>Trips</div>
+      <div class="sc"><i style="aspect-ratio:auto;padding:14px 0"><svg width="22" height="22"><use href="#i-id"/></svg></i>Licence</div>
+    </div>
+    <div class="list" style="margin-top:12px">
+      <div class="row"><div class="ic"><svg width="20" height="20"><use href="#i-id"/></svg></div><div><b>Driving licence</b><small>In review</small></div><span class="end"><svg width="18" height="18"><use href="#i-chev"/></svg></span></div>
+      <div class="row"><div class="ic"><svg width="20" height="20"><use href="#i-gear"/></svg></div><div><b>Settings</b><small>Your details</small></div><span class="end"><svg width="18" height="18"><use href="#i-chev"/></svg></span></div>
+      <div class="row"><div class="ic"><svg width="20" height="20"><use href="#i-help"/></svg></div><div><b>Help and contact</b></div><span class="end"><svg width="18" height="18"><use href="#i-chev"/></svg></span></div>
+      <div class="row"><div class="ic"><svg width="20" height="20"><use href="#i-store"/></svg></div><div><b>Rent out your vehicles</b><small>For shop owners</small></div><span class="end"><svg width="18" height="18"><use href="#i-chev"/></svg></span></div>
+      <div class="row"><div class="ic"><svg width="20" height="20"><use href="#i-out"/></svg></div><div><b>Sign out</b></div></div>
+    </div>
+  </div>
+
+  <!-- Vehicle page -->
+  <div class="screen" id="s-vehicle">
+    <div class="top" style="padding-top:14px"><button class="av"><svg width="20" height="20"><use href="#i-back"/></svg></button></div>
+    <div style="height:200px;margin:8px 20px 0;border-radius:18px;background:var(--soft);display:flex;align-items:center;justify-content:center"><svg width="110" height="110" style="color:var(--ink2)"><use href="#i-scooter"/></svg></div>
+    <div class="pad" style="margin-top:16px"><b style="font-size:22px">Honda Activa 6G</b><p style="color:var(--ink2);font-size:14px;margin-top:4px">Riverside Scooters · 2.1 km</p></div>
+    <div class="hint">On vehicle and booking pages the tabs step aside for the Book bar, so there is only one bar at the bottom.</div>
+  </div>
+
+  <nav class="nav" id="nav">
+    <button data-s="home" class="on"><svg width="24" height="24"><use href="#i-home-f"/></svg>Home</button>
+    <button data-s="search"><svg width="24" height="24"><use href="#i-search"/></svg>Search</button>
+    <button data-s="trips"><svg width="24" height="24"><use href="#i-trips"/></svg>Trips<i class="dot" id="tdot"></i></button>
+    <button data-s="account"><svg width="24" height="24"><use href="#i-user"/></svg>Account</button>
+  </nav>
+  <div class="bookbar" id="bookbar" style="display:none"><div><b>₹500</b><small>1 day · pay at the shop</small></div><button class="btn blue">Book</button></div>
+</div>
+
+<div class="notes">
+  <h2>What changed from v1</h2>
+  <ul>
+    <li><b>Almost no colour</b>: black, white and grey. Blue only on the main action and a small dot.</li>
+    <li><b>Line icons</b> instead of emoji; the active tab gets a filled icon.</li>
+    <li><b>Home is short</b>: one "Where to?" box (tap it for place and dates), 4 shortcuts, your next trip, and Ride again.</li>
+    <li><b>Bottom bar</b>: Home · Search · Trips · Account. A small dot on Trips when a trip is coming up. Replaces the hamburger menu on phones; desktop unchanged.</li>
+    <li>Signed out, Trips and Account become <b>Help</b> and <b>Sign in</b>.</li>
+  </ul>
+</div>
+</div>
+
+<script>
+const screens=[...document.querySelectorAll('.screen')];
+const navBtns=[...document.querySelectorAll('#nav button')];
+const steps=[...document.querySelectorAll('#steps button')];
+const icons={home:'i-home',search:'i-search',trips:'i-trips',account:'i-user'};
+const filled={home:'i-home-f',search:'i-search',trips:'i-trips-f',account:'i-user-f'};
+function tab(on){navBtns.forEach(b=>{const s=b.dataset.s;b.classList.toggle('on',s===on);b.querySelector('use').setAttribute('href','#'+(s===on?filled[s]:icons[s]))})}
+function show(s){
+  screens.forEach(x=>x.classList.toggle('on',x.id==='s-'+s));
+  const v=s==='vehicle';
+  document.getElementById('nav').style.display=v?'none':'grid';
+  document.getElementById('bookbar').style.display=v?'flex':'none';
+  document.getElementById('tdot').style.display=s==='fresh'?'none':'block';
+  tab({home:'home',fresh:'home',live:'home',trips:'trips',account:'account'}[s]);
+  steps.forEach(b=>b.classList.toggle('on',b.dataset.s===s));
+}
+steps.forEach(b=>b.onclick=()=>show(b.dataset.s));
+navBtns.forEach(b=>b.onclick=()=>{ if(b.dataset.s==='search'){tab('search');return} show(b.dataset.s)});
+</script>
+</body>
+</html>

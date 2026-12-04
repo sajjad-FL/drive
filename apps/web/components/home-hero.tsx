@@ -16,30 +16,33 @@ const TOWN = TOWNS[0];
 export function PhotoHero({ children }: { children: ReactNode }) {
   return (
     <div>
-      <PhotoBanner full>
-        <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-5 pt-[8.125rem] pb-20 sm:px-6 md:pt-14 md:pb-24 lg:px-8">
-          <div className="flex flex-col gap-3">
+      <PhotoBanner full cover>
+        <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-5 pt-7 pb-16 sm:px-6 md:pt-14 md:pb-24 lg:px-8">
+          <div className="flex flex-col gap-2.5 sm:gap-3">
             <p className="text-xs font-bold tracking-[0.16em] text-[#9db9f5] uppercase">
               {TOWN.name} · Verified dealers
             </p>
-            <h1 className="max-w-xl text-[2.25rem] text-balance leading-[1.05] font-black tracking-tight text-white italic sm:text-[3.375rem]">
+            <h1 className="max-w-xl text-[1.875rem] text-balance leading-[1.08] font-black tracking-tight text-white italic sm:text-[3.375rem]">
               Book your{" "}
-              <span className="bg-linear-to-r from-[#5fb0ff] to-[#2d7dff] bg-clip-text box-decoration-clone pr-1 text-transparent">
+              <span className="bg-linear-to-r from-[#74bdff] to-[#4a90ff] bg-clip-text box-decoration-clone pr-1 text-transparent">
                 {CARS_ENABLED ? "car, bike or scooty" : "bike or scooty"}
               </span>
             </h1>
             <p className="max-w-lg text-[0.9375rem] leading-6 text-white/90 sm:text-lg">
-              From trusted dealers in {TOWN.name}. Pay the booking fee in the app and the
-              rest at pickup.
+              From trusted dealers in {TOWN.name}. Booking is free. The dealer calls you
+              to confirm, and you pay them directly.
             </p>
           </div>
-          <BannerBadges
-            items={[
-              { icon: <BannerGlyph name="shield" />, label: "Trusted Dealers" },
-              { icon: <BannerGlyph name="bolt" />, label: "Instant Booking" },
-              { icon: <BannerGlyph name="rupee" />, label: "Best Prices" },
-            ]}
-          />
+          {/* Phones: the badges give way so the search card shows on the first screen. */}
+          <div className="max-sm:hidden">
+            <BannerBadges
+              items={[
+                { icon: <BannerGlyph name="shield" />, label: "Trusted Dealers" },
+                { icon: <BannerGlyph name="bolt" />, label: "Instant Booking" },
+                { icon: <BannerGlyph name="rupee" />, label: "Best Prices" },
+              ]}
+            />
+          </div>
         </div>
       </PhotoBanner>
       <div className="relative z-10 -mt-12 md:-mt-14">{children}</div>
@@ -149,7 +152,16 @@ export async function VehicleTypes() {
                   <span
                     className={`mt-3 inline-flex size-9 items-center justify-center rounded-xl text-white ${tile.button}`}
                   >
-                    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 24 24"
+                      className="size-5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={2}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
                       <path d="M5 12h14M13 6l6 6-6 6" />
                     </svg>
                   </span>

@@ -18,11 +18,14 @@ export function LicenceForm({
   cars,
   consent,
   name: savedName,
+  next,
 }: {
   cars: boolean;
   consent: string;
   /** The name given before, if any. */
   name: string;
+  /** The vehicle page the customer came from, to go back to the booking after the upload. */
+  next?: string;
 }) {
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
@@ -44,9 +47,19 @@ export function LicenceForm({
           valid on the return day.
         </p>
         <div className="mt-2 flex flex-wrap justify-center gap-2">
+          {next ? (
+            <Link
+              href={next}
+              className="inline-flex min-h-11 items-center rounded-xl bg-blue px-5 text-sm font-bold text-white"
+            >
+              Back to your booking
+            </Link>
+          ) : null}
           <Link
             href="/account"
-            className="inline-flex min-h-11 items-center rounded-xl bg-blue px-5 text-sm font-bold text-white"
+            className={`inline-flex min-h-11 items-center rounded-xl px-5 text-sm font-bold ${
+              next ? "bg-sky text-blue" : "bg-blue text-white"
+            }`}
           >
             Back to your account
           </Link>
