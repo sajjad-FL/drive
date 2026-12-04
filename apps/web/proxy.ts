@@ -2,6 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { accessSecret, allows, homeFor, readAccessToken } from "./lib/access";
 import { idFromSlug } from "./lib/listing";
 import { API_URL } from "./lib/api-url";
+import { refreshSession } from "./lib/api";
+import { applySession, dropSession } from "./lib/session";
 
 const AREAS = ["account", "partner", "admin"] as const;
 
@@ -24,20 +26,50 @@ export async function proxy(request: NextRequest) {
   }
 
   if (!area) return NextResponse.next();
+  if (!session && refresh && request.method !== "GET" && request.method !== "HEAD") {
+    // A form post (server action) can't follow a redirect to /session/refresh without
+    // losing its body, so renew the session here and let the post go through.
+    return refreshInPlace(request, refresh, path);
+  }
   if (!session && refresh) {
     const url = new URL("/session/refresh", request.url);
-    url.searchParams.set("next", path);
+    url.searchParams.set("next", path + request.nextUrl.search);
     return NextResponse.redirect(url);
   }
   if (!session) {
     const url = new URL("/login", request.url);
-    url.searchParams.set("next", path);
+    url.searchParams.set("next", path + request.nextUrl.search);
     return NextResponse.redirect(url);
   }
   if (!allows(session.role, area)) {
     return NextResponse.redirect(new URL(homeFor(session.role), request.url));
   }
   return NextResponse.next();
+}
+
+async function refreshInPlace(request: NextRequest, refresh: string, path: string) {
+  const origin = `${request.headers.get("x-forwarded-proto") ?? request.nextUrl.protocol.replace(":", "")}://${request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? request.nextUrl.host}`;
+  const restored = await refreshSession(refresh, origin);
+  if (!restored.ok) {
+    const url = new URL("/login", request.url);
+    url.searchParams.set("next", path + request.nextUrl.search);
+    return dropSession(NextResponse.redirect(url, 303));
+  }
+  const tokens = restored.data;
+  const headers = new Headers(request.headers);
+  const others = request.cookies
+    .getAll()
+    .filter((cookie) => cookie.name !== "dk_access" && cookie.name !== "dk_refresh")
+    .map((cookie) => `${cookie.name}=${encodeURIComponent(cookie.value)}`);
+  headers.set(
+    "cookie",
+    [
+      ...others,
+      `dk_access=${encodeURIComponent(tokens.accessToken)}`,
+      `dk_refresh=${encodeURIComponent(tokens.refreshToken)}`,
+    ].join("; "),
+  );
+  return applySession(NextResponse.next({ request: { headers } }), tokens);
 }
 
 async function listingGate(request: NextRequest) {

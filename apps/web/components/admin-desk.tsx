@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {
   decideDispute,
@@ -11,6 +11,7 @@ import {
   type ActionResult,
 } from "../app/admin/actions";
 import type { AdminDesk, DeskBooking, DeskCase, DeskSettings } from "../lib/admin-desk";
+import type { AdminSection } from "../lib/admin-sections";
 import { Meter } from "./desk-frame";
 import { formatPaise, kolkataLabel } from "../lib/when";
 
@@ -19,49 +20,105 @@ const buttonClass =
 const quietClass =
   "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-line bg-white px-5 text-[0.9375rem] font-semibold text-navy hover:border-sky-line disabled:opacity-60";
 const inputClass = "w-full";
+const softPanelClass = "rounded-2xl border border-line bg-mist/70 p-4";
 
 type RuleKey = Exclude<keyof DeskSettings, "carsEnabled" | "documentWarnDays">;
+type Rule = { key: RuleKey; label: string };
 
-const rules: { key: RuleKey; label: string }[] = [
-  { key: "bookingFeeBps", label: "Booking fee, basis points" },
-  { key: "paymentHoldMinutes", label: "Payment hold, minutes" },
-  { key: "partnerAcceptMinutes", label: "Partner accept, minutes" },
-  { key: "bookingGapMinutes", label: "Gap between bookings, minutes" },
+const settingsGroups: { title: string; detail: string; rules: Rule[] }[] = [
   {
-    key: "fullRefundCancelHours",
-    label: "Full refund when cancelled at least this many hours before pickup",
+    title: "Booking and payments",
+    detail: "Pricing, payment holds, availability gaps, and cancellation policy.",
+    rules: [
+      { key: "bookingFeeBps", label: "Booking fee, basis points" },
+      { key: "paymentHoldMinutes", label: "Payment hold, minutes" },
+      { key: "bookingGapMinutes", label: "Gap between bookings, minutes" },
+      {
+        key: "fullRefundCancelHours",
+        label: "Full-refund cancellation window, hours",
+      },
+      {
+        key: "lateCancelKeepFeeBps",
+        label: "Late-cancel fee kept, basis points",
+      },
+      { key: "deliveryFeePerKmPaise", label: "Delivery fee per kilometre, paise" },
+    ],
   },
   {
-    key: "lateCancelKeepFeeBps",
-    label: "Share of the fee kept on a late cancel, basis points",
+    title: "Trip operations",
+    detail: "Response windows, handover checks, date changes, and breakdown support.",
+    rules: [
+      { key: "partnerAcceptMinutes", label: "Partner acceptance window, minutes" },
+      { key: "noShowAfterHours", label: "No-show window, hours" },
+      {
+        key: "freeDateChangeMinHours",
+        label: "Minimum notice for a free date change, hours",
+      },
+      { key: "freeDateChangeCount", label: "Free date changes" },
+      { key: "breakdownCallMinutes", label: "Breakdown callback window, minutes" },
+      { key: "breakdownFixHours", label: "Breakdown resolution window, hours" },
+      { key: "handoverPhotoMin", label: "Minimum handover photos" },
+    ],
   },
-  { key: "noShowAfterHours", label: "No-show after this many hours" },
   {
-    key: "freeDateChangeMinHours",
-    label: "Free date change when at least this many hours before pickup",
+    title: "Communication and privacy",
+    detail: "Customer reminders, partner responses, and private-document retention.",
+    rules: [
+      { key: "pickupReminderHours", label: "Pickup reminder, hours" },
+      { key: "readyReplyMinutes", label: "Ready reply window, minutes" },
+      { key: "idDocumentRetentionDays", label: "ID document retention, days" },
+    ],
   },
-  { key: "freeDateChangeCount", label: "Free date changes" },
-  { key: "breakdownCallMinutes", label: "Breakdown call, minutes" },
-  { key: "breakdownFixHours", label: "Breakdown fix, hours" },
-  { key: "deliveryFeePerKmPaise", label: "Delivery fee per kilometre, paise" },
-  { key: "pickupReminderHours", label: "Pickup reminder, hours" },
-  { key: "readyReplyMinutes", label: "Ready reply, minutes" },
-  { key: "handoverPhotoMin", label: "Handover photos" },
-  { key: "idDocumentRetentionDays", label: "ID document retention, days" },
 ];
 
-export function AdminDeskView({ desk }: { desk: AdminDesk }) {
+const rules = settingsGroups.flatMap((group) => group.rules);
+
+export function AdminSectionView({
+  desk,
+  section,
+}: {
+  desk: AdminDesk;
+  section: AdminSection;
+}) {
+  const view = {
+    queue: <Queue desk={desk} />,
+    today: <Today desk={desk} />,
+    bookings: <Bookings desk={desk} />,
+    disputes: <Cases desk={desk} />,
+    refunds: <Refunds desk={desk} />,
+    coupons: <Coupons desk={desk} />,
+    settings: <SettingsForm settings={desk.settings} />,
+    audit: <Audits desk={desk} />,
+    reports: <Reports desk={desk} />,
+  } satisfies Record<AdminSection, ReactNode>;
+  return <div className="admin-dashboard">{view[section]}</div>;
+}
+
+function SectionHeading({
+  eyebrow,
+  title,
+  detail,
+  count,
+}: {
+  eyebrow: string;
+  title: string;
+  detail?: string;
+  count?: number;
+}) {
   return (
-    <div className="flex flex-col gap-10">
-      <Queue desk={desk} />
-      <Today desk={desk} />
-      <Bookings desk={desk} />
-      <Cases desk={desk} />
-      <Refunds desk={desk} />
-      <Coupons desk={desk} />
-      <SettingsForm settings={desk.settings} />
-      <Audits desk={desk} />
-      <Reports desk={desk} />
+    <div className="flex items-start justify-between gap-4">
+      <div className="flex min-w-0 flex-col gap-1">
+        <p className="text-[11px] font-bold tracking-[0.14em] text-blue uppercase">
+          {eyebrow}
+        </p>
+        <h2 className="text-xl! font-extrabold! tracking-tight text-navy">{title}</h2>
+        {detail ? <p className="text-sm leading-6 text-muted">{detail}</p> : null}
+      </div>
+      {count !== undefined ? (
+        <span className="inline-flex min-w-8 items-center justify-center rounded-full bg-sky px-2.5 py-1 text-sm font-bold text-blue">
+          {count}
+        </span>
+      ) : null}
     </div>
   );
 }
@@ -72,15 +129,35 @@ function Queue({ desk }: { desk: AdminDesk }) {
   // Its vehicles show to customers straight after.
   return (
     <section id="queue" className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <h2 className="text-xl font-extrabold tracking-tight text-navy">Dealers to approve</h2>
-        <p className="text-sm leading-6 text-muted">
-          Check the shop&apos;s papers on WhatsApp first. Once you approve a dealer, all their
-          vehicles show to customers.
-        </p>
-      </div>
+      <SectionHeading
+        eyebrow="Approval queue"
+        title="Dealers to approve"
+        detail="Check the shop’s papers on WhatsApp before making a decision."
+        count={desk.partners.length}
+      />
       {desk.partners.length === 0 ? (
-        <p className="text-[0.9375rem] leading-7 text-navy">No dealers are waiting.</p>
+        <div className={`${softPanelClass} flex items-center gap-3`}>
+          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-ok-soft text-ok">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              className="size-5"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.25"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="m6 12 4 4 8-8" />
+            </svg>
+          </span>
+          <div>
+            <p className="font-bold text-navy">Queue cleared</p>
+            <p className="text-sm leading-6 text-muted">
+              No dealer applications need review.
+            </p>
+          </div>
+        </div>
       ) : null}
       {desk.partners.map((partner) => (
         <ReviewCard
@@ -109,7 +186,7 @@ function ReviewCard({
   const form = useForm();
   return (
     <form
-      className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-4 shadow-[0_4px_16px_rgba(9,38,91,0.05)] sm:p-5"
+      className={`${softPanelClass} flex flex-col gap-3`}
       onSubmit={(event) => {
         event.preventDefault();
         // The clicked button carries the decision; FormData only includes it
@@ -136,24 +213,28 @@ function ReviewCard({
         Reason
         <input className={inputClass} name="reason" />
       </label>
-      <button
-        type="submit"
-        name="decision"
-        value="approve"
-        className={buttonClass}
-        disabled={form.pending} aria-busy={form.pending}
-      >
-        Approve
-      </button>
-      <button
-        type="submit"
-        name="decision"
-        value="reject"
-        className={quietClass}
-        disabled={form.pending} aria-busy={form.pending}
-      >
-        Reject
-      </button>
+      <div className="grid grid-cols-2 gap-3">
+        <button
+          type="submit"
+          name="decision"
+          value="approve"
+          className={buttonClass}
+          disabled={form.pending}
+          aria-busy={form.pending}
+        >
+          Approve
+        </button>
+        <button
+          type="submit"
+          name="decision"
+          value="reject"
+          className={quietClass}
+          disabled={form.pending}
+          aria-busy={form.pending}
+        >
+          Reject
+        </button>
+      </div>
       <FormNote error={form.error} note={form.note} />
     </form>
   );
@@ -167,18 +248,48 @@ function Today({ desk }: { desk: AdminDesk }) {
     desk.todayReturnIds.includes(booking.id),
   );
   return (
-    <section id="today" className="flex flex-col gap-3">
-      <h2 className="text-xl font-extrabold tracking-tight text-navy">Today</h2>
-      <h3 className="text-lg font-bold text-navy">Pickups</h3>
-      {pickups.length === 0 ? <p className="text-[0.9375rem] leading-7 text-navy">No pickups today.</p> : null}
-      {pickups.map((booking) => (
-        <BookingLine key={booking.id} desk={desk} booking={booking} />
-      ))}
-      <h3 className="text-lg font-bold text-navy">Returns</h3>
-      {returns.length === 0 ? <p className="text-[0.9375rem] leading-7 text-navy">No returns today.</p> : null}
-      {returns.map((booking) => (
-        <BookingLine key={`return-${booking.id}`} desk={desk} booking={booking} />
-      ))}
+    <section id="today" className="flex flex-col gap-4">
+      <SectionHeading
+        eyebrow="Daily schedule"
+        title="Today"
+        detail="Pickups and returns in India Standard Time."
+        count={pickups.length + returns.length}
+      />
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
+        <div className={softPanelClass}>
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <h3 className="font-bold text-navy">Pickups</h3>
+            <span className="text-xs font-bold text-blue">{pickups.length}</span>
+          </div>
+          {pickups.length === 0 ? (
+            <p className="text-sm leading-6 text-muted">No pickups today.</p>
+          ) : null}
+          <div className="flex flex-col gap-3">
+            {pickups.map((booking) => (
+              <BookingLine key={booking.id} desk={desk} booking={booking} compact />
+            ))}
+          </div>
+        </div>
+        <div className={softPanelClass}>
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <h3 className="font-bold text-navy">Returns</h3>
+            <span className="text-xs font-bold text-blue">{returns.length}</span>
+          </div>
+          {returns.length === 0 ? (
+            <p className="text-sm leading-6 text-muted">No returns today.</p>
+          ) : null}
+          <div className="flex flex-col gap-3">
+            {returns.map((booking) => (
+              <BookingLine
+                key={`return-${booking.id}`}
+                desk={desk}
+                booking={booking}
+                compact
+              />
+            ))}
+          </div>
+        </div>
+      </div>
     </section>
   );
 }
@@ -187,35 +298,82 @@ function Bookings({ desk }: { desk: AdminDesk }) {
   const waiting = desk.bookings.filter((booking) => booking.status === "REQUESTED");
   return (
     <section id="bookings" className="flex flex-col gap-4">
-      <h2 className="text-xl font-extrabold tracking-tight text-navy">Unanswered requests</h2>
-      {waiting.length === 0 ? <p className="text-[0.9375rem] leading-7 text-navy">No request is waiting.</p> : null}
-      {waiting.map((booking) => (
-        <article key={booking.id} className="text-[0.9375rem] leading-7 text-navy">
-          <BookingLine desk={desk} booking={booking} />
-          <p>
-            {booking.acceptBy
-              ? `Accept by ${kolkataLabel(booking.acceptBy)}`
-              : "Accept time is not set."}
-          </p>
-        </article>
-      ))}
-      <h2 className="text-xl font-extrabold tracking-tight text-navy">All bookings</h2>
-      {desk.bookings.length === 0 ? <p className="text-[0.9375rem] leading-7 text-navy">No bookings yet.</p> : null}
-      {desk.bookings.map((booking) => (
-        <details key={booking.id} className="rounded-2xl border border-line bg-white p-4 shadow-[0_4px_16px_rgba(9,38,91,0.05)]">
-          <summary className="cursor-pointer text-lg">
-            <BookingLine desk={desk} booking={booking} />
-          </summary>
-          <ol className="mt-3 flex flex-col gap-2">
-            {booking.history.map((event, index) => (
-              <li key={`${booking.id}-${index}`} className="text-[0.9375rem] leading-7 text-navy">
-                {event.from ?? "Start"} → {event.to} · {kolkataLabel(event.at)}
-                {event.reason ? ` · ${event.reason}` : ""}
-              </li>
-            ))}
-          </ol>
-        </details>
-      ))}
+      <SectionHeading
+        eyebrow="Live operations"
+        title="Bookings"
+        detail="Track active requests and inspect the complete status history."
+        count={desk.bookings.length}
+      />
+      <div className="rounded-2xl border border-[#fde3a7] bg-[#fffaf0] p-4">
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <h3 className="font-bold text-navy">Awaiting partner response</h3>
+          <span className="rounded-full bg-[#fff0c7] px-2.5 py-1 text-xs font-bold text-[#a16207]">
+            {waiting.length}
+          </span>
+        </div>
+        {waiting.length === 0 ? (
+          <p className="text-sm leading-6 text-muted">No request is waiting.</p>
+        ) : null}
+        <div className="grid gap-3 lg:grid-cols-2">
+          {waiting.map((booking) => (
+            <article
+              key={booking.id}
+              className="rounded-xl border border-[#f4d791] bg-white p-3"
+            >
+              <BookingLine desk={desk} booking={booking} />
+              <p className="mt-2 text-sm font-semibold text-[#a16207]">
+                {booking.acceptBy
+                  ? `Accept by ${kolkataLabel(booking.acceptBy)}`
+                  : "Accept time is not set."}
+              </p>
+            </article>
+          ))}
+        </div>
+      </div>
+      <h3 className="mt-1 text-base font-bold text-navy">All bookings</h3>
+      {desk.bookings.length === 0 ? (
+        <p className="text-[0.9375rem] leading-7 text-navy">No bookings yet.</p>
+      ) : null}
+      <div className="flex flex-col gap-2">
+        {desk.bookings.map((booking) => (
+          <details
+            key={booking.id}
+            className="group rounded-2xl border border-line bg-white open:border-sky-line open:bg-mist/40"
+          >
+            <summary className="flex cursor-pointer list-none items-center gap-3 p-4 [&::-webkit-details-marker]:hidden">
+              <div className="min-w-0 flex-1">
+                <BookingLine desk={desk} booking={booking} />
+              </div>
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                className="size-5 shrink-0 text-muted transition-transform group-open:rotate-180"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </summary>
+            <ol className="mx-4 mb-4 flex flex-col gap-2 border-t border-line pt-4">
+              {booking.history.map((event, index) => (
+                <li
+                  key={`${booking.id}-${index}`}
+                  className="flex gap-3 text-sm leading-6 text-navy"
+                >
+                  <span className="mt-2 size-2 shrink-0 rounded-full bg-blue" />
+                  <span>
+                    {event.from ?? "Start"} → {event.to} · {kolkataLabel(event.at)}
+                    {event.reason ? ` · ${event.reason}` : ""}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </details>
+        ))}
+      </div>
     </section>
   );
 }
@@ -223,9 +381,19 @@ function Bookings({ desk }: { desk: AdminDesk }) {
 function Cases({ desk }: { desk: AdminDesk }) {
   return (
     <section id="cases" className="flex flex-col gap-4">
-      <h2 className="text-xl font-extrabold tracking-tight text-navy">Incidents and disputes</h2>
+      <SectionHeading
+        eyebrow="Case management"
+        title="Incidents and disputes"
+        detail="Review trip evidence and close open decisions."
+        count={desk.cases.length}
+      />
       {desk.cases.length === 0 ? (
-        <p className="text-[0.9375rem] leading-7 text-navy">No incidents or disputes.</p>
+        <div className={softPanelClass}>
+          <p className="font-bold text-navy">No active cases</p>
+          <p className="mt-1 text-sm leading-6 text-muted">
+            Incidents and disputes will appear here.
+          </p>
+        </div>
       ) : null}
       {desk.cases.map((item) => (
         <CaseCard key={item.bookingId} desk={desk} item={item} />
@@ -238,7 +406,7 @@ function CaseCard({ desk, item }: { desk: AdminDesk; item: DeskCase }) {
   const form = useForm();
   const booking = desk.bookings.find((row) => row.id === item.bookingId);
   return (
-    <article className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-4 shadow-[0_4px_16px_rgba(9,38,91,0.05)] sm:p-5">
+    <article className={`${softPanelClass} flex flex-col gap-4`}>
       <h3 className="text-lg font-bold text-navy">
         {booking ? vehicleName(desk, booking.vehicleId) : item.bookingId}
       </h3>
@@ -255,7 +423,7 @@ function CaseCard({ desk, item }: { desk: AdminDesk; item: DeskCase }) {
           {item.dispute.resolution ? ` · ${item.dispute.resolution}` : ""}
         </p>
       ) : null}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3 rounded-xl border border-line bg-white p-3">
         <div>
           <h4 className="text-base font-bold text-navy">Pickup</h4>
           <PhotoList urls={item.pickupPhotoUrls} />
@@ -270,7 +438,7 @@ function CaseCard({ desk, item }: { desk: AdminDesk; item: DeskCase }) {
       </div>
       {item.dispute?.status === "open" ? (
         <form
-          className="flex flex-col gap-3"
+          className="grid gap-3 sm:grid-cols-2"
           onSubmit={(event) => {
             event.preventDefault();
             const submitter = event.nativeEvent.submitter;
@@ -298,25 +466,31 @@ function CaseCard({ desk, item }: { desk: AdminDesk; item: DeskCase }) {
             Refund, rupees, if any
             <input className={inputClass} name="amount" inputMode="decimal" />
           </label>
-          <button
-            type="submit"
-            name="outcome"
-            value="completed"
-            className={buttonClass}
-            disabled={form.pending} aria-busy={form.pending}
-          >
-            Complete the trip
-          </button>
-          <button
-            type="submit"
-            name="outcome"
-            value="cancelled"
-            className={quietClass}
-            disabled={form.pending} aria-busy={form.pending}
-          >
-            Cancel the trip
-          </button>
-          <FormNote error={form.error} note={form.note} />
+          <div className="grid grid-cols-2 gap-3 sm:col-span-2">
+            <button
+              type="submit"
+              name="outcome"
+              value="completed"
+              className={buttonClass}
+              disabled={form.pending}
+              aria-busy={form.pending}
+            >
+              Complete trip
+            </button>
+            <button
+              type="submit"
+              name="outcome"
+              value="cancelled"
+              className={quietClass}
+              disabled={form.pending}
+              aria-busy={form.pending}
+            >
+              Cancel trip
+            </button>
+          </div>
+          <div className="sm:col-span-2">
+            <FormNote error={form.error} note={form.note} />
+          </div>
         </form>
       ) : null}
     </article>
@@ -324,7 +498,8 @@ function CaseCard({ desk, item }: { desk: AdminDesk; item: DeskCase }) {
 }
 
 function PhotoList({ urls }: { urls: string[] }) {
-  if (urls.length === 0) return <p className="text-[0.9375rem] leading-7 text-navy">No photos</p>;
+  if (urls.length === 0)
+    return <p className="text-[0.9375rem] leading-7 text-navy">No photos</p>;
   return (
     <div className="flex flex-col gap-2">
       {urls.map((url) => (
@@ -339,18 +514,29 @@ function PhotoList({ urls }: { urls: string[] }) {
 function Refunds({ desk }: { desk: AdminDesk }) {
   const form = useForm();
   return (
-    <section id="refunds" className="flex flex-col gap-3">
-      <h2 className="text-xl font-extrabold tracking-tight text-navy">Refunds</h2>
-      {desk.refunds.length === 0 ? <p className="text-[0.9375rem] leading-7 text-navy">No refunds yet.</p> : null}
-      <ul className="flex flex-col gap-2">
+    <section id="refunds" className="flex flex-col gap-4">
+      <SectionHeading
+        eyebrow="Payments"
+        title="Refunds"
+        detail="Return all or part of a captured booking fee."
+        count={desk.refunds.length}
+      />
+      {desk.refunds.length === 0 ? (
+        <p className="text-[0.9375rem] leading-7 text-navy">No refunds yet.</p>
+      ) : null}
+      <ul className="flex max-h-56 flex-col gap-2 overflow-y-auto">
         {desk.refunds.map((refund) => (
-          <li key={refund.id} className="text-[0.9375rem] leading-7 text-navy">
-            {formatPaise(refund.amountPaise)} · {refund.status} · {refund.reason}
+          <li
+            key={refund.id}
+            className="flex items-start justify-between gap-3 rounded-xl bg-mist p-3 text-sm leading-6 text-navy"
+          >
+            <span>{refund.reason}</span>
+            <span className="shrink-0 font-bold">{formatPaise(refund.amountPaise)}</span>
           </li>
         ))}
       </ul>
       <form
-        className="flex flex-col gap-3"
+        className={`${softPanelClass} grid gap-3 sm:grid-cols-2`}
         onSubmit={(event) => {
           event.preventDefault();
           const data = new FormData(event.currentTarget);
@@ -363,7 +549,9 @@ function Refunds({ desk }: { desk: AdminDesk }) {
           );
         }}
       >
-        <BookingSelect desk={desk} />
+        <div className="sm:col-span-2">
+          <BookingSelect desk={desk} />
+        </div>
         <label className="flex flex-col gap-1.5 text-sm font-semibold text-navy">
           Reason
           <input className={inputClass} name="reason" />
@@ -372,10 +560,17 @@ function Refunds({ desk }: { desk: AdminDesk }) {
           Amount, rupees. Leave blank for the rest of the fee.
           <input className={inputClass} name="amount" inputMode="decimal" />
         </label>
-        <button type="submit" className={buttonClass} disabled={form.pending} aria-busy={form.pending}>
+        <button
+          type="submit"
+          className={`${buttonClass} sm:col-span-2`}
+          disabled={form.pending}
+          aria-busy={form.pending}
+        >
           Refund
         </button>
-        <FormNote error={form.error} note={form.note} />
+        <div className="sm:col-span-2">
+          <FormNote error={form.error} note={form.note} />
+        </div>
       </form>
     </section>
   );
@@ -384,19 +579,34 @@ function Refunds({ desk }: { desk: AdminDesk }) {
 function Coupons({ desk }: { desk: AdminDesk }) {
   const form = useForm();
   return (
-    <section id="coupons" className="flex flex-col gap-3">
-      <h2 className="text-xl font-extrabold tracking-tight text-navy">Coupons</h2>
-      {desk.coupons.length === 0 ? <p className="text-[0.9375rem] leading-7 text-navy">No coupons yet.</p> : null}
-      <ul className="flex flex-col gap-2">
+    <section id="coupons" className="flex flex-col gap-4">
+      <SectionHeading
+        eyebrow="Customer recovery"
+        title="Coupons"
+        detail="Create a time-limited credit for a customer."
+        count={desk.coupons.length}
+      />
+      {desk.coupons.length === 0 ? (
+        <p className="text-[0.9375rem] leading-7 text-navy">No coupons yet.</p>
+      ) : null}
+      <ul className="flex max-h-56 flex-col gap-2 overflow-y-auto">
         {desk.coupons.map((coupon) => (
-          <li key={coupon.code} className="text-[0.9375rem] leading-7 text-navy">
-            {coupon.code} · {formatPaise(coupon.amountPaise)} · {coupon.reason} · expires{" "}
-            {kolkataLabel(coupon.expiresAt)}
+          <li
+            key={coupon.code}
+            className="rounded-xl bg-mist p-3 text-sm leading-6 text-navy"
+          >
+            <div className="flex items-center justify-between gap-3">
+              <span className="font-bold text-blue">{coupon.code}</span>
+              <span className="font-bold">{formatPaise(coupon.amountPaise)}</span>
+            </div>
+            <p className="mt-1 text-muted">
+              {coupon.reason} · expires {kolkataLabel(coupon.expiresAt)}
+            </p>
           </li>
         ))}
       </ul>
       <form
-        className="flex flex-col gap-3"
+        className={`${softPanelClass} flex flex-col gap-3`}
         onSubmit={(event) => {
           event.preventDefault();
           const data = new FormData(event.currentTarget);
@@ -426,7 +636,12 @@ function Coupons({ desk }: { desk: AdminDesk }) {
           Expiry date
           <input className={inputClass} type="date" name="expires" />
         </label>
-        <button type="submit" className={buttonClass} disabled={form.pending} aria-busy={form.pending}>
+        <button
+          type="submit"
+          className={buttonClass}
+          disabled={form.pending}
+          aria-busy={form.pending}
+        >
           Issue coupon
         </button>
         <FormNote error={form.error} note={form.note} />
@@ -438,10 +653,14 @@ function Coupons({ desk }: { desk: AdminDesk }) {
 function SettingsForm({ settings }: { settings: DeskSettings }) {
   const form = useForm();
   return (
-    <section id="settings" className="flex flex-col gap-3">
-      <h2 className="text-xl font-extrabold tracking-tight text-navy">Settings</h2>
+    <section id="settings" className="flex flex-col gap-4">
+      <SectionHeading
+        eyebrow="Marketplace controls"
+        title="Settings"
+        detail="Changes apply to new activity across the platform."
+      />
       <form
-        className="flex flex-col gap-3"
+        className="flex flex-col gap-4"
         onSubmit={(event) => {
           event.preventDefault();
           const data = new FormData(event.currentTarget);
@@ -466,34 +685,58 @@ function SettingsForm({ settings }: { settings: DeskSettings }) {
           void form.run(() => saveAdminSettings(next));
         }}
       >
-        {rules.map((rule) => (
-          <label key={rule.key} className="flex flex-col gap-1.5 text-sm font-semibold text-navy">
-            {rule.label}
+        {settingsGroups.map((group) => (
+          <fieldset key={group.title} className={`${softPanelClass} flex flex-col gap-4`}>
+            <legend className="px-1 text-base font-bold text-navy">{group.title}</legend>
+            <p className="-mt-2 text-sm leading-6 text-muted">{group.detail}</p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {group.rules.map((rule) => (
+                <label
+                  key={rule.key}
+                  className="flex flex-col gap-1.5 text-sm font-semibold text-navy"
+                >
+                  {rule.label}
+                  <input
+                    className={inputClass}
+                    name={rule.key}
+                    defaultValue={String(settings[rule.key])}
+                  />
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        ))}
+        <fieldset className={`${softPanelClass} grid gap-4 sm:grid-cols-2`}>
+          <legend className="px-1 text-base font-bold text-navy">
+            Availability and warnings
+          </legend>
+          <label className="flex flex-col gap-1.5 text-sm font-semibold text-navy">
+            Document warning days
             <input
               className={inputClass}
-              name={rule.key}
-              defaultValue={String(settings[rule.key])}
+              name="documentWarnDays"
+              defaultValue={settings.documentWarnDays.join(", ")}
             />
+            <span className="text-xs font-normal text-muted">
+              Separate multiple reminders with commas.
+            </span>
           </label>
-        ))}
-        <label className="flex flex-col gap-1.5 text-sm font-semibold text-navy">
-          Document warning days
-          <input
-            className={inputClass}
-            name="documentWarnDays"
-            defaultValue={settings.documentWarnDays.join(", ")}
-          />
-        </label>
-        <label className="flex min-h-11 items-center gap-3 text-[0.9375rem] font-medium text-navy">
-          <input
-            type="checkbox"
-            name="carsEnabled"
-            value="yes"
-            defaultChecked={settings.carsEnabled}
-          />
-          Cars can be booked
-        </label>
-        <button type="submit" className={buttonClass} disabled={form.pending} aria-busy={form.pending}>
+          <label className="flex min-h-11 items-center gap-3 rounded-xl border border-line bg-white px-4 text-[0.9375rem] font-medium text-navy">
+            <input
+              type="checkbox"
+              name="carsEnabled"
+              value="yes"
+              defaultChecked={settings.carsEnabled}
+            />
+            Cars can be booked
+          </label>
+        </fieldset>
+        <button
+          type="submit"
+          className={`${buttonClass} sm:self-end sm:px-8`}
+          disabled={form.pending}
+          aria-busy={form.pending}
+        >
           Save settings
         </button>
         <FormNote error={form.error} note={form.note} />
@@ -504,15 +747,31 @@ function SettingsForm({ settings }: { settings: DeskSettings }) {
 
 function Audits({ desk }: { desk: AdminDesk }) {
   return (
-    <section id="audit" className="flex flex-col gap-3">
-      <h2 className="text-xl font-extrabold tracking-tight text-navy">Audit log</h2>
-      {desk.audits.length === 0 ? <p className="text-[0.9375rem] leading-7 text-navy">No admin actions yet.</p> : null}
-      <ul className="flex flex-col gap-2">
+    <section id="audit" className="flex flex-col gap-4">
+      <SectionHeading
+        eyebrow="Accountability"
+        title="Audit log"
+        detail="A trace of recent administrative decisions."
+        count={desk.audits.length}
+      />
+      {desk.audits.length === 0 ? (
+        <p className="text-[0.9375rem] leading-7 text-navy">No admin actions yet.</p>
+      ) : null}
+      <ul className="flex max-h-[34rem] flex-col overflow-y-auto">
         {desk.audits.map((audit, index) => (
-          <li key={`${audit.at}-${index}`} className="text-[0.9375rem] leading-7 text-navy">
-            {kolkataLabel(audit.at)} · {audit.action} · {audit.targetType}{" "}
-            {audit.targetId}
-            {audit.reason ? ` · ${audit.reason}` : ""}
+          <li
+            key={`${audit.at}-${index}`}
+            className="relative border-l-2 border-sky-line py-3 pl-5 text-sm leading-6 text-navy"
+          >
+            <span className="absolute top-5 -left-[5px] size-2 rounded-full bg-blue" />
+            <p className="font-bold">{audit.action}</p>
+            <p className="text-muted">
+              {audit.targetType} · {audit.targetId}
+            </p>
+            <p className="text-xs text-muted">
+              {kolkataLabel(audit.at)}
+              {audit.reason ? ` · ${audit.reason}` : ""}
+            </p>
           </li>
         ))}
       </ul>
@@ -523,23 +782,41 @@ function Audits({ desk }: { desk: AdminDesk }) {
 function Reports({ desk }: { desk: AdminDesk }) {
   const report = desk.reports;
   return (
-    <section id="reports" className="flex flex-col gap-3">
-      <h2 className="text-xl font-extrabold tracking-tight text-navy">Reports</h2>
+    <section id="reports" className="flex flex-col gap-4">
+      <SectionHeading
+        eyebrow="Performance"
+        title="Reports"
+        detail="Marketplace totals and downloadable records."
+      />
       <Meter
         rows={report.bookings.map((row) => ({
           label: row.status,
           value: row.count,
         }))}
       />
-      <ul className="flex flex-col gap-2">
+      <ul className="grid grid-cols-2 gap-2">
         {report.bookings.map((row) => (
-          <li key={row.status} className="text-[0.9375rem] leading-7 text-navy">
-            {row.status}: {row.count}
+          <li
+            key={row.status}
+            className="flex items-center justify-between gap-2 rounded-xl bg-mist px-3 py-2 text-sm text-navy"
+          >
+            <span className="truncate">{row.status}</span>
+            <span className="font-bold">{row.count}</span>
           </li>
         ))}
       </ul>
-      <p className="text-[0.9375rem] leading-7 text-navy">Revenue {formatPaise(report.revenuePaise)}</p>
-      <p className="text-[0.9375rem] leading-7 text-navy">Cancellations {report.cancellations}</p>
+      <div className="grid grid-cols-2 gap-3">
+        <div className={softPanelClass}>
+          <p className="text-xs font-semibold text-muted">Revenue</p>
+          <p className="mt-1 text-xl font-extrabold text-navy">
+            {formatPaise(report.revenuePaise)}
+          </p>
+        </div>
+        <div className={softPanelClass}>
+          <p className="text-xs font-semibold text-muted">Cancellations</p>
+          <p className="mt-1 text-xl font-extrabold text-navy">{report.cancellations}</p>
+        </div>
+      </div>
       <h3 className="text-lg font-bold text-navy">Top vehicles</h3>
       {report.topVehicles.length === 0 ? (
         <p className="text-[0.9375rem] leading-7 text-navy">No finished trips yet.</p>
@@ -552,68 +829,70 @@ function Reports({ desk }: { desk: AdminDesk }) {
           </li>
         ))}
       </ul>
-      <button
-        type="button"
-        className={quietClass}
-        onClick={() =>
-          download("bookings.csv", [
-            ["id", "status", "vehicle", "pickup", "return", "booking fee paise"],
-            ...desk.bookings.map((booking) => [
-              booking.id,
-              booking.status,
-              vehicleName(desk, booking.vehicleId),
-              booking.pickupAt,
-              booking.returnAt,
-              String(booking.bookingFeePaise),
-            ]),
-          ])
-        }
-      >
-        Download bookings
-      </button>
-      <button
-        type="button"
-        className={quietClass}
-        onClick={() =>
-          download("revenue.csv", [["revenue paise"], [String(report.revenuePaise)]])
-        }
-      >
-        Download revenue
-      </button>
-      <button
-        type="button"
-        className={quietClass}
-        onClick={() =>
-          download("cancellations.csv", [
-            ["id", "vehicle", "booking fee paise"],
-            ...desk.bookings
-              .filter((booking) => booking.status === "CANCELLED")
-              .map((booking) => [
+      <div className="grid gap-2 sm:grid-cols-2">
+        <button
+          type="button"
+          className={quietClass}
+          onClick={() =>
+            download("bookings.csv", [
+              ["id", "status", "vehicle", "pickup", "return", "booking fee paise"],
+              ...desk.bookings.map((booking) => [
                 booking.id,
+                booking.status,
                 vehicleName(desk, booking.vehicleId),
+                booking.pickupAt,
+                booking.returnAt,
                 String(booking.bookingFeePaise),
               ]),
-          ])
-        }
-      >
-        Download cancellations
-      </button>
-      <button
-        type="button"
-        className={quietClass}
-        onClick={() =>
-          download("top-vehicles.csv", [
-            ["vehicle", "trips", "booking fee paise"],
-            ...report.topVehicles.map((row) => [
-              vehicleName(desk, row.vehicleId),
-              String(row.trips),
-              String(row.feePaise),
-            ]),
-          ])
-        }
-      >
-        Download top vehicles
-      </button>
+            ])
+          }
+        >
+          Download bookings
+        </button>
+        <button
+          type="button"
+          className={quietClass}
+          onClick={() =>
+            download("revenue.csv", [["revenue paise"], [String(report.revenuePaise)]])
+          }
+        >
+          Download revenue
+        </button>
+        <button
+          type="button"
+          className={quietClass}
+          onClick={() =>
+            download("cancellations.csv", [
+              ["id", "vehicle", "booking fee paise"],
+              ...desk.bookings
+                .filter((booking) => booking.status === "CANCELLED")
+                .map((booking) => [
+                  booking.id,
+                  vehicleName(desk, booking.vehicleId),
+                  String(booking.bookingFeePaise),
+                ]),
+            ])
+          }
+        >
+          Download cancellations
+        </button>
+        <button
+          type="button"
+          className={quietClass}
+          onClick={() =>
+            download("top-vehicles.csv", [
+              ["vehicle", "trips", "booking fee paise"],
+              ...report.topVehicles.map((row) => [
+                vehicleName(desk, row.vehicleId),
+                String(row.trips),
+                String(row.feePaise),
+              ]),
+            ])
+          }
+        >
+          Download top vehicles
+        </button>
+      </div>
     </section>
   );
 }
@@ -637,13 +916,44 @@ function BookingSelect({ desk }: { desk: AdminDesk }) {
   );
 }
 
-function BookingLine({ desk, booking }: { desk: AdminDesk; booking: DeskBooking }) {
+function BookingLine({
+  desk,
+  booking,
+  compact = false,
+}: {
+  desk: AdminDesk;
+  booking: DeskBooking;
+  compact?: boolean;
+}) {
   return (
-    <p className="text-[0.9375rem] leading-7 text-navy">
-      {vehicleName(desk, booking.vehicleId)} · {booking.status} ·{" "}
-      {kolkataLabel(booking.pickupAt)} to {kolkataLabel(booking.returnAt)} · fee{" "}
-      {formatPaise(booking.bookingFeePaise)}
-    </p>
+    <div className="min-w-0 text-[0.9375rem] leading-6 text-navy">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="font-bold">{vehicleName(desk, booking.vehicleId)}</span>
+        <StatusPill status={booking.status} />
+      </div>
+      <p className={`${compact ? "mt-1 text-xs" : "mt-1.5 text-sm"} text-muted`}>
+        {kolkataLabel(booking.pickupAt)} to {kolkataLabel(booking.returnAt)}
+        {!compact ? ` · fee ${formatPaise(booking.bookingFeePaise)}` : ""}
+      </p>
+    </div>
+  );
+}
+
+function StatusPill({ status }: { status: string }) {
+  const tone =
+    status === "COMPLETED" || status === "RETURNED"
+      ? "bg-ok-soft text-ok"
+      : status === "INCIDENT" || status === "DISPUTED"
+        ? "bg-[#fff0c7] text-[#a16207]"
+        : status === "CANCELLED" || status === "REJECTED" || status === "NO_SHOW"
+          ? "bg-[#fff1f2] text-[#9f1239]"
+          : "bg-sky text-blue";
+  return (
+    <span
+      className={`rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wide ${tone}`}
+    >
+      {status.replaceAll("_", " ")}
+    </span>
   );
 }
 
@@ -698,7 +1008,23 @@ function useForm() {
 }
 
 function FormNote({ error, note }: { error: string; note: string }) {
-  if (error) return <p role="alert" className="rounded-xl bg-[#fff1f2] px-3 py-2 text-sm font-medium text-[#9f1239]">{error}</p>;
-  if (note) return <p role="status" className="rounded-xl bg-ok-soft px-3 py-2 text-sm font-medium text-ok">{note}</p>;
+  if (error)
+    return (
+      <p
+        role="alert"
+        className="rounded-xl bg-[#fff1f2] px-3 py-2 text-sm font-medium text-[#9f1239]"
+      >
+        {error}
+      </p>
+    );
+  if (note)
+    return (
+      <p
+        role="status"
+        className="rounded-xl bg-ok-soft px-3 py-2 text-sm font-medium text-ok"
+      >
+        {note}
+      </p>
+    );
   return null;
 }

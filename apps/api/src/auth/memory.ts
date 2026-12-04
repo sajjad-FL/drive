@@ -6,6 +6,7 @@ import type {
   AuthStores,
   OtpRecord,
   OtpStore,
+  PasswordSecret,
   SessionRecord,
   SessionStore,
   UserStore,
@@ -35,6 +36,37 @@ export class MemoryAuthStores implements AuthStores {
 
 class MemoryUserStore implements UserStore {
   private rows: Account[] = [];
+  private secrets = new Map<string, PasswordSecret>();
+
+  async createWithPassword(
+    phone: string,
+    name: string,
+    secret: PasswordSecret,
+  ): Promise<Account> {
+    if (this.rows.some((row) => row.phone === phone)) {
+      throw new Error("duplicate phone");
+    }
+    const account: Account = {
+      id: randomUUID(),
+      phone,
+      name,
+      role: "customer",
+      status: "active",
+    };
+    this.rows.push(account);
+    this.secrets.set(account.id, { ...secret });
+    return { ...account };
+  }
+
+  async passwordOf(id: string): Promise<PasswordSecret | null> {
+    const secret = this.secrets.get(id);
+    return secret ? { ...secret } : null;
+  }
+
+  async setPassword(id: string, secret: PasswordSecret): Promise<void> {
+    if (!this.rows.some((row) => row.id === id)) throw new Error("account missing");
+    this.secrets.set(id, { ...secret });
+  }
 
   async findById(id: string): Promise<Account | null> {
     return copy(this.rows.find((row) => row.id === id));
@@ -84,6 +116,7 @@ class MemoryUserStore implements UserStore {
     row.phone = phone;
     row.name = "Deleted";
     row.status = "suspended";
+    this.secrets.delete(id);
   }
 
   add(account: Account): void {
@@ -98,6 +131,7 @@ class MemoryUserStore implements UserStore {
 
   clear(): void {
     this.rows = [];
+    this.secrets.clear();
   }
 }
 

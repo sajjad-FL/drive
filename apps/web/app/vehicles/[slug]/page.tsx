@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { VehicleLoader } from "../../../components/loader";
 import { BookButton } from "../../../components/book-button";
@@ -27,7 +28,8 @@ import {
 import { pageMeta } from "../../../lib/seo";
 import { breadcrumbList, graph, vehicleNode } from "../../../lib/structured";
 import { readQuote } from "../../../lib/trip-view";
-import { kolkataIso } from "../../../lib/when";
+import { kolkataIso, kolkataNow } from "../../../lib/when";
+import { EditDatesButton, TripDates } from "../../../components/trip-dates";
 import Link from "next/link";
 
 export async function generateMetadata({
@@ -114,6 +116,8 @@ async function Vehicle({
       ? `/search?pickup=${encodeURIComponent(dates.pickup)}&return=${encodeURIComponent(dates.return)}`
       : "/search";
   const rental = rentalKind(vehicle.type);
+  await connection();
+  const quote = await loadQuote(vehicle.id, canonical, dates.pickup, dates.return);
 
   return (
     <PageMain plain narrow>
@@ -234,44 +238,13 @@ async function Vehicle({
             </ul>
           </section>
 
-        <section className="flex flex-col gap-2 rounded-2xl border border-line p-4">
-          <h2 className="flex items-center gap-2 text-base font-extrabold">
-            <Icon name="calendar" className="size-5 text-blue" />
-            Select dates
-          </h2>
-          {dates.pickup && dates.return ? (
-            <>
-              <div className="flex items-center gap-2">
-                <p className="flex flex-1 flex-col rounded-xl bg-mist px-3 py-2">
-                  <span className="text-xs font-bold text-muted">Pick-up</span>
-                  <span className="text-sm font-bold">{wallDay(dates.pickup)}</span>
-                  <span className="text-xs text-navy/75">{wallTime(dates.pickup)}</span>
-                </p>
-                <span className="flex shrink-0 flex-col items-center gap-0.5">
-                  <span className="rounded-full bg-navy px-2.5 py-0.5 text-[11px] font-bold whitespace-nowrap text-white">
-                    {tripLength(dates.pickup, dates.return)}
-                  </span>
-                  <span aria-hidden="true" className="text-muted">
-                    →
-                  </span>
-                </span>
-                <p className="flex flex-1 flex-col rounded-xl bg-mist px-3 py-2 text-right">
-                  <span className="text-xs font-bold text-muted">Return</span>
-                  <span className="text-sm font-bold">{wallDay(dates.return)}</span>
-                  <span className="text-xs text-navy/75">{wallTime(dates.return)}</span>
-                </p>
-              </div>
-              <Link
-                href={backHref}
-                className="inline-flex min-h-11 w-fit items-center text-sm font-bold text-blue"
-              >
-                Change dates
-              </Link>
-            </>
-          ) : (
-            <TextLink href="/search">Choose dates</TextLink>
-          )}
-        </section>
+        <TripDates
+          key={`${dates.pickup ?? ""}|${dates.return ?? ""}`}
+          path={canonical}
+          pickup={quote.kind === "none" ? undefined : dates.pickup}
+          ret={quote.kind === "none" ? undefined : dates.return}
+          now={kolkataNow()}
+        />
 
         <PickupCard point={vehicle.pickupPoint} />
         <p className="-mt-2 text-sm leading-6 text-muted">
@@ -282,12 +255,7 @@ async function Vehicle({
         </p>
 
         <div id="book" className="scroll-mt-20">
-          <Quote
-            vehicleId={vehicle.id}
-            path={canonical}
-            pickup={dates.pickup}
-            ret={dates.return}
-          />
+          <Quote quote={quote} vehicleId={vehicle.id} />
         </div>
         </div>
       </article>
@@ -332,44 +300,115 @@ async function Vehicle({
         <TextLink href="/how-it-works">How booking works</TextLink>
         <TextLink href="/login">Sign in with your phone</TextLink>
       </nav>
+      {/* Room under the page as tall as the Book bar, so nothing hides under it. */}
+      <div aria-hidden="true" className="h-[calc(4.75rem+env(safe-area-inset-bottom))] shrink-0 md:hidden" />
       <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t border-line bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden">
-        <p className="flex shrink-0 flex-col">
-          <span className="text-lg leading-tight font-extrabold text-navy">
-            {formatPaise(vehicle.pricePerDayPaise)}
-            <span className="text-xs font-semibold text-muted"> / day</span>
-          </span>
-          <span className="text-xs text-muted">Free to book</span>
-        </p>
-        <a
-          href={dates.pickup && dates.return ? "#book" : backHref}
-          className="flex min-h-13 flex-1 items-center justify-center gap-2 rounded-2xl bg-blue text-base font-bold text-white shadow-[0_10px_24px_-8px_rgba(7,85,232,0.6)]"
-        >
-          <Icon name="calendar" className="size-5" />
-          {dates.pickup && dates.return ? "Book now" : "Choose dates"}
-        </a>
+        <BarPrice quote={quote} perDay={vehicle.pricePerDayPaise} />
+        <BarAction quote={quote} vehicleId={vehicle.id} />
       </div>
     </PageMain>
   );
 }
 
-async function Quote({
-  vehicleId,
-  path,
-  pickup,
-  ret,
-}: {
-  vehicleId: string;
-  path: string;
-  pickup?: string;
-  ret?: string;
-}) {
+type QuoteState =
+  | { kind: "none" }
+  | { kind: "signedOut"; next: string }
+  | { kind: "error"; error: string }
+  | {
+      kind: "ok";
+      pickupAt: string;
+      returnAt: string;
+      price: NonNullable<ReturnType<typeof readQuote>>;
+    };
+
+/** The price for the dates in the link, read once for the card and the phone's bar. */
+async function loadQuote(
+  vehicleId: string,
+  path: string,
+  pickup?: string,
+  ret?: string,
+): Promise<QuoteState> {
   const pickupAt = pickup ? kolkataIso(pickup) : null;
   const returnAt = ret ? kolkataIso(ret) : null;
-  if (!pickupAt || !returnAt) {
-    return <TextLink href="/search">Choose dates to see the fee</TextLink>;
-  }
-  const next = `${path}?pickup=${encodeURIComponent(pickup ?? "")}&return=${encodeURIComponent(ret ?? "")}`;
+  if (!pickupAt || !returnAt) return { kind: "none" };
   if (!(await signedIn())) {
+    const next = `${path}?pickup=${encodeURIComponent(pickup ?? "")}&return=${encodeURIComponent(ret ?? "")}`;
+    return { kind: "signedOut", next };
+  }
+  const result = await authed("/bookings/quote", "POST", { vehicleId, pickupAt, returnAt });
+  if (!result.ok) return { kind: "error", error: result.error };
+  const price = readQuote(result.body);
+  if (!price) return { kind: "error", error: "The price could not be read." };
+  return { kind: "ok", pickupAt, returnAt, price };
+}
+
+const barButton =
+  "flex min-h-13 flex-1 items-center justify-center gap-2 rounded-2xl bg-blue px-4 text-base font-bold text-white shadow-[0_10px_24px_-8px_rgba(7,85,232,0.6)]";
+
+/** Left of the phone's bar: the trip total once there is one, else the day rate. */
+function BarPrice({ quote, perDay }: { quote: QuoteState; perDay: number }) {
+  if (quote.kind === "ok") {
+    const { payNowPaise, payAtPickupPaise } = quote.price;
+    return (
+      <p className="flex shrink-0 flex-col">
+        <span className="text-lg leading-tight font-extrabold text-navy">
+          {formatPaise(payNowPaise + payAtPickupPaise)}
+        </span>
+        <span className="text-xs text-muted">
+          {payNowPaise > 0 ? `${formatPaise(payNowPaise)} now` : "Pay at pickup"}
+        </span>
+      </p>
+    );
+  }
+  return (
+    <p className="flex shrink-0 flex-col">
+      <span className="text-lg leading-tight font-extrabold text-navy">
+        {formatPaise(perDay)}
+        <span className="text-xs font-semibold text-muted"> / day</span>
+      </span>
+      <span className="text-xs text-muted">Free to book</span>
+    </p>
+  );
+}
+
+/** The one booking action on a phone. The card's own button shows from tablet up. */
+function BarAction({ quote, vehicleId }: { quote: QuoteState; vehicleId: string }) {
+  if (quote.kind === "ok") {
+    return (
+      <BookButton
+        bar
+        vehicleId={vehicleId}
+        pickupAt={quote.pickupAt}
+        returnAt={quote.returnAt}
+        free={quote.price.payNowPaise === 0}
+      />
+    );
+  }
+  if (quote.kind === "signedOut") {
+    return (
+      <a href={`/login?next=${encodeURIComponent(quote.next)}`} className={barButton}>
+        Sign in to book
+      </a>
+    );
+  }
+  return (
+    <EditDatesButton className={`${barButton} border-0!`}>
+      <Icon name="calendar" className="size-5" />
+      {quote.kind === "error" ? "Change dates" : "Choose dates"}
+    </EditDatesButton>
+  );
+}
+
+function Quote({ quote, vehicleId }: { quote: QuoteState; vehicleId: string }) {
+  if (quote.kind === "none") {
+    return (
+      <p className="flex items-center gap-2 rounded-2xl bg-mist px-4 py-3 text-sm text-muted">
+        <Icon name="calendar" className="size-4 shrink-0 text-blue" />
+        Choose your dates above to see the price.
+      </p>
+    );
+  }
+  if (quote.kind === "signedOut") {
     return (
       <section className="flex flex-col gap-2 rounded-2xl border border-line p-4">
         <h2 className="text-base font-extrabold">Book these dates</h2>
@@ -378,31 +417,23 @@ async function Quote({
           price, what you pay the shop, and the deposit.
         </p>
         <a
-          href={`/login?next=${encodeURIComponent(next)}`}
-          className="inline-flex min-h-12 items-center justify-center rounded-xl bg-blue px-5 text-[0.9375rem] font-semibold text-white hover:bg-ink"
+          href={`/login?next=${encodeURIComponent(quote.next)}`}
+          className="inline-flex min-h-12 items-center justify-center rounded-xl bg-blue px-5 text-[0.9375rem] font-semibold text-white hover:bg-ink max-md:hidden"
         >
           Sign in to book
         </a>
       </section>
     );
   }
-  const result = await authed("/bookings/quote", "POST", {
-    vehicleId,
-    pickupAt,
-    returnAt,
-  });
-  if (!result.ok) {
+  if (quote.kind === "error") {
     return (
       <section className="flex flex-col gap-2 rounded-2xl border border-line p-4">
         <h2 className="text-base font-extrabold">Price for these dates</h2>
-        <p className="text-lg leading-7">{result.error}</p>
+        <p className="text-lg leading-7">{quote.error}</p>
       </section>
     );
   }
-  const price = readQuote(result.body);
-  if (!price) {
-    return <p className="text-lg">The price could not be read.</p>;
-  }
+  const { price, pickupAt, returnAt } = quote;
   return (
     <section className="flex flex-col gap-3 rounded-2xl border border-line p-4">
       <h2 className="text-base font-extrabold">Price details</h2>
@@ -440,12 +471,14 @@ async function Quote({
           </p>
         </div>
       )}
-      <BookButton
-        vehicleId={vehicleId}
-        pickupAt={pickupAt}
-        returnAt={returnAt}
-        free={price.payNowPaise === 0}
-      />
+      <div className="max-md:hidden">
+        <BookButton
+          vehicleId={vehicleId}
+          pickupAt={pickupAt}
+          returnAt={returnAt}
+          free={price.payNowPaise === 0}
+        />
+      </div>
       <p className="text-sm leading-6 text-muted">
         Bring your original driving licence. The shop checks it at pickup.
       </p>
@@ -516,34 +549,4 @@ function Check({ children }: { children: React.ReactNode }) {
       {children}
     </li>
   );
-}
-
-/** "2026-12-06T09:00" → "Sun, 6 Dec". The text is India wall time, so read it as UTC. */
-function wallDay(wall: string): string {
-  const [y, m, d] = wall.slice(0, 10).split("-").map(Number);
-  if (!y || !m || !d) return wall;
-  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-IN", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    timeZone: "UTC",
-  });
-}
-
-/** "2026-12-06T09:00" → "9:00 AM". */
-function wallTime(wall: string): string {
-  const [h = 0, m = 0] = wall.slice(11, 16).split(":").map(Number);
-  return `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
-}
-
-/** "1 day", "2 days 6 h", "8 h". */
-function tripLength(pickup: string, ret: string): string {
-  const from = kolkataIso(pickup);
-  const to = kolkataIso(ret);
-  if (!from || !to) return "";
-  const hours = Math.max(0, Math.round((Date.parse(to) - Date.parse(from)) / 3_600_000));
-  const days = Math.floor(hours / 24);
-  const rest = hours % 24;
-  if (days === 0) return `${rest} h`;
-  return `${days} ${days === 1 ? "day" : "days"}${rest ? ` ${rest} h` : ""}`;
 }

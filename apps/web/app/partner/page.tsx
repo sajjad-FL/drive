@@ -70,7 +70,12 @@ function shopLinks(current?: Section, newRequests = 0): DeskLink[] {
 
 /** Tabs for the menu items that hold more than one page. */
 function shopTabs(view: PartnerView, desk: Desk | null): DeskTab[] | undefined {
-  const tab = (id: PartnerView, label: string, count = 0, icon?: DeskIconName): DeskTab => ({
+  const tab = (
+    id: PartnerView,
+    label: string,
+    count = 0,
+    icon?: DeskIconName,
+  ): DeskTab => ({
     href: `/partner?view=${id}`,
     label,
     current: id === view,
@@ -145,7 +150,9 @@ async function Shop({ searchParams }: Pick<PageProps<"/partner">, "searchParams"
         title={title}
         phoneTitle={fromHub ? viewLabel : undefined}
         hideHeader={view === "requests"}
-        back={fromHub ? { href: "/partner?view=profile", label: "Store profile" } : undefined}
+        back={
+          fromHub ? { href: "/partner?view=profile", label: "Store profile" } : undefined
+        }
         tabs={shopTabs(view, desk)}
         phoneTabs={section !== "profile"}
         mobileMenu={false}
@@ -170,16 +177,18 @@ async function Shop({ searchParams }: Pick<PageProps<"/partner">, "searchParams"
 }
 
 function ShopBody({ desk, view }: { desk: Desk; view: PartnerView }) {
+  const now = new Date();
   const body = (
     <PartnerDesk
       desk={desk}
       cars={CARS_ENABLED}
       rentalConsent={RENTAL_LICENCE_CONSENT}
       view={view}
+      now={now.getTime()}
     />
   );
   return view === "requests" ? (
-    <ShopDashboard desk={desk} now={new Date()} requests={body} />
+    <ShopDashboard desk={desk} now={now} requests={body} />
   ) : (
     body
   );
@@ -196,36 +205,46 @@ const TABS = [
 /** Phones: the dealer app's own bottom tabs, in place of the site tab bar. */
 function ShopTabBar({ tab, requests }: { tab: string; requests: number }) {
   return (
-    <nav
-      aria-label="Shop"
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
-    >
-      <div className="mx-auto flex w-full max-w-lg">
-        {TABS.map((item) => {
-          const on = item.id === tab;
-          return (
-            <Link
-              key={item.id}
-              href={item.href}
-              aria-current={on ? "page" : undefined}
-              className={`relative inline-flex min-h-16 flex-1 flex-col items-center justify-center gap-1 text-[11px] font-semibold ${
-                on ? "text-blue" : "text-muted"
-              }`}
-            >
-              {on ? (
-                <span className="absolute top-0 h-0.5 w-8 rounded-full bg-blue" aria-hidden="true" />
-              ) : null}
-              <DeskIcon name={item.icon} className="size-6" />
-              {item.label}
-              {item.id === "home" && requests > 0 ? (
-                <span className="absolute top-2 right-[calc(50%-1.25rem)] min-w-4 rounded-full bg-[#ef4444] px-1 text-center text-[10px] leading-4 font-bold text-white">
-                  {requests}
-                </span>
-              ) : null}
-            </Link>
-          );
-        })}
-      </div>
-    </nav>
+    <>
+      {/* Room under the page as tall as the bar, so the last button is never hidden under it. */}
+      <div
+        aria-hidden="true"
+        className="h-[calc(4rem+env(safe-area-inset-bottom))] shrink-0 md:hidden"
+      />
+      <nav
+        aria-label="Shop"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+      >
+        <div className="mx-auto flex w-full max-w-lg">
+          {TABS.map((item) => {
+            const on = item.id === tab;
+            return (
+              <Link
+                key={item.id}
+                href={item.href}
+                aria-current={on ? "page" : undefined}
+                className={`relative inline-flex min-h-16 flex-1 flex-col items-center justify-center gap-1 text-[11px] font-semibold ${
+                  on ? "text-blue" : "text-muted"
+                }`}
+              >
+                {on ? (
+                  <span
+                    className="absolute top-0 h-0.5 w-8 rounded-full bg-blue"
+                    aria-hidden="true"
+                  />
+                ) : null}
+                <DeskIcon name={item.icon} className="size-6" />
+                {item.label}
+                {item.id === "home" && requests > 0 ? (
+                  <span className="absolute top-2 right-[calc(50%-1.25rem)] min-w-4 rounded-full bg-[#ef4444] px-1 text-center text-[10px] leading-4 font-bold text-white">
+                    {requests}
+                  </span>
+                ) : null}
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
+    </>
   );
 }

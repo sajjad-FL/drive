@@ -25,6 +25,9 @@ const userSchema = new Schema(
     },
     reviewReason: { type: String, trim: true, default: "" },
     expoPushToken: { type: String, trim: true },
+    // Salted scrypt hash of the password. Never read unless asked for.
+    passwordHash: { type: String, select: false },
+    passwordSalt: { type: String, select: false },
     ...testDataFields,
   },
   { timestamps: true, collection: "users" },

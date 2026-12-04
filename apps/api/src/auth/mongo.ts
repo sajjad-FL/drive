@@ -11,6 +11,7 @@ import type {
   AuthStores,
   OtpRecord,
   OtpStore,
+  PasswordSecret,
   SessionRecord,
   SessionStore,
   UserStore,
@@ -64,6 +65,49 @@ class MongoUserStore implements UserStore {
     }
   }
 
+  async createWithPassword(
+    phone: string,
+    name: string,
+    secret: PasswordSecret,
+  ): Promise<Account> {
+    let doc;
+    try {
+      doc = await User.create({
+        phone,
+        name,
+        role: "customer",
+        status: "active",
+        passwordHash: secret.hash,
+        passwordSalt: secret.salt,
+      });
+    } catch (error: unknown) {
+      if (isDuplicate(error)) throw new Error("duplicate phone", { cause: error });
+      throw error;
+    }
+    try {
+      await CustomerProfile.create({ userId: doc._id, city: "Guwahati" });
+    } catch (error: unknown) {
+      await User.deleteOne({ _id: doc._id });
+      throw error;
+    }
+    return mustAccount(doc);
+  }
+
+  async passwordOf(id: string): Promise<PasswordSecret | null> {
+    const doc = await User.findById(id).select("+passwordHash +passwordSalt").lean();
+    const hash = (doc as { passwordHash?: unknown } | null)?.passwordHash;
+    const salt = (doc as { passwordSalt?: unknown } | null)?.passwordSalt;
+    return typeof hash === "string" && typeof salt === "string" ? { hash, salt } : null;
+  }
+
+  async setPassword(id: string, secret: PasswordSecret): Promise<void> {
+    const result = await User.updateOne(
+      { _id: id },
+      { $set: { passwordHash: secret.hash, passwordSalt: secret.salt } },
+    );
+    if (result.matchedCount !== 1) throw new Error("account missing");
+  }
+
   async createAdmin(phone: string, name: string): Promise<Account> {
     const doc = await User.create({
       phone,
@@ -85,7 +129,7 @@ class MongoUserStore implements UserStore {
       { _id: id },
       {
         $set: { phone, name: "Deleted", status: "suspended" },
-        $unset: { expoPushToken: 1 },
+        $unset: { expoPushToken: 1, passwordHash: 1, passwordSalt: 1 },
       },
     );
     if (result.matchedCount !== 1) throw new Error("account missing");

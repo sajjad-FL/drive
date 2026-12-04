@@ -65,6 +65,7 @@ export function DeskFrame({
   phoneTitle,
   wide = false,
   phoneFooter = true,
+  stickyMobileMenu = false,
 }: {
   kicker?: string;
   title: string;
@@ -89,6 +90,8 @@ export function DeskFrame({
   wide?: boolean;
   /** Show the footer under the page on phones. */
   phoneFooter?: boolean;
+  /** Keep the scrolling menu available below the site header on smaller screens. */
+  stickyMobileMenu?: boolean;
 }) {
   const groups: { name: string | undefined; items: DeskLink[] }[] = [];
   for (const item of items) {
@@ -98,7 +101,15 @@ export function DeskFrame({
   }
   return (
     <div className="desk flex flex-col gap-6 md:flex-row md:items-start lg:gap-8">
-      <aside className={`md:sticky md:top-24 md:shrink-0 ${wide ? "md:w-52" : "md:w-60"} ${mobileMenu ? "" : "max-md:hidden"}`}>
+      <aside
+        className={`md:sticky md:top-24 md:shrink-0 ${wide ? "md:w-52" : "md:w-60"} ${
+          mobileMenu ? "" : "max-md:hidden"
+        } ${
+          stickyMobileMenu
+            ? "max-md:sticky max-md:top-[4.25rem] max-md:z-30 max-md:-mx-4 max-md:border-b max-md:border-line max-md:bg-mist/95 max-md:px-4 max-md:py-2 max-md:backdrop-blur sm:max-md:-mx-6 sm:max-md:px-6"
+            : ""
+        }`}
+      >
         <div className="md:rounded-[22px] md:border md:border-line md:bg-white md:p-3 md:shadow-[0_8px_28px_rgba(9,38,91,0.06)]">
           {kicker ? (
             <p className="hidden px-3 pt-1 text-[11px] font-bold tracking-[0.14em] text-muted uppercase md:block">
@@ -112,7 +123,9 @@ export function DeskFrame({
             {groups.map((group, at) => (
               <div
                 key={group.name ?? `group-${at}`}
-                className="flex shrink-0 gap-2 md:flex-col md:gap-0.5 md:[&:not(:first-child)]:mt-3"
+                className={`flex shrink-0 gap-2 md:flex-col md:gap-0.5 md:[&:not(:first-child)]:mt-3 ${
+                  group.items.some((item) => item.current) ? "max-md:order-first" : ""
+                }`}
               >
                 {group.name ? (
                   <p className="hidden px-3 pt-1 pb-1 text-xs font-semibold text-muted md:block">
@@ -125,11 +138,13 @@ export function DeskFrame({
                     href={item.href}
                     aria-current={item.current ? "page" : undefined}
                     className={`inline-flex min-h-11 shrink-0 items-center gap-3 rounded-xl px-3 text-sm font-semibold max-md:border ${
+                      item.current ? "max-md:order-first" : ""
+                    } ${
                       item.current && wide
                         ? "bg-sky text-blue"
                         : item.current
-                        ? "border-blue bg-blue text-white shadow-[0_8px_18px_-8px_rgba(7,85,232,0.7)]"
-                        : "text-navy hover:bg-mist max-md:border-line max-md:bg-white"
+                          ? "border-blue bg-blue text-white shadow-[0_8px_18px_-8px_rgba(7,85,232,0.7)]"
+                          : "text-navy hover:bg-mist max-md:border-line max-md:bg-white"
                     }`}
                   >
                     {item.icon ? (
@@ -168,13 +183,24 @@ export function DeskFrame({
             href={back.href}
             className="-mb-3 inline-flex min-h-10 w-fit items-center gap-1.5 text-sm font-semibold text-blue md:hidden"
           >
-            <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              className="size-5"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
               <path d="M19 12H5M11 6l-6 6 6 6" />
             </svg>
             {back.label}
           </Link>
         ) : null}
-        <div className={`flex flex-wrap items-end justify-between gap-4 ${hideHeader ? "hidden" : ""}`}>
+        <div
+          className={`flex flex-wrap items-end justify-between gap-4 ${hideHeader ? "hidden" : ""}`}
+        >
           <div className="flex min-w-0 flex-col gap-2">
             <h1 className="text-[1.625rem] font-extrabold tracking-tight text-navy sm:text-[2.125rem]">
               {phoneTitle ? (
@@ -198,7 +224,15 @@ export function DeskFrame({
   );
 }
 
-function DeskTabs({ label, tabs, phone }: { label: string; tabs: DeskTab[]; phone: boolean }) {
+function DeskTabs({
+  label,
+  tabs,
+  phone,
+}: {
+  label: string;
+  tabs: DeskTab[];
+  phone: boolean;
+}) {
   return (
     <nav
       aria-label={`${label} pages`}
@@ -212,7 +246,9 @@ function DeskTabs({ label, tabs, phone }: { label: string; tabs: DeskTab[]; phon
           href={tab.href}
           aria-current={tab.current ? "page" : undefined}
           className={`relative inline-flex items-center justify-center font-semibold whitespace-nowrap max-md:min-h-16 max-md:min-w-0 max-md:flex-1 max-md:flex-col max-md:gap-1.5 max-md:rounded-[13px] max-md:text-xs max-[374px]:text-[10px]! md:min-h-10 md:shrink-0 md:gap-1 md:rounded-[10px] md:px-4 md:text-sm ${
-            tab.current ? "bg-blue text-white" : "text-muted hover:bg-mist hover:text-navy"
+            tab.current
+              ? "bg-blue text-white"
+              : "text-muted hover:bg-mist hover:text-navy"
           }`}
         >
           {tab.icon ? (
@@ -287,7 +323,13 @@ export function Meter({ rows }: { rows: DeskBar[] }) {
   );
 }
 
-export function DeskIcon({ name, className = "size-5" }: { name: DeskIconName; className?: string }) {
+export function DeskIcon({
+  name,
+  className = "size-5",
+}: {
+  name: DeskIconName;
+  className?: string;
+}) {
   return (
     <svg
       aria-hidden="true"

@@ -6,15 +6,16 @@ import { art, ratio } from "@/art";
 import { ApiError } from "@/auth/api";
 import { getSessionUser } from "@/auth/session";
 import { loadTrips, statusText, statusTone } from "@/customer/data";
+import { AppHeader } from "@/home";
 import { t } from "@/i18n";
 import { askSignIn, TabShell } from "@/tab-bar";
-import { TabHeader } from "@/tab-header";
 import { Button, Card, colors, Pill, radius, shadow, type } from "@/ui";
 
 type Row = Awaited<ReturnType<typeof loadTrips>>[number];
 
 export default function BookingsScreen() {
-  const signedIn = Boolean(getSessionUser());
+  const user = getSessionUser();
+  const signedIn = Boolean(user);
   const [rows, setRows] = useState<Row[] | null>(null);
   const [error, setError] = useState("");
 
@@ -39,7 +40,13 @@ export default function BookingsScreen() {
 
   return (
     <TabShell active="bookings">
-      <TabHeader title={t("myBookings")} />
+      <AppHeader
+        subtitle={signedIn ? t("myBookings") : undefined}
+        showBell={signedIn}
+        user={user}
+        onSignIn={askSignIn}
+        onOpenNotifications={() => router.push("/notifications" as Href)}
+      />
       <ScrollView contentContainerStyle={styles.page}>
         {!signedIn ? (
           <Empty

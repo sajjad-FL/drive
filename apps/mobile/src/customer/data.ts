@@ -73,6 +73,15 @@ export type Order = {
   currency: "INR";
 };
 
+export type MobileNotification = {
+  id: string;
+  title: string;
+  body: string;
+  href: string;
+  read: boolean;
+  createdAt: string;
+};
+
 export async function searchVehicles(query: {
   pickupAt: string;
   returnAt: string;
@@ -216,6 +225,46 @@ export async function extendTrip(id: string, returnAt: string): Promise<Order | 
     }),
   );
   return body ? readOrder(body.razorpay) : null;
+}
+
+export async function loadNotifications(): Promise<MobileNotification[]> {
+  const body = record(await apiJson("/notifications", { method: "GET", auth: true }));
+  if (!body || !Array.isArray(body.notifications)) {
+    throw new ApiError(t("somethingWrong"), 200);
+  }
+  return body.notifications.flatMap((row) => {
+    const note = record(row);
+    if (!note) return [];
+    if (
+      typeof note.id !== "string" ||
+      typeof note.title !== "string" ||
+      typeof note.body !== "string" ||
+      typeof note.href !== "string" ||
+      typeof note.read !== "boolean" ||
+      typeof note.createdAt !== "string"
+    ) {
+      return [];
+    }
+    return [
+      {
+        id: note.id,
+        title: note.title,
+        body: note.body,
+        href: note.href,
+        read: note.read,
+        createdAt: note.createdAt,
+      },
+    ];
+  });
+}
+
+export async function markNotificationsRead(ids: readonly string[]): Promise<void> {
+  if (ids.length === 0) return;
+  await apiJson("/notifications/read", {
+    method: "POST",
+    auth: true,
+    body: { ids: ids.slice(0, 30) },
+  });
 }
 
 export async function sendSos(

@@ -21,10 +21,18 @@ export type LoginResult =
 
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: string };
 
-export async function requestOtp(
-  phone: string,
-): Promise<ApiResult<{ expiresIn: number; devCode?: string }>> {
-  const result = await post("/auth/otp/request", { phone });
+export type CodeSent = { expiresIn: number; devCode?: string };
+
+export async function requestOtp(phone: string): Promise<ApiResult<CodeSent>> {
+  return readCodeSent(await post("/auth/otp/request", { phone }));
+}
+
+/** Sign-up step one: the API checks the number is free and texts it a code. */
+export async function startSignUp(phone: string): Promise<ApiResult<CodeSent>> {
+  return readCodeSent(await post("/auth/signup/start", { phone }));
+}
+
+async function readCodeSent(result: Awaited<ReturnType<typeof post>>): Promise<ApiResult<CodeSent>> {
   if (!result.ok) return { ok: false, error: errorMessage(result.body, result.status) };
   if (!isRecord(result.body) || typeof result.body.expiresIn !== "number") {
     return { ok: false, error: "Unexpected login response" };
@@ -41,6 +49,32 @@ export async function verifyOtp(
   code: string,
 ): Promise<ApiResult<LoginResult>> {
   return readLogin(await post("/auth/otp/verify", { phone, code, client: "web" }));
+}
+
+export async function signUp(
+  name: string,
+  phone: string,
+  password: string,
+  code: string,
+): Promise<ApiResult<LoginResult>> {
+  return readLogin(await post("/auth/signup", { name, phone, password, code, client: "web" }));
+}
+
+export async function signInWithPassword(
+  phone: string,
+  password: string,
+): Promise<ApiResult<LoginResult>> {
+  return readLogin(await post("/auth/password", { phone, password, client: "web" }));
+}
+
+export async function resetPassword(
+  phone: string,
+  code: string,
+  password: string,
+): Promise<ApiResult<LoginResult>> {
+  return readLogin(
+    await post("/auth/password/reset", { phone, code, password, client: "web" }),
+  );
 }
 
 export async function verifyTotp(

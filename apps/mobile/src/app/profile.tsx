@@ -4,10 +4,10 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import type { SessionUser } from "@drivekhom/shared";
 import { signOut } from "@/auth/api";
 import { getSessionUser, onSessionChange } from "@/auth/session";
+import { AppHeader } from "@/home";
 import { t } from "@/i18n";
 import { PushPrompt } from "@/push";
 import { askSignIn, TabShell } from "@/tab-bar";
-import { TabHeader } from "@/tab-header";
 import { Button, Card, colors, ListRow, type } from "@/ui";
 
 export default function ProfileScreen() {
@@ -16,7 +16,16 @@ export default function ProfileScreen() {
 
   return (
     <TabShell active="profile">
-      <TabHeader title={t("tabProfile")} />
+      <AppHeader
+        subtitle={t("tabProfile")}
+        showBell={Boolean(user)}
+        user={user}
+        onSignIn={askSignIn}
+        onSignedOut={() => {
+          if (router.canDismiss()) router.dismissAll();
+        }}
+        onOpenNotifications={() => router.push("/notifications" as Href)}
+      />
       <ScrollView contentContainerStyle={styles.page}>
         {user ? (
           <Card style={styles.me}>

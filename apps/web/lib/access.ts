@@ -25,7 +25,7 @@ export function allows(role: Role, area: "account" | "partner" | "admin"): boole
 export function destination(role: Role, next: string): string {
   const home = homeFor(role);
   if (!isSafePath(next)) return home;
-  if (next === home || next.startsWith(`${home}/`)) return next;
+  if (next === home || next.startsWith(`${home}/`) || next.startsWith(`${home}?`)) return next;
   if (role === "customer" && customerMayReturn(next)) return next;
   return home;
 }

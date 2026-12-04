@@ -3,11 +3,15 @@ import { rateLimit } from "express-rate-limit";
 import {
   otpRequestSchema,
   otpVerifySchema,
+  passwordResetSchema,
+  passwordSignInSchema,
   refreshSessionSchema,
+  signUpSchema,
+  signUpStartSchema,
   totpVerifySchema,
 } from "@drivekhom/shared";
 import { z } from "zod";
-import type { AuthService } from "../auth/service.js";
+import type { AuthService, VerifyResult } from "../auth/service.js";
 import { clearRefreshCookie, readRefreshCookie, refreshCookie } from "../auth/cookies.js";
 import type { Account, ClientKind, SessionTokens } from "../auth/types.js";
 import type { Env } from "../config/env.js";
@@ -47,6 +51,35 @@ export function authRouter(env: Env, auth: AuthService, tokens: PushTokens): Rou
     sendSession(res, body.client, result.tokens, result.account);
   });
 
+  router.post("/auth/signup/start", otpIpLimit, async (req, res) => {
+    const body = parseBody(signUpStartSchema, req.body);
+    const result = await auth.startSignUp(body.phone);
+    res.status(200).json({
+      ok: true,
+      expiresIn: result.expiresIn,
+      // ponytail: development only. Production must not return the code.
+      ...(env.NODE_ENV === "development" ? { devCode: result.code } : {}),
+    });
+  });
+
+  router.post("/auth/signup", otpIpLimit, async (req, res) => {
+    const body = parseBody(signUpSchema, req.body);
+    const result = await auth.signUp(body.name, body.phone, body.password, body.code);
+    sendResult(res, body.client, result);
+  });
+
+  router.post("/auth/password", otpIpLimit, async (req, res) => {
+    const body = parseBody(passwordSignInSchema, req.body);
+    const result = await auth.signIn(body.phone, body.password, body.totp);
+    sendResult(res, body.client, result);
+  });
+
+  router.post("/auth/password/reset", otpIpLimit, async (req, res) => {
+    const body = parseBody(passwordResetSchema, req.body);
+    const result = await auth.resetPassword(body.phone, body.code, body.password);
+    sendResult(res, body.client, result);
+  });
+
   router.post("/auth/totp", otpIpLimit, async (req, res) => {
     const body = parseBody(totpVerifySchema, req.body);
     const result = await auth.verifyTotp(body.mfaToken, body.code);
@@ -71,6 +104,14 @@ export function authRouter(env: Env, auth: AuthService, tokens: PushTokens): Rou
   });
 
   return router;
+}
+
+function sendResult(res: Response, client: ClientKind, result: VerifyResult): void {
+  if (result.kind === "mfa") {
+    res.status(200).json({ secondFactorRequired: true, mfaToken: result.mfaToken });
+    return;
+  }
+  sendSession(res, client, result.tokens, result.account);
 }
 
 function sendSession(

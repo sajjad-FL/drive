@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { KM_MAX, KM_MIN, PRICE_MAX, PRICE_STEP } from "../lib/search-limits";
 import { startProgress } from "./nav-progress";
 import { inRange, useRange } from "./result-range";
-import { OPEN_DATES, OPEN_FILTERS } from "./results-bar";
+import { OPEN_FILTERS, openDates } from "./results-bar";
 
 /** A filter that is a link: it keeps the rest of the search as it is. */
 export type FilterLink = { label: string; href: string; on: boolean; art?: string };
@@ -267,7 +267,7 @@ export function ChangeDates({
       className={className}
       onClick={() => {
         if (!window.matchMedia("(min-width: 48rem)").matches) {
-          window.dispatchEvent(new Event(OPEN_DATES));
+          openDates("start");
           return;
         }
         const input = document.querySelector<HTMLInputElement>(

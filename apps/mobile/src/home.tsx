@@ -9,6 +9,7 @@ import { type Href, Link, router } from "expo-router";
 import {
   Image,
   ImageBackground,
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -24,26 +25,176 @@ import { ShopDesk } from "@/partner/shop";
 import { PushPrompt } from "@/push";
 import { Button, Card, colors, ListRow, radius, SectionHeader, shadow, type } from "@/ui";
 
-/** Logo and town, shown at the top of Home. */
-export function AppHeader({ subtitle }: { subtitle?: string }) {
+/** Top header for the Home screen (mobile). */
+export function AppHeader({
+  subtitle,
+  showBell,
+  onOpenNotifications,
+  user,
+  onSignIn,
+  onSignedOut,
+}: {
+  subtitle?: string;
+  showBell?: boolean;
+  onOpenNotifications?: () => void;
+  user?: SessionUser | null;
+  onSignIn?: () => void;
+  onSignedOut?: () => void;
+}) {
   const insets = useSafeAreaInsets();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const signedIn = Boolean(user);
+  const menuTo = (href: Href) => {
+    setMenuOpen(false);
+    router.push(href);
+  };
   return (
-    <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
-      <View style={styles.brand}>
-        <View style={styles.logoMark}>
-          <Text style={styles.logoGlyph}>◢</Text>
+    <>
+      <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
+        {/* Keep the center logo stable by using fixed-width left/right slots. */}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Menu"
+          onPress={() => setMenuOpen(true)}
+          style={({ pressed }) => [
+            styles.headerSlot,
+            styles.iconButton,
+            pressed ? styles.pressed : null,
+          ]}
+          hitSlop={10}
+        >
+          <MenuIcon />
+        </Pressable>
+        <View style={styles.headerCenter}>
+          <View style={styles.brand}>
+            <View style={styles.logoMark}>
+              <Text style={styles.logoGlyph}>◢</Text>
+            </View>
+            <View>
+              <Text style={styles.logoText}>
+                Dwi<Text style={styles.logoAccent}>jo</Text>
+              </Text>
+              {/* We hide the tagline on mobile to match the web header density. */}
+              <Text style={styles.srOnly}>{subtitle ?? t("tagline")}</Text>
+            </View>
+          </View>
         </View>
-        <View>
-          <Text style={styles.logoText}>
-            Dwi<Text style={styles.logoAccent}>jo</Text>
-          </Text>
-          <Text style={styles.logoTag}>{subtitle ?? t("tagline")}</Text>
+        <View style={styles.headerRight}>
+          {showBell ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("notificationsTitle")}
+              onPress={onOpenNotifications}
+              style={({ pressed }) => [
+                styles.bellButton,
+                pressed ? { opacity: 0.85 } : null,
+              ]}
+              hitSlop={10}
+            >
+              <BellIcon />
+            </Pressable>
+          ) : (
+            <View style={styles.bellButton} />
+          )}
         </View>
       </View>
-      <View style={styles.town} accessibilityLabel={t("townLabel")}>
-        <Text style={styles.townPin}>⌖</Text>
-        <Text style={styles.townText}>{t("townName")}</Text>
-      </View>
+      <Modal
+        visible={menuOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setMenuOpen(false)}
+      >
+        <Pressable style={styles.menuScrim} onPress={() => setMenuOpen(false)}>
+          <Pressable style={styles.menuSheet} onPress={() => {}}>
+            <View style={styles.menuHead}>
+              <Text style={styles.menuTitle}>Menu</Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Close menu"
+                onPress={() => setMenuOpen(false)}
+                style={styles.menuClose}
+              >
+                <Text style={styles.menuCloseGlyph}>×</Text>
+              </Pressable>
+            </View>
+            {signedIn ? (
+              <View style={styles.menuProfile}>
+                <Text style={styles.menuName}>{user?.name || "Account"}</Text>
+                {user?.phone ? <Text style={styles.menuPhone}>{user.phone}</Text> : null}
+              </View>
+            ) : null}
+            <Pressable style={styles.menuItem} onPress={() => menuTo("/" as Href)}>
+              <Text style={styles.menuItemText}>Home</Text>
+            </Pressable>
+            {user?.role === "customer" ? (
+              <>
+                <Pressable style={styles.menuItem} onPress={() => menuTo("/bookings" as Href)}>
+                  <Text style={styles.menuItemText}>My trips</Text>
+                </Pressable>
+                <Pressable style={styles.menuItem} onPress={() => menuTo("/profile" as Href)}>
+                  <Text style={styles.menuItemText}>Profile</Text>
+                </Pressable>
+              </>
+            ) : null}
+            {signedIn ? (
+              <Pressable
+                style={styles.menuItem}
+                onPress={() => menuTo("/notifications" as Href)}
+              >
+                <Text style={styles.menuItemText}>{t("notificationsTitle")}</Text>
+              </Pressable>
+            ) : null}
+            <Pressable style={styles.menuItem} onPress={() => menuTo("/map" as Href)}>
+              <Text style={styles.menuItemText}>{t("map")}</Text>
+            </Pressable>
+            <Pressable style={styles.menuItem} onPress={() => menuTo("/sos" as Href)}>
+              <Text style={styles.menuItemText}>{t("sosLink")}</Text>
+            </Pressable>
+            <View style={styles.menuDivider} />
+            {signedIn ? (
+              <Pressable
+                style={styles.menuSignOut}
+                onPress={() => {
+                  setMenuOpen(false);
+                  void signOut().then(() => onSignedOut?.());
+                }}
+              >
+                <Text style={styles.menuSignOutText}>{t("signOut")}</Text>
+              </Pressable>
+            ) : (
+              <Pressable
+                style={styles.menuSignIn}
+                onPress={() => {
+                  setMenuOpen(false);
+                  onSignIn?.();
+                }}
+              >
+                <Text style={styles.menuSignInText}>{t("signIn")}</Text>
+              </Pressable>
+            )}
+          </Pressable>
+        </Pressable>
+      </Modal>
+    </>
+  );
+}
+
+function BellIcon() {
+  return (
+    <View style={styles.bellWrap} accessibilityElementsHidden={true}>
+      <View style={styles.bellBody} />
+      <View style={styles.bellBase} />
+      <View style={styles.bellClapper} />
+    </View>
+  );
+}
+
+function MenuIcon() {
+  return (
+    <View style={styles.menuWrap} accessibilityElementsHidden={true}>
+      <View style={styles.menuLine} />
+      <View style={styles.menuLine} />
+      <View style={styles.menuLine} />
     </View>
   );
 }
@@ -57,7 +208,13 @@ export function SignedIn({
 }) {
   return (
     <View style={styles.fill}>
-      <AppHeader subtitle={user.role === "partner" ? t("partnerMode") : t("adminMode")} />
+      <AppHeader
+        subtitle={user.role === "partner" ? t("partnerMode") : t("adminMode")}
+        showBell
+        user={user}
+        onSignedOut={onSignedOut}
+        onOpenNotifications={() => router.push("/notifications" as Href)}
+      />
       <ScrollView contentContainerStyle={styles.screen}>
         <View style={styles.deskHero}>
           <Text style={styles.heroKicker}>{t("town")}</Text>
@@ -112,7 +269,12 @@ export function CustomerHome({
 }) {
   return (
     <View style={styles.fill}>
-      <AppHeader />
+      <AppHeader
+        showBell={Boolean(user)}
+        user={user}
+        onSignIn={onSignIn}
+        onOpenNotifications={() => router.push("/notifications" as Href)}
+      />
       <ScrollView
         contentContainerStyle={styles.screen}
         keyboardShouldPersistTaps="handled"
@@ -323,13 +485,15 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 12,
     paddingHorizontal: 16,
     paddingBottom: 12,
     backgroundColor: colors.white,
     borderBottomWidth: 1,
     borderBottomColor: colors.line,
   },
+  headerSlot: { width: 44, height: 44 },
+  headerCenter: { flex: 1, alignItems: "center", justifyContent: "center" },
+  headerRight: { width: 44, height: 44, alignItems: "flex-end", justifyContent: "center" },
   brand: { flexDirection: "row", alignItems: "center", gap: 10 },
   logoMark: {
     width: 38,
@@ -337,9 +501,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 12,
-    backgroundColor: colors.navy,
+    backgroundColor: colors.blue,
   },
-  logoGlyph: { color: colors.white, fontSize: 18, fontWeight: "900" },
+  logoGlyph: { color: colors.white, fontSize: 16, fontWeight: "900" },
   logoText: {
     color: colors.navy,
     fontSize: 21,
@@ -349,6 +513,7 @@ const styles = StyleSheet.create({
   },
   logoAccent: { color: colors.blue },
   logoTag: { color: colors.muted, fontSize: 11, fontWeight: "600", marginTop: -2 },
+  srOnly: { position: "absolute", left: -10000, width: 1, height: 1, overflow: "hidden" },
   town: {
     flexDirection: "row",
     alignItems: "center",
@@ -466,4 +631,114 @@ const styles = StyleSheet.create({
   },
   newBadgeText: { color: colors.blue, fontSize: 11, fontWeight: "800" },
   signInCard: { backgroundColor: colors.blueSoft, borderColor: colors.blueLine },
+
+  bellButton: {
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  bellWrap: { width: 22, height: 22, position: "relative" },
+  bellBody: {
+    position: "absolute",
+    left: 1,
+    right: 1,
+    top: 5,
+    height: 12,
+    borderWidth: 2,
+    borderColor: colors.navy,
+    borderBottomLeftRadius: 10,
+    borderBottomRightRadius: 10,
+    borderTopLeftRadius: 10,
+    borderTopRightRadius: 10,
+    backgroundColor: "transparent",
+  },
+  bellBase: {
+    position: "absolute",
+    left: 4,
+    right: 4,
+    bottom: 6,
+    height: 2,
+    backgroundColor: colors.navy,
+    borderRadius: 2,
+  },
+  bellClapper: {
+    position: "absolute",
+    width: 4,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: colors.navy,
+    left: 9,
+    bottom: 3,
+  },
+  iconButton: {
+    alignItems: "flex-start",
+    justifyContent: "center",
+  },
+  menuWrap: { width: 22, height: 18, justifyContent: "space-between" },
+  menuLine: { height: 2, borderRadius: 2, backgroundColor: colors.navy },
+  menuScrim: {
+    flex: 1,
+    backgroundColor: "rgba(7,22,55,0.45)",
+    alignItems: "flex-end",
+    justifyContent: "flex-start",
+  },
+  menuSheet: {
+    width: "84%",
+    maxWidth: 360,
+    height: "100%",
+    backgroundColor: colors.white,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 24,
+    gap: 4,
+  },
+  menuHead: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    minHeight: 48,
+  },
+  menuTitle: { color: colors.navy, fontSize: 20, fontWeight: "900" },
+  menuClose: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  menuCloseGlyph: { color: colors.muted, fontSize: 28, lineHeight: 28 },
+  menuProfile: {
+    borderRadius: radius.lg,
+    backgroundColor: colors.mist,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginBottom: 6,
+  },
+  menuName: { color: colors.navy, fontSize: 16, fontWeight: "800" },
+  menuPhone: { color: colors.muted, fontSize: 13, marginTop: 2 },
+  menuItem: {
+    minHeight: 48,
+    borderRadius: 12,
+    justifyContent: "center",
+    paddingHorizontal: 12,
+  },
+  menuItemText: { color: colors.navy, fontSize: 16, fontWeight: "700" },
+  menuDivider: { height: 1, backgroundColor: colors.line, marginVertical: 10 },
+  menuSignIn: {
+    minHeight: 50,
+    borderRadius: 14,
+    backgroundColor: colors.blue,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  menuSignInText: { color: colors.white, fontSize: 15, fontWeight: "800" },
+  menuSignOut: {
+    minHeight: 50,
+    borderRadius: 14,
+    backgroundColor: "#fff1f2",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  menuSignOutText: { color: "#be123c", fontSize: 15, fontWeight: "800" },
 });

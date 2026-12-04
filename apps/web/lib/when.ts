@@ -23,6 +23,11 @@ export function kolkataWall(iso: string): string {
   return `${wall.getUTCFullYear()}-${pad(wall.getUTCMonth() + 1)}-${pad(wall.getUTCDate())}T${pad(wall.getUTCHours())}:${pad(wall.getUTCMinutes())}`;
 }
 
+/** India wall time right now, "YYYY-MM-DDTHH:mm". Reads the clock. */
+export function kolkataNow(): string {
+  return kolkataWall(new Date().toISOString());
+}
+
 /** Whole rupees, or rupees and at most two digits. Integer paise. */
 export function rupeesToPaise(text: string): number | null {
   const match = /^(\d+)(?:\.(\d{1,2}))?$/.exec(text.trim());

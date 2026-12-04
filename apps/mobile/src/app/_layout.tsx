@@ -52,6 +52,7 @@ export default function RootLayout() {
           name="profile"
           options={{ headerShown: false, animation: "none", title: t("tabProfile") }}
         />
+        <Stack.Screen name="notifications" options={{ headerShown: false, title: t("notificationsTitle") }} />
         <Stack.Screen name="partner/calendar" options={{ title: t("calendar") }} />
         <Stack.Screen name="partner/vehicle" options={{ title: t("vehicles") }} />
         <Stack.Screen name="partner/handover/[id]" options={{ title: t("handover") }} />

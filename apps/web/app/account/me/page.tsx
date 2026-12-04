@@ -7,6 +7,7 @@ import { RowsLoader } from "../../../components/loader";
 import { signOut } from "../../login/actions";
 import {
   initials,
+  accountName,
   loadLicence,
   myBookings,
   sessionPhone,
@@ -31,12 +32,13 @@ export default function AccountHomePage() {
 }
 
 async function Hub() {
-  const [phone, licence, bookings] = await Promise.all([
+  const [phone, licence, bookings, given] = await Promise.all([
     sessionPhone(),
     loadLicence(),
     myBookings(),
+    accountName(),
   ]);
-  const name = licence !== "error" && licence?.name ? licence.name : "";
+  const name = given || (licence !== "error" && licence?.name ? licence.name : "");
   return (
     <div className="flex max-w-3xl flex-col">
       <div className="relative overflow-hidden rounded-[24px] p-5 text-white">

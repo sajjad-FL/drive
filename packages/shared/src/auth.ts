@@ -13,6 +13,46 @@ export const authClientSchema = z.enum(["web", "mobile"], {
 
 export const otpRequestSchema = z.object({ phone: phoneSchema });
 
+export const PASSWORD_MIN = 8;
+
+export const passwordSchema = z
+  .string()
+  .min(PASSWORD_MIN, `Use at least ${PASSWORD_MIN} characters for the password`)
+  .max(128, "Use at most 128 characters for the password");
+
+export const fullNameSchema = z
+  .string()
+  .trim()
+  .min(2, "Enter your full name")
+  .max(80, "Use at most 80 characters for the name");
+
+/** Step one of sign-up: the number must be free, then it gets a code by SMS. */
+export const signUpStartSchema = z.object({ phone: phoneSchema });
+
+/** Step two: the account is made only once the code from the SMS is right. */
+export const signUpSchema = z.object({
+  name: fullNameSchema,
+  phone: phoneSchema,
+  password: passwordSchema,
+  code: otpCodeSchema,
+  client: authClientSchema,
+});
+
+export const passwordSignInSchema = z.object({
+  phone: phoneSchema,
+  // Old passwords stay valid even if the length rule changes, so only require one here.
+  password: z.string().min(1, "Enter your password").max(128),
+  client: authClientSchema,
+  totp: otpCodeSchema.optional(),
+});
+
+export const passwordResetSchema = z.object({
+  phone: phoneSchema,
+  code: otpCodeSchema,
+  password: passwordSchema,
+  client: authClientSchema,
+});
+
 export const otpVerifySchema = z.object({
   phone: phoneSchema,
   code: otpCodeSchema,

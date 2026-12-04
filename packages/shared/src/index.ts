@@ -1,5 +1,12 @@
 export {
   authClientSchema,
+  fullNameSchema,
+  PASSWORD_MIN,
+  passwordResetSchema,
+  passwordSchema,
+  passwordSignInSchema,
+  signUpSchema,
+  signUpStartSchema,
   mfaChallengeSchema,
   mobileSessionResponseSchema,
   otpCodeSchema,
