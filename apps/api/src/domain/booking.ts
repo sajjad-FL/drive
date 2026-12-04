@@ -44,19 +44,35 @@ export type BookingRequest = {
 
 const STARTED = "Customer started payment";
 
-export function createBookingService(store: BookingStore) {
+export type BookingOptions = {
+  /**
+   * False while Dwijo takes no payments: a booking has no fee and goes straight
+   * to the dealer as a request. The dealer calls the customer to agree the
+   * money and any advance. True keeps the Razorpay booking-fee flow.
+   */
+  collectFee?: boolean;
+};
+
+export function createBookingService(store: BookingStore, options: BookingOptions = {}) {
+  const collectFee = options.collectFee ?? true;
   return {
+    /** True when bookings wait for a booking fee before reaching the dealer. */
+    collectsFee: collectFee,
+
     quote(actor: Actor, input: BookingRequest, now = new Date()): Promise<PriceQuote> {
       return store.transaction(async (ops) => {
-        const prepared = await prepare(ops, actor, input, now, false);
+        const prepared = await prepare(ops, actor, input, now, false, collectFee);
         return prepared.price;
       });
     },
 
     create(actor: Actor, input: BookingRequest, now = new Date()): Promise<BookingView> {
       return store.transaction(async (ops) => {
-        const prepared = await prepare(ops, actor, input, now, true);
+        const prepared = await prepare(ops, actor, input, now, true, collectFee);
         if (!prepared.booking) throw new HttpError(500, "Booking was not saved");
+        if (!collectFee) {
+          await sendToPartner(ops, prepared.booking, now, "Booking request sent");
+        }
         return view(prepared.booking, prepared.price);
       });
     },
@@ -256,28 +272,7 @@ export function createBookingService(store: BookingStore) {
         const booking = await requiredBooking(ops, bookingId);
         if (booking.status !== "PAYMENT_PENDING")
           return view(booking, quoteFrom(booking));
-        const [pickup, settings] = await Promise.all([
-          ops.pickup(booking.pickupPointId),
-          ops.settings(),
-        ]);
-        if (!pickup) throw new HttpError(404, "Booking not found");
-        transitionBooking(booking, {
-          to: "REQUESTED",
-          actorId: booking.customerId,
-          role: "system",
-          reason: "Booking fee captured",
-          at: now,
-        });
-        booking.acceptBy = acceptDeadline(
-          now,
-          settings.partnerAcceptMinutes,
-          pickup.openingHours,
-        );
-        await ops.saveBooking(booking);
-        for (const lock of await ops.locksForBooking(booking.id)) {
-          lock.expiresAt = booking.returnAt;
-          await ops.saveLock(lock);
-        }
+        await sendToPartner(ops, booking, now, "Booking fee captured");
         return view(booking, quoteFrom(booking));
       });
     },
@@ -318,11 +313,13 @@ export function createBookingService(store: BookingStore) {
         });
         await ops.saveBooking(booking);
         await ops.deleteLocks(booking.id);
-        await ops.insertRefund({
-          bookingId: booking.id,
-          amountPaise: booking.priceSnapshot.bookingFeePaise,
-          reason: "Partner did not answer",
-        });
+        if (booking.priceSnapshot.bookingFeePaise > 0) {
+          await ops.insertRefund({
+            bookingId: booking.id,
+            amountPaise: booking.priceSnapshot.bookingFeePaise,
+            reason: "Partner did not answer",
+          });
+        }
         return view(booking, quoteFrom(booking));
       });
     },
@@ -406,27 +403,56 @@ export function acceptDeadline(
   return new Date(start.getTime() + acceptMinutes * 60_000);
 }
 
+/** Moves a held booking to the dealer's requests and keeps the vehicle held until the return. */
+async function sendToPartner(
+  ops: BookingOps,
+  booking: StoredBooking,
+  now: Date,
+  reason: string,
+): Promise<void> {
+  const [pickup, settings] = await Promise.all([
+    ops.pickup(booking.pickupPointId),
+    ops.settings(),
+  ]);
+  if (!pickup) throw new HttpError(404, "Booking not found");
+  transitionBooking(booking, {
+    to: "REQUESTED",
+    actorId: booking.customerId,
+    role: "system",
+    reason,
+    at: now,
+  });
+  booking.acceptBy = acceptDeadline(now, settings.partnerAcceptMinutes, pickup.openingHours);
+  await ops.saveBooking(booking);
+  for (const lock of await ops.locksForBooking(booking.id)) {
+    lock.expiresAt = booking.returnAt;
+    await ops.saveLock(lock);
+  }
+}
+
 async function prepare(
   ops: BookingOps,
   actor: Actor,
   input: BookingRequest,
   now: Date,
   takeLock: boolean,
+  collectFee = true,
 ): Promise<{ price: PriceQuote; booking?: StoredBooking }> {
   if (actor.role !== "customer") throw new HttpError(403, "Forbidden");
   if (input.returnAt <= input.pickupAt) {
     throw new HttpError(400, "Return must be after pickup");
   }
-  const settings = await ops.settings();
+  const stored = await ops.settings();
+  // With no fee, everything is paid to the dealer, as the dealer and customer agree.
+  const settings = collectFee ? stored : { ...stored, bookingFeeBps: 0 };
   const vehicle = await ops.vehicle(input.vehicleId);
   if (!vehicle || (vehicle.type === "car" && !settings.carsEnabled)) {
     throw new HttpError(404, "That vehicle is not available");
   }
-  const [partner, pickup, papers, licences] = await Promise.all([
+  const [partner, pickup, papers] = await Promise.all([
     ops.partner(vehicle.partnerId),
     ops.pickup(vehicle.pickupPointId),
     ops.papers(vehicle.id, vehicle.partnerId),
-    ops.licences(actor.userId),
   ]);
   if (!partner || !pickup || pickup.partnerId !== vehicle.partnerId) {
     throw new HttpError(404, "That vehicle is not available");
@@ -440,15 +466,7 @@ async function prepare(
     partnerPapers: papers.filter((paper) => paper.scope === "partner"),
   });
   if (!safe) throw new HttpError(404, "That vehicle is not available");
-  const licensed = licences.some(
-    (paper) =>
-      paper.reviewStatus === "approved" &&
-      paper.expiresAt > input.returnAt &&
-      paper.vehicleTypes.includes(vehicle.type),
-  );
-  if (!licensed) {
-    throw new HttpError(403, "An approved driving licence is required for this vehicle");
-  }
+  // The dealer checks the customer's original driving licence at pickup.
 
   if (takeLock) await ops.touchVehicle(vehicle.id);
   await ops.expireHolds(vehicle.id, now);
@@ -514,7 +532,9 @@ async function prepare(
     expiresAt: booking.holdExpiresAt ?? now,
     purpose: "payment_hold",
   });
-  await ops.insertPayment({ bookingId: booking.id, amountPaise: price.bookingFeePaise });
+  if (collectFee) {
+    await ops.insertPayment({ bookingId: booking.id, amountPaise: price.bookingFeePaise });
+  }
   return { price, booking };
 }
 
@@ -548,11 +568,14 @@ async function decide(
       }
     } else {
       await ops.deleteLocks(booking.id);
-      await ops.insertRefund({
-        bookingId: booking.id,
-        amountPaise: booking.priceSnapshot.bookingFeePaise,
-        reason,
-      });
+      // Nothing to refund when the booking had no fee.
+      if (booking.priceSnapshot.bookingFeePaise > 0) {
+        await ops.insertRefund({
+          bookingId: booking.id,
+          amountPaise: booking.priceSnapshot.bookingFeePaise,
+          reason,
+        });
+      }
     }
     return view(booking, quoteFrom(booking));
   });

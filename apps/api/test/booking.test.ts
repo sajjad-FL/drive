@@ -512,6 +512,32 @@ describe("booking service", () => {
     );
   });
 
+  it("with no payments, sends a free booking straight to the dealer", async () => {
+    const { store, customer, partner } = ready();
+    // No papers and no customer licence: the dealer checks at pickup.
+    store.papers.length = 0;
+    store.licences.length = 0;
+    const service = createBookingService(store, { collectFee: false });
+    const pickupAt = new Date("2026-12-04T04:30:00.000Z");
+    const returnAt = new Date(pickupAt.getTime() + 2 * hour);
+    const created = await service.create(
+      customer,
+      { vehicleId: "vehicle-1", pickupAt, returnAt },
+      pickupAt,
+    );
+
+    expect(created.status).toBe("REQUESTED");
+    expect(created.price.payNowPaise).toBe(0);
+    expect(created.price.bookingFeePaise).toBe(0);
+    expect(created.price.lines.map((line) => line.code)).not.toContain("booking_fee");
+    expect(store.payments).toHaveLength(0);
+    expect(store.locks[0]?.expiresAt.getTime()).toBe(returnAt.getTime());
+
+    const rejected = await service.reject(partner, created.id, "Booked already", pickupAt);
+    expect(rejected.status).toBe("REJECTED");
+    expect(store.refunds).toHaveLength(0);
+  });
+
   it("uses a zero gap from settings instead of a fixed buffer", async () => {
     const { service, customer } = ready(0);
     const pickupAt = new Date("2026-12-05T04:30:00.000Z");

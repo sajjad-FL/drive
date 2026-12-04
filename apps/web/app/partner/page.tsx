@@ -91,7 +91,6 @@ function shopTabs(view: PartnerView, desk: Desk | null): DeskTab[] | undefined {
       return [
         tab("profile", "Profile"),
         tab("pickups", "Pickup points"),
-        tab("documents", "Documents", desk?.documents.filter((doc) => doc.warning !== "ok").length),
         tab("reviews", "Reviews"),
         tab("settings", "Settings"),
       ];

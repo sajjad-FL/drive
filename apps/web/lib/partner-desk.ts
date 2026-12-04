@@ -64,6 +64,8 @@ export type MoneyBucket = {
 
 export type Desk = {
   shopName: string;
+  /** "approved" once an admin has checked the shop. Vehicles show to customers only then. */
+  shopStatus: "pending" | "approved" | "rejected" | "suspended";
   vehicles: DeskVehicle[];
   pickups: DeskPoint[];
   blocks: DeskBlock[];
@@ -95,8 +97,15 @@ export function readDesk(body: unknown): Desk | null {
   ) {
     return null;
   }
+  const shopStatus =
+    body.shopStatus === "approved" ||
+    body.shopStatus === "rejected" ||
+    body.shopStatus === "suspended"
+      ? body.shopStatus
+      : "pending";
   return {
     shopName: body.shopName,
+    shopStatus,
     vehicles,
     pickups,
     blocks,

@@ -3,6 +3,8 @@ import Link from "next/link";
 import { Icon } from "./brand";
 import { Tilt3D } from "./tilt-3d";
 import {
+  compactHours,
+  directionsUrl,
   formatPaise,
   fuelLabel,
   hourLines,
@@ -185,4 +187,87 @@ export function HourList({ hours }: { hours: Listing["pickupPoint"]["openingHour
 
 export function FuelLine({ rule }: { rule: string }) {
   return <p className="text-lg leading-7">{fuelLabel(rule)}</p>;
+}
+
+/** Opening hours in a few lines: days with the same times share one line. */
+export function ShortHours({ hours }: { hours: Listing["pickupPoint"]["openingHours"] }) {
+  const lines = compactHours(hours);
+  if (lines.length === 0) return null;
+  return (
+    <ul className="flex flex-col gap-0.5 text-sm leading-6 text-navy">
+      {lines.map((line) => {
+        const [days, time] = line.split(" · ");
+        return (
+          <li key={line} className="flex gap-2">
+            <span className="w-20 shrink-0 font-semibold">{days}</span>
+            <span className={time === "Closed" ? "text-muted" : ""}>{time}</span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** Where the vehicle is collected: name, address, hours and a directions link. */
+export function PickupCard({
+  point,
+  title = "Pick up from",
+}: {
+  point: Listing["pickupPoint"];
+  title?: string;
+}) {
+  return (
+    <section className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-4">
+      <div className="flex items-start gap-3">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-sky text-blue">
+          <Icon name="pin" className="size-5" />
+        </span>
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <p className="text-xs font-bold tracking-wide text-muted uppercase">{title}</p>
+          <h2 className="text-base font-extrabold text-navy">{point.name}</h2>
+          <p className="text-sm leading-6 text-muted">{point.address}</p>
+        </div>
+      </div>
+      <div className="flex flex-col gap-3 rounded-xl bg-mist px-3.5 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <ShortHours hours={point.openingHours} />
+        <a
+          href={directionsUrl(point)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-line bg-white px-4 text-sm font-bold text-navy hover:border-sky-line"
+        >
+          <Icon name="pin" className="size-4 text-blue" />
+          Get directions
+        </a>
+      </div>
+    </section>
+  );
+}
+
+const STEPS = [
+  { title: "Send a request", text: "Free. Nothing to pay in the app." },
+  { title: "The shop calls you", text: "To confirm and agree the price." },
+  { title: "Pick up and ride", text: "Pay the shop. Show your licence." },
+];
+
+/** The three steps of a booking, so nobody wonders where the payment is. */
+export function BookingSteps() {
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className="text-lg font-extrabold tracking-tight text-navy">How booking works</h2>
+      <ol className="grid gap-2 sm:grid-cols-3">
+        {STEPS.map((step, index) => (
+          <li key={step.title} className="flex items-start gap-3 rounded-2xl border border-line bg-white p-3.5">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-navy text-xs font-extrabold text-white">
+              {index + 1}
+            </span>
+            <span className="flex flex-col gap-0.5">
+              <span className="text-sm font-bold text-navy">{step.title}</span>
+              <span className="text-[max(0.8125rem,12px)] leading-5 text-muted">{step.text}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
 }

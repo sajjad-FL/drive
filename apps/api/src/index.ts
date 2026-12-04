@@ -54,7 +54,8 @@ try {
   const bookingStore = watchBookings(mongoBookingStore(), (booking, event) =>
     announceBooking(notifier, booking, event),
   );
-  const bookings = createBookingService(bookingStore);
+  // No Razorpay keys means no payments: bookings go straight to the dealer.
+  const bookings = createBookingService(bookingStore, { collectFee: env.paymentsEnabled });
   const handovers = createHandoverService({
     store: bookingStore,
     photos: createHandoverPhotos(storage),

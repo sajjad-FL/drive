@@ -56,18 +56,21 @@ export function createTripService(input: {
         let refundPaise = 0;
         let couponCode: string | undefined;
         if (actor.role === "partner") {
-          refundPaise = fee;
-          const code = couponCodeFor();
-          await ops.insertCoupon({
-            code,
-            customerId: booking.customerId,
-            amountPaise: fee,
-            reason: "Partner cancelled",
-            expiresAt: new Date(now.getTime() + COUPON_MS),
-            sourceBookingId: booking.id,
-          });
           await ops.warnPartner(booking.partnerId);
-          couponCode = code;
+          // A booking with no fee has nothing to refund or make up for.
+          if (fee > 0) {
+            refundPaise = fee;
+            const code = couponCodeFor();
+            await ops.insertCoupon({
+              code,
+              customerId: booking.customerId,
+              amountPaise: fee,
+              reason: "Partner cancelled",
+              expiresAt: new Date(now.getTime() + COUPON_MS),
+              sourceBookingId: booking.id,
+            });
+            couponCode = code;
+          }
         } else if (booking.status !== "PAYMENT_PENDING") {
           refundPaise = cancelRefundPaise({
             feePaise: fee,

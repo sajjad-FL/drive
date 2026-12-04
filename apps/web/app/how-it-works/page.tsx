@@ -8,7 +8,7 @@ import { breadcrumbList, graph } from "../../lib/structured";
 export const metadata: Metadata = pageMeta({
   title: "How to rent a scooter or bike in Guwahati",
   description:
-    "How a Dwijo booking works, step by step: choose a vehicle, sign in with your phone, pay the booking fee, and collect it from the shop.",
+    "How a Dwijo booking works, step by step: choose a vehicle, sign in with your phone, send a free booking request, and collect it from the shop.",
   path: "/how-it-works",
 });
 
@@ -55,7 +55,7 @@ export default function HowItWorksPage() {
           </span>
           <div className="flex flex-col gap-1 pt-1.5">
             <h2 className="text-lg font-bold text-navy">Have your licence ready</h2>
-            <p className="text-base leading-7 text-navy/80">You need an approved driving licence for that vehicle, still valid on the day you bring it back.</p>
+            <p className="text-base leading-7 text-navy/80">Carry your original driving licence for that vehicle. The shop checks it when you pick up.</p>
           </div>
         </li>
         <li className="relative flex gap-4 pb-6 last:pb-0">
@@ -63,8 +63,8 @@ export default function HowItWorksPage() {
             4
           </span>
           <div className="flex flex-col gap-1 pt-1.5">
-            <h2 className="text-lg font-bold text-navy">Pay the booking fee</h2>
-            <p className="text-base leading-7 text-navy/80">Pay the booking fee in the app. The price is locked then. The vehicle is held while the payment goes through. The rest of the rent and the refundable deposit are paid to the shop at pickup.</p>
+            <h2 className="text-lg font-bold text-navy">Send a booking request</h2>
+            <p className="text-base leading-7 text-navy/80">Booking is free. Nothing is paid in the app. Your request goes to the shop and the vehicle is held for you while they reply.</p>
           </div>
         </li>
         <li className="relative flex gap-4 pb-6 last:pb-0">
@@ -72,8 +72,8 @@ export default function HowItWorksPage() {
             5
           </span>
           <div className="flex flex-col gap-1 pt-1.5">
-            <h2 className="text-lg font-bold text-navy">The shop accepts</h2>
-            <p className="text-base leading-7 text-navy/80">The shop accepts the request. If the shop is closed, the time to accept starts when it opens. A rejection or no answer refunds the booking fee.</p>
+            <h2 className="text-lg font-bold text-navy">The shop calls you</h2>
+            <p className="text-base leading-7 text-navy/80">The shop calls you to confirm and agree the price. They may ask for an advance to hold the vehicle. You pay the rent and the refundable deposit to the shop. If the shop is closed, the time to reply starts when it opens.</p>
           </div>
         </li>
         <li className="relative flex gap-4 pb-6 last:pb-0">

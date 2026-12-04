@@ -33,13 +33,13 @@ export default function FaqPage() {
       <div className="flex flex-col gap-3">
         <details className="group rounded-2xl border border-line bg-white shadow-[0_4px_16px_rgba(9,38,91,0.04)] open:shadow-[0_8px_28px_rgba(9,38,91,0.08)]" open>
           <summary className="flex min-h-16 cursor-pointer list-none items-center gap-4 px-5 py-4 [&::-webkit-details-marker]:hidden">
-            <h2 className="flex-1 text-base font-bold text-navy sm:text-lg">What do I pay in the app?</h2>
+            <h2 className="flex-1 text-base font-bold text-navy sm:text-lg">Do I pay anything in the app?</h2>
             <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-sky text-blue transition-transform group-open:rotate-45">
               <InfoIcon name="plus" className="size-4" />
             </span>
           </summary>
           <p className="px-5 pb-5 text-base leading-7 text-navy/80">
-            {"The booking fee. The rest of the rent and the refundable deposit are paid to the shop when you pick the vehicle up. The fee and the rent are shown before you pay, and the price stays at the amount locked on the booking."}
+            {"No. Booking is free. We send your request to the shop, and the shop calls you to confirm and agree the price. The shop may ask for an advance to hold the vehicle. You pay the rent and the refundable deposit to the shop, not to Dwijo."}
           </p>
         </details>
         <details className="group rounded-2xl border border-line bg-white shadow-[0_4px_16px_rgba(9,38,91,0.04)] open:shadow-[0_8px_28px_rgba(9,38,91,0.08)]">
@@ -74,7 +74,7 @@ export default function FaqPage() {
             </span>
           </summary>
           <p className="px-5 pb-5 text-base leading-7 text-navy/80">
-            {"Cancel early and the booking fee is refunded. Cancel later and part of the fee is kept. The exact window is shown before you pay. If the shop rejects the request, or does not answer in time, the fee is refunded in full."}
+            {"Cancel the booking from your trips so the shop knows and can free the vehicle. Nothing is paid in the app, so there is nothing to refund here. If you paid the shop an advance, settle it with the shop."}
           </p>
         </details>
         <details className="group rounded-2xl border border-line bg-white shadow-[0_4px_16px_rgba(9,38,91,0.04)] open:shadow-[0_8px_28px_rgba(9,38,91,0.08)]">

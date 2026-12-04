@@ -8,7 +8,7 @@ import { JsonLd } from "../../../components/json-ld";
 import { Icon } from "../../../components/brand";
 import { PageMain, TabLink, TextLink } from "../../../components/page-main";
 import { ResultCard } from "../../../components/result-card";
-import { HourList, Rating } from "../../../components/vehicle-card";
+import { BookingSteps, PickupCard, Rating } from "../../../components/vehicle-card";
 import { loadShop } from "../../../lib/catalog";
 import {
   idFromSlug,
@@ -67,9 +67,7 @@ export default function PartnerPage({
   searchParams: Promise<{ type?: string }>;
 }) {
   return (
-    <Suspense
-      fallback={<Loader label="Loading this shop…" />}
-    >
+    <Suspense fallback={<Loader label="Loading this shop…" />}>
       <Shop params={params} searchParams={searchParams} />
     </Suspense>
   );
@@ -146,37 +144,34 @@ async function Shop({
           <p className="flex items-center gap-2 text-sm">
             <Rating count={shop.reviewCount} rating={shop.rating} />
           </p>
-          <p className="text-sm leading-6 text-muted">
-            A verified rental shop. The prices on each vehicle are the shop&apos;s rates.
-            You pay the booking fee in the app and the rest, plus the refundable deposit,
-            when you collect the vehicle.
-          </p>
+          <ul className="mt-1 flex flex-wrap gap-2 text-[max(0.8125rem,12px)] font-semibold text-navy">
+            <li className="rounded-full bg-mist px-3 py-1">
+              {shop.vehicles.length} {shop.vehicles.length === 1 ? "vehicle" : "vehicles"}
+            </li>
+            {town ? (
+              <li className="inline-flex items-center gap-1 rounded-full bg-mist px-3 py-1">
+                <Icon name="pin" className="size-3.5" />
+                {town.name}
+              </li>
+            ) : null}
+            <li className="rounded-full bg-mist px-3 py-1">Free to book</li>
+          </ul>
         </div>
       </section>
-      {shop.pickupPoints.map((point) => (
-        <section
-          key={point.id}
-          className="flex flex-col gap-4 rounded-[22px] border border-line bg-white p-5 shadow-[0_8px_28px_rgba(9,38,91,0.06)] sm:flex-row sm:gap-6 sm:p-6"
-        >
-          <div className="flex items-start gap-3 sm:w-1/2">
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-sky text-blue">
-              <Icon name="pin" className="size-5" />
-            </span>
-            <div className="flex flex-col gap-1">
-              <h2 className="text-lg font-extrabold">{point.name}</h2>
-              <p className="text-sm leading-6 text-muted">{point.address}</p>
-            </div>
-          </div>
-          <div className="rounded-2xl bg-mist px-4 py-2 sm:w-1/2">
-            <HourList hours={point.openingHours} />
-          </div>
-        </section>
-      ))}
+      <DealerFleet shop={shop} path={canonical} type={asked} />
+      <section className="flex flex-col gap-3">
+        <h2 className="text-xl font-extrabold tracking-tight">
+          {shop.pickupPoints.length === 1 ? "Where to pick up" : "Pickup points"}
+        </h2>
+        {shop.pickupPoints.map((point) => (
+          <PickupCard key={point.id} point={point} title="Pickup point" />
+        ))}
+      </section>
+      <BookingSteps />
       <nav className="flex flex-wrap gap-x-5" aria-label="Related pages">
         {town ? <TextLink href={`/${town.slug}`}>Rentals in {town.name}</TextLink> : null}
-        <TextLink href="/how-it-works">How booking works</TextLink>
+        <TextLink href="/how-it-works">Full booking guide</TextLink>
       </nav>
-      <DealerFleet shop={shop} path={canonical} type={asked} />
     </PageMain>
   );
 }
@@ -190,33 +185,44 @@ function DealerFleet({
   path: string;
   type?: string;
 }) {
-  const kinds = [
-    ["", "All"],
-    ["bike", "Bikes"],
-    ["scooter", "Scooters"],
-    ...(CARS_ENABLED ? [["car", "Cars"] as const] : []),
-  ] as const;
+  // Only the types this shop has, each with its count.
+  const count = (id: string) =>
+    id
+      ? shop.vehicles.filter((vehicle) => vehicle.type === id).length
+      : shop.vehicles.length;
+  const kinds = (
+    [
+      ["", "All"],
+      ["bike", "Bikes"],
+      ["scooter", "Scooters"],
+      ...(CARS_ENABLED ? [["car", "Cars"] as const] : []),
+    ] as const
+  ).filter(([id]) => id === "" || count(id) > 0);
   const selected = kinds.some(([id]) => id === type && id !== "") ? type : "";
   const vehicles = selected
     ? shop.vehicles.filter((vehicle) => vehicle.type === selected)
     : shop.vehicles;
   return (
     <>
-      <h2 className="-mb-2 text-xl font-extrabold tracking-tight">Vehicles at this shop</h2>
-      <nav
-        className="flex rounded-2xl border border-line bg-white px-2"
-        aria-label="Vehicle type"
-      >
-        {kinds.map(([id, label]) => (
-          <TabLink
-            key={label}
-            href={id ? `${path}?type=${id}` : path}
-            current={(selected || "") === id}
-          >
-            {label}
-          </TabLink>
-        ))}
-      </nav>
+      <h2 className="-mb-2 text-xl font-extrabold tracking-tight">
+        Vehicles at this shop
+      </h2>
+      {kinds.length > 2 ? (
+        <nav
+          className="flex rounded-2xl border border-line bg-white px-2"
+          aria-label="Vehicle type"
+        >
+          {kinds.map(([id, label]) => (
+            <TabLink
+              key={label}
+              href={id ? `${path}?type=${id}` : path}
+              current={(selected || "") === id}
+            >
+              {label} <span className="text-muted">{count(id)}</span>
+            </TabLink>
+          ))}
+        </nav>
+      ) : null}
       {vehicles.length === 0 ? (
         <p className="text-base text-muted">
           No vehicle of that type is listed at this shop right now.

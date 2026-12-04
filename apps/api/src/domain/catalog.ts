@@ -101,7 +101,8 @@ export function createCatalogService(stores: CatalogStores) {
         ...input,
         registrationNumber: input.registrationNumber.toUpperCase(),
         partnerId: partner.id,
-        status: "pending_review",
+        // No per-vehicle review: the dealer was approved once, so the vehicle is live.
+        status: "approved",
         reviewReason: "",
         listed: true,
       });
@@ -123,7 +124,7 @@ export function createCatalogService(stores: CatalogStores) {
       const next = {
         ...input,
         registrationNumber: input.registrationNumber.toUpperCase(),
-        status: "pending_review" as const,
+        status: "approved" as const,
         reviewReason: "",
         listed: vehicle.listed,
       };
@@ -314,6 +315,7 @@ export function createCatalogService(stores: CatalogStores) {
       return {
         partnerId: partner.id,
         shopName: partner.shopName,
+        shopStatus: partner.verificationStatus,
         vehicles,
         pickups,
         documents,

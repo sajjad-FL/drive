@@ -7,7 +7,7 @@ import { breadcrumbList, graph } from "../../lib/structured";
 
 export const metadata: Metadata = pageMeta({
   title: "Refunds and cancellation",
-  description: "When a Dwijo booking fee is refunded, and when it is kept.",
+  description: "How cancelling a Dwijo booking works, and who settles any money paid.",
   path: "/refunds",
 });
 
@@ -26,29 +26,27 @@ export default function RefundsPage() {
         icon="refund"
         eyebrow="Money back"
         title="Refunds and cancellation"
-        lead="The booking fee is the amount paid in the app. The rest of the rent and the deposit are settled with the shop, so a refund here is a refund of that fee unless a decision says otherwise."
+        lead="Booking on Dwijo is free and nothing is paid in the app. Any advance, rent or deposit is paid to the shop, so the shop settles any money back with you."
       />
       <InfoCard>
         <ul className="check-list">
           <li>
-            If the shop rejects the request, or does not answer in time, the fee is refunded
-            in full.
+            If the shop says no, or does not answer in time, the request ends and the
+            vehicle is freed. You have paid nothing in the app.
           </li>
           <li>
-            If you cancel well before pickup, the fee is refunded. If you cancel later, part
-            of the fee is kept. The window and the share are shown before you pay.
+            If your plans change, cancel the booking from your trips so the shop knows.
           </li>
           <li>
-            If nobody hands the vehicle over within the no-show time after pickup, the
-            booking ends and the fee is kept.
+            If you paid the shop an advance, whether you get it back is between you and the
+            shop. Agree it with them when they call to confirm.
           </li>
           <li>
-            If the shop cancels after it has confirmed, the fee is refunded and a coupon is
-            added to your account.
+            If nobody collects the vehicle within the no-show time after pickup, the booking
+            ends.
           </li>
           <li>
-            If a payment arrives after the hold on the vehicle has already expired, the fee
-            is refunded.
+            If a shop lets you down, tell us from the Contact page and we will follow it up.
           </li>
         </ul>
         <p>
