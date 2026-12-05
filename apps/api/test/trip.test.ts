@@ -242,6 +242,9 @@ describe("trip changes", () => {
       trips.review(customer, trip.id, { rating: 5, comment: "Again" }),
     ).rejects.toMatchObject({ statusCode: 409 });
     expect(store.reviews).toHaveLength(1);
+    // The booking shows the sent review, so the page can lock the form.
+    const seen = await bookings.openFor(customer, trip.id);
+    expect(seen.review).toEqual({ rating: 4, comment: "Smooth" });
   });
 });
 

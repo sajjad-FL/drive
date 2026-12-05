@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Icon } from "./brand";
 import { Tilt3D } from "./tilt-3d";
-import { loadFleet } from "../lib/catalog";
+import { loadFleet, loadShop } from "../lib/catalog";
 import { partnerPath, TOWNS, type Listing, type Photo } from "../lib/listing";
 
 type Dealer = {
@@ -31,13 +31,30 @@ function dealersOf(vehicles: readonly Listing[]): Dealer[] {
   return [...seen.values()];
 }
 
+/**
+ * The town list only holds vehicles free for tomorrow, so a dealer with bookings looks
+ * smaller than it is. Count every vehicle the shop lists instead.
+ */
+async function withShopCounts(dealers: Dealer[]): Promise<Dealer[]> {
+  return Promise.all(
+    dealers.map(async (dealer) => {
+      const shop = await loadShop(dealer.id);
+      return shop.status === "ok" && shop.data.vehicles.length > 0
+        ? { ...dealer, count: shop.data.vehicles.length }
+        : dealer;
+    }),
+  );
+}
+
 export async function OpenTowns() {
   const towns = await Promise.all(
     TOWNS.map(async (town) => {
       const loaded = await loadFleet(town.locality);
+      const vehicles = loaded.status === "ok" ? loaded.data.vehicles : [];
       return {
         town,
-        vehicles: loaded.status === "ok" ? loaded.data.vehicles : [],
+        vehicles,
+        dealers: await withShopCounts(dealersOf(vehicles)),
         down: loaded.status === "down",
       };
     }),
@@ -57,7 +74,7 @@ export async function OpenTowns() {
 
   return (
     <div className="flex flex-col gap-6">
-      {open.map(({ town, vehicles }) => (
+      {open.map(({ town, dealers }) => (
         <section key={town.slug} className="flex flex-col gap-3">
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="text-2xl font-extrabold tracking-tight">Top dealers</h2>
@@ -70,7 +87,7 @@ export async function OpenTowns() {
             </Link>
           </div>
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-            {dealersOf(vehicles).map((dealer) => (
+            {dealers.map((dealer) => (
               <li key={dealer.id} className="min-w-0">
                 <Tilt3D intensity={7} className="h-full">
                   <Link

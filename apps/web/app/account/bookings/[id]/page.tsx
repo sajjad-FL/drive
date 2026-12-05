@@ -118,6 +118,7 @@ async function Booking({ params }: { params: Promise<{ id: string }> }) {
           bookingId={booking.id}
           status={booking.status}
           pendingFeePaise={booking.pendingFeePaise}
+          review={booking.review}
         />
         <p className="pt-1 text-center text-xs text-muted">
           Booking ID <span className="font-semibold break-all text-navy">{booking.id}</span>

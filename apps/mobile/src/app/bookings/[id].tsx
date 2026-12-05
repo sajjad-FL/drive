@@ -74,6 +74,11 @@ export default function BookingScreen() {
   const [reason, setReason] = useState("");
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
+  const [reviewPending, setReviewPending] = useState(false);
+  // Set once the send succeeds, so the card locks before the trip reloads.
+  const [justReviewed, setJustReviewed] = useState<{ rating: number; comment: string } | null>(
+    null,
+  );
   const [placeFor, setPlaceFor] = useState<"sos" | "help" | null>(null);
   const [tick, setTick] = useState(0);
 
@@ -415,7 +420,32 @@ export default function BookingScreen() {
         </Card>
       ) : null}
 
-      {trip.status === "COMPLETED" ? (
+      {trip.status === "COMPLETED" && (trip.review ?? justReviewed) ? (
+        <Card>
+          <Text style={type.h3}>{t("yourReview")}</Text>
+          <View
+            style={styles.stars}
+            accessible
+            accessibilityLabel={`${(trip.review ?? justReviewed)?.rating ?? 0} / 5`}
+          >
+            {[1, 2, 3, 4, 5].map((value) => (
+              <Text
+                key={value}
+                style={[
+                  styles.star,
+                  value <= ((trip.review ?? justReviewed)?.rating ?? 0) ? styles.starOn : null,
+                ]}
+              >
+                ★
+              </Text>
+            ))}
+          </View>
+          {(trip.review ?? justReviewed)?.comment ? (
+            <Text style={type.body}>{(trip.review ?? justReviewed)?.comment}</Text>
+          ) : null}
+          <Text style={type.muted}>{t("reviewLocked")}</Text>
+        </Card>
+      ) : trip.status === "COMPLETED" ? (
         <Card>
           <Text style={type.h3}>{t("review")}</Text>
           <View style={styles.stars}>
@@ -440,12 +470,19 @@ export default function BookingScreen() {
             multiline
           />
           <Button
-            label={t("sendReview")}
+            label={reviewPending ? t("pleaseWait") : t("sendReview")}
             block
+            disabled={reviewPending}
             onPress={() => {
-              void sendReview(id, Math.min(5, Math.max(1, Math.round(rating))), comment)
-                .then(() => setNote(t("reviewSent")))
-                .catch(fail);
+              const stars = Math.min(5, Math.max(1, Math.round(rating)));
+              setReviewPending(true);
+              void sendReview(id, stars, comment.trim())
+                .then(() => {
+                  setJustReviewed({ rating: stars, comment: comment.trim() });
+                  setNote(t("reviewSent"));
+                })
+                .catch(fail)
+                .finally(() => setReviewPending(false));
             }}
           />
         </Card>

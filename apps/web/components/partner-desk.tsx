@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
+import { pickupBalancePaise } from "@drivekhom/shared";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { presignUpload } from "../app/account/actions";
@@ -189,7 +190,7 @@ function RequestCard({
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-        <Money3 label="Collect" value={formatPaise(booking.partnerPayablePaise)} />
+        <Money3 label="Trip rent" value={formatPaise(booking.partnerPayablePaise)} />
         <Money3 label="Advance" value={formatPaise(booking.depositPaise)} />
         {booking.bookingFeePaise > 0 ? (
           <Money3 label="Booking fee" value={formatPaise(booking.bookingFeePaise)} />
@@ -2623,8 +2624,8 @@ function HandoverForm({
   const form = useForm();
   const [checked, setChecked] = useState(false);
   const [code, setCode] = useState("");
-  // The advance is part of the rent: at handover the shop collects the whole trip price.
-  const total = booking.partnerPayablePaise;
+  // The advance is part of the rent and already with the shop: collect the rest now.
+  const total = pickupBalancePaise(booking.partnerPayablePaise, booking.depositPaise);
   const codeDone = /^\d{6}$/.test(code);
   return (
     <form
@@ -2640,7 +2641,7 @@ function HandoverForm({
         void form.run(async () => {
           return handOver({
             bookingId: booking.id,
-            balancePaise: booking.partnerPayablePaise,
+            balancePaise: total,
             depositPaise: booking.depositPaise,
             otp: code,
           });
@@ -2653,8 +2654,8 @@ function HandoverForm({
         type={type}
         plate={plate}
         money={[
-          { label: "Advance (in rent)", value: formatPaise(booking.depositPaise) },
-          { label: "Collect all", value: formatPaise(total), strong: true },
+          { label: "Advance paid", value: formatPaise(booking.depositPaise) },
+          { label: "Collect now", value: formatPaise(total), strong: true },
         ]}
       />
 
@@ -3204,48 +3205,231 @@ function Bookings({ desk }: { desk: Desk }) {
 }
 
 function BookingRow({ desk, booking }: { desk: Desk; booking: DeskBooking }) {
+  const [open, setOpen] = useState(false);
   const vehicle = desk.vehicles.find((v) => v.id === booking.vehicleId);
-  const next =
-    booking.status === "REQUESTED"
-      ? { href: "/partner", label: "Respond" }
-      : booking.status === "CONFIRMED"
-        ? { href: "/partner?view=handover", label: "Hand over" }
-        : booking.status === "ON_TRIP"
-          ? { href: "/partner?view=returns", label: "Take return" }
-          : null;
+  const next = nextStep(booking.status);
   return (
-    <article className="flex flex-col gap-3 rounded-[20px] border border-line bg-white p-3 shadow-[0_4px_16px_rgba(9,38,91,0.05)] sm:p-4">
-      <div className="flex items-start gap-3">
+    <article className="flex flex-col gap-3 rounded-[20px] border border-line bg-white p-3 shadow-[0_4px_16px_rgba(9,38,91,0.05)] transition-shadow hover:shadow-[0_8px_24px_rgba(9,38,91,0.1)] sm:p-4">
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label={`Open booking ${shortId(booking.id)}`}
+        className="flex! w-full! items-start gap-3 rounded-xl! border-0! bg-transparent! p-0! text-left! font-normal! text-navy! shadow-none! hover:bg-transparent!"
+      >
         <VehicleThumb type={vehicle?.type ?? "scooter"} />
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <div className="flex items-start justify-between gap-2">
-            <p className="truncate text-base font-bold text-navy">
+        <span className="flex min-w-0 flex-1 flex-col gap-1">
+          <span className="flex items-start justify-between gap-2">
+            <span className="truncate text-base font-bold text-navy">
               {vehicleName(desk, booking.vehicleId)}
-            </p>
+            </span>
             <StatusPill status={booking.status} />
-          </div>
-          <p className="text-xs font-semibold text-muted">{shortId(booking.id)}</p>
-          <p className="flex items-center gap-1.5 text-sm text-navy">
+          </span>
+          <span className="text-xs font-semibold text-muted">{shortId(booking.id)}</span>
+          <span className="flex items-center gap-1.5 text-sm text-navy">
             <CalendarGlyph />
             {dayRange(booking.pickupAt, booking.returnAt)}
-          </p>
-        </div>
-      </div>
+          </span>
+        </span>
+      </button>
       <div className="flex items-center justify-between gap-3 border-t border-line pt-3">
         <p className="text-lg font-extrabold text-navy">
-          {formatPaise(booking.partnerPayablePaise)}
+          {formatPaise(pickupBalancePaise(booking.partnerPayablePaise, booking.depositPaise))}
           <span className="ml-1 text-xs font-medium text-muted">to collect</span>
         </p>
-        {next ? (
-          <Link
-            href={next.href}
-            className="inline-flex min-h-9 items-center rounded-lg bg-sky px-3 text-sm font-bold text-blue hover:bg-blue hover:text-white"
-          >
-            {next.label} →
-          </Link>
-        ) : null}
+        <div className="flex shrink-0 items-center gap-2">
+          {booking.customerPhone ? (
+            <CallLink phone={booking.customerPhone} name={booking.customerName} />
+          ) : null}
+          {next ? (
+            <Link
+              href={next.href}
+              className="inline-flex min-h-10 items-center rounded-lg bg-sky px-3 text-sm font-bold text-blue hover:bg-blue hover:text-white"
+            >
+              {next.label} →
+            </Link>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setOpen(true)}
+              className="inline-flex! min-h-10 items-center rounded-lg! border-0! bg-mist! px-3! text-sm font-bold text-navy! hover:bg-sky! hover:text-blue!"
+            >
+              Details →
+            </button>
+          )}
+        </div>
       </div>
+      {open ? (
+        <Modal title={`Booking ${shortId(booking.id)}`} onClose={() => setOpen(false)}>
+          <BookingDetails desk={desk} booking={booking} />
+        </Modal>
+      ) : null}
     </article>
+  );
+}
+
+const PhoneGlyph = () => (
+  <Glyph className="size-5">
+    <path d="M5 4h3.5l1.8 4.5-2.3 1.4a11 11 0 0 0 6.1 6.1l1.4-2.3L20 15.5V19a1.5 1.5 0 0 1-1.6 1.5A16.5 16.5 0 0 1 3.5 5.6 1.5 1.5 0 0 1 5 4Z" />
+  </Glyph>
+);
+
+/** Opens the phone's dialer with the customer's number. */
+function CallLink({ phone, name }: { phone: string; name?: string }) {
+  return (
+    <a
+      href={`tel:${phone.replace(/[^+\d]/g, "")}`}
+      aria-label={`Call ${name || "the customer"} on ${phone}`}
+      title={`Call ${phone}`}
+      className="inline-flex size-10 items-center justify-center rounded-full bg-ok-soft text-ok hover:bg-ok hover:text-white"
+    >
+      <PhoneGlyph />
+    </a>
+  );
+}
+
+function nextStep(status: string): { href: string; label: string } | null {
+  if (status === "REQUESTED") return { href: "/partner", label: "Respond" };
+  if (status === "CONFIRMED") return { href: "/partner?view=handover", label: "Hand over" };
+  if (status === "ON_TRIP") return { href: "/partner?view=returns", label: "Take return" };
+  return null;
+}
+
+const STATUS_NOTE: Record<string, string> = {
+  REQUESTED: "The customer is waiting for you to accept or decline.",
+  PAYMENT_PENDING: "Accepted. The customer still has to pay the advance.",
+  CONFIRMED: "Paid and confirmed. Hand the vehicle over at pickup time.",
+  ON_TRIP: "The customer has the vehicle. Take it back at return time.",
+  RETURNED: "The vehicle is back. Settlement is in progress.",
+  COMPLETED: "Trip finished and settled.",
+  CANCELLED: "This booking was cancelled. Nothing to collect.",
+  REJECTED: "You declined this request.",
+  EXPIRED: "The request ran out of time before it was accepted.",
+  NO_SHOW: "The customer did not come for pickup.",
+  INCIDENT: "An incident was reported on this trip.",
+  DISPUTED: "This trip is under review.",
+};
+
+const fullWhen = new Intl.DateTimeFormat("en-IN", {
+  timeZone: "Asia/Kolkata",
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+  hour: "numeric",
+  minute: "2-digit",
+});
+
+/** Everything the dealer knows about one booking, in a sheet over the list. */
+function BookingDetails({ desk, booking }: { desk: Desk; booking: DeskBooking }) {
+  const vehicle = desk.vehicles.find((v) => v.id === booking.vehicleId);
+  const pickup = desk.pickups.find((point) => point.id === vehicle?.pickupPointId);
+  const next = nextStep(booking.status);
+  const closed = ["CANCELLED", "REJECTED", "EXPIRED"].includes(booking.status);
+  const days = Math.max(
+    1,
+    Math.round((Date.parse(booking.returnAt) - Date.parse(booking.pickupAt)) / 86_400_000),
+  );
+  const rows = [
+    { label: "Rent for the trip", value: formatPaise(booking.partnerPayablePaise) },
+    { label: "Advance paid (part of rent)", value: formatPaise(booking.depositPaise) },
+    { label: "Booking fee (to Dwijo)", value: formatPaise(booking.bookingFeePaise) },
+  ];
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex items-center gap-3">
+        <VehicleThumb type={vehicle?.type ?? "scooter"} size="lg" />
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <p className="truncate text-lg font-extrabold text-navy">
+            {vehicleName(desk, booking.vehicleId)}
+          </p>
+          {vehicle?.registrationNumber ? (
+            <p className="text-xs font-bold tracking-wide text-muted uppercase">
+              {vehicle.registrationNumber}
+            </p>
+          ) : null}
+          <div>
+            <StatusPill status={booking.status} />
+          </div>
+        </div>
+      </div>
+
+      <p className="rounded-xl bg-mist px-3 py-2.5 text-sm leading-6 text-navy">
+        {STATUS_NOTE[booking.status] ?? statusLabel[booking.status] ?? booking.status}
+      </p>
+
+      {booking.customerPhone ? (
+        <div className="flex items-center gap-3 rounded-2xl border border-line p-3">
+          <div className="flex min-w-0 flex-1 flex-col">
+            <span className="text-xs font-semibold text-muted">Booked by</span>
+            <span className="truncate text-sm font-bold text-navy">
+              {booking.customerName || "Customer"}
+            </span>
+            <span className="text-sm text-navy">{booking.customerPhone}</span>
+          </div>
+          <CallLink phone={booking.customerPhone} name={booking.customerName} />
+        </div>
+      ) : null}
+
+      <section className="flex flex-col rounded-2xl border border-line">
+        <div className="flex items-start gap-3 p-3">
+          <span className="mt-1 size-2.5 shrink-0 rounded-full bg-blue" />
+          <div className="flex flex-col">
+            <span className="text-xs font-semibold text-muted">Pickup</span>
+            <span className="text-sm font-bold text-navy">
+              {fullWhen.format(new Date(booking.pickupAt))}
+            </span>
+            {pickup ? <span className="text-xs text-muted">{pickup.name}</span> : null}
+          </div>
+        </div>
+        <div className="flex items-start gap-3 border-t border-line p-3">
+          <span className="mt-1 size-2.5 shrink-0 rounded-full border-2 border-blue" />
+          <div className="flex flex-col">
+            <span className="text-xs font-semibold text-muted">Return</span>
+            <span className="text-sm font-bold text-navy">
+              {fullWhen.format(new Date(booking.returnAt))}
+            </span>
+          </div>
+        </div>
+        <p className="border-t border-line px-3 py-2 text-xs font-semibold text-muted">
+          {days} {days === 1 ? "day" : "days"}
+        </p>
+      </section>
+
+      {booking.status === "REQUESTED" && booking.acceptBy ? (
+        <p className="rounded-xl bg-[#fff4dc] px-3 py-2.5 text-sm font-semibold text-[#b45309]">
+          Accept by {fullWhen.format(new Date(booking.acceptBy))}
+        </p>
+      ) : null}
+
+      <section className="flex flex-col gap-2 rounded-2xl border border-line p-3">
+        {rows.map((row) => (
+          <p key={row.label} className="flex items-center justify-between gap-3 text-sm">
+            <span className="text-muted">{row.label}</span>
+            <span className="font-semibold text-navy">{row.value}</span>
+          </p>
+        ))}
+        <p className="mt-1 flex items-center justify-between gap-3 border-t border-line pt-3">
+          <span className="text-sm font-bold text-navy">
+            {closed ? "Nothing to collect" : "Collect at handover"}
+          </span>
+          <span
+            className={`text-lg font-extrabold ${closed ? "text-muted line-through" : "text-navy"}`}
+          >
+            {formatPaise(pickupBalancePaise(booking.partnerPayablePaise, booking.depositPaise))}
+          </span>
+        </p>
+      </section>
+
+      <p className="text-xs text-muted">Booking ID {booking.id}</p>
+
+      {next ? (
+        <Link
+          href={next.href}
+          className="inline-flex min-h-12 items-center justify-center rounded-xl bg-blue px-4 text-base font-bold text-white hover:bg-navy"
+        >
+          {next.label} →
+        </Link>
+      ) : null}
+    </div>
   );
 }
 

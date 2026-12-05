@@ -16,20 +16,45 @@ export function ResultCard({
   vehicle,
   dates,
   town,
+  availability,
 }: {
   vehicle: Listing;
   dates?: string;
   town?: string;
+  /** For tomorrow, on the shop page. Booked greys the photo and adds a Booked tag. */
+  availability?: "free" | "booked";
 }) {
+  const booked = availability === "booked";
   const kind = KIND[vehicle.type] ?? vehicle.type;
   const photo = vehicle.photos[0];
   const art = ART[vehicle.type] ?? ART.scooter!;
   const distance = vehicle.distanceKm != null ? `${vehicle.distanceKm} km` : "";
   const where = [town, distance].filter(Boolean).join(" · ") || vehicle.pickupPoint.name;
   return (
-    <article className="relative flex flex-col gap-3 rounded-[20px] border border-line bg-white p-3 shadow-[0_8px_28px_rgba(9,38,91,0.08)] sm:p-4">
+    <article
+      className={`relative flex flex-col gap-3 rounded-[20px] border p-3 sm:p-4 ${
+        booked
+          ? "border-line bg-[#f8fafc] shadow-none"
+          : "border-line bg-white shadow-[0_8px_28px_rgba(9,38,91,0.08)]"
+      }`}
+    >
       <div className="flex gap-3 sm:gap-4">
-        <div className="flex w-[42%] max-w-48 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white">
+        <div
+          // self-center: the box hugs the photo instead of stretching to the text's height,
+          // so the Booked tag sits on the picture.
+          className={`relative flex w-[42%] max-w-48 shrink-0 items-center justify-center self-center overflow-hidden rounded-xl bg-white ${
+            booked ? "[&_img]:opacity-70 [&_img]:grayscale" : ""
+          }`}
+        >
+          {booked ? (
+            <span className="absolute top-2 left-2 z-[1] inline-flex items-center gap-1 rounded-full bg-[#1e293b]/85 px-2.5 py-1 text-[11px] font-extrabold tracking-wide text-white uppercase backdrop-blur-sm">
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="size-3" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
+                <rect x="5" y="11" width="14" height="10" rx="2" />
+                <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+              </svg>
+              Booked
+            </span>
+          ) : null}
           {photo ? (
             <Image
               src={photo.url}
@@ -82,10 +107,21 @@ export function ResultCard({
             </Fact>
             <Fact icon={<RoadIcon />}>{formatPaise(vehicle.pricePerHalfDayPaise)} / 12 h</Fact>
           </ul>
-          <p className="mt-0.5 text-xl font-extrabold text-navy">
+          <p className={`mt-0.5 text-xl font-extrabold ${booked ? "text-navy/60" : "text-navy"}`}>
             {formatPaise(vehicle.pricePerDayPaise)}
             <span className="text-base font-semibold"> / day</span>
           </p>
+          {booked ? (
+            <p className="flex items-center gap-1.5 text-[max(0.8125rem,12px)] font-semibold text-[#b45309]">
+              <span aria-hidden="true" className="size-1.5 rounded-full bg-[#f59e0b]" />
+              Booked tomorrow
+            </p>
+          ) : availability === "free" ? (
+            <p className="flex items-center gap-1.5 text-[max(0.8125rem,12px)] font-semibold text-ok">
+              <span aria-hidden="true" className="size-1.5 rounded-full bg-ok" />
+              Free tomorrow
+            </p>
+          ) : null}
         </div>
       </div>
       <Link

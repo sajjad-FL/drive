@@ -53,6 +53,9 @@ export type DeskBooking = {
   partnerPayablePaise: number;
   depositPaise: number;
   bookingFeePaise: number;
+  /** Only on bookings still in play: who booked and how to reach them. */
+  customerName?: string;
+  customerPhone?: string;
 };
 
 export type DeskReview = { rating: number; comment: string; vehicleId: string };
@@ -270,6 +273,8 @@ function readBooking(value: unknown): DeskBooking | null {
     partnerPayablePaise: value.partnerPayablePaise,
     depositPaise: value.depositPaise,
     bookingFeePaise: value.bookingFeePaise,
+    ...(typeof value.customerName === "string" ? { customerName: value.customerName } : {}),
+    ...(typeof value.customerPhone === "string" ? { customerPhone: value.customerPhone } : {}),
   };
 }
 

@@ -10,13 +10,19 @@ export function VehicleGallery({
   type,
   name,
   badge,
+  topBadge,
 }: {
   photos: Photo[];
   type: string;
   name: string;
   /** Shown over the bottom-left corner of the photos, such as the dealer. */
   badge?: React.ReactNode;
+  /** Shown over the top-left corner, such as the number plate. */
+  topBadge?: React.ReactNode;
 }) {
+  const top = topBadge ? (
+    <div className="pointer-events-none absolute top-3 left-3">{topBadge}</div>
+  ) : null;
   const [index, setIndex] = useState(0);
   if (photos.length === 0) {
     const art =
@@ -36,6 +42,7 @@ export function VehicleGallery({
           sizes="(max-width: 48rem) 90vw, 36rem"
           className="h-4/5 w-auto object-contain mix-blend-multiply"
         />
+        {top}
         {badge ? <div className="absolute bottom-3 left-3 max-w-[75%]">{badge}</div> : null}
       </div>
     );
@@ -63,6 +70,7 @@ export function VehicleGallery({
           />
         ))}
       </div>
+      {top}
       {badge ? <div className="absolute bottom-3 left-3 max-w-[70%]">{badge}</div> : null}
       {photos.length > 1 ? (
         <span className="absolute right-3 bottom-3 rounded-full bg-navy/80 px-3 py-1 text-sm font-semibold text-white">

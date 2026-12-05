@@ -269,6 +269,8 @@ export const en = {
   needHelp: "Need help?",
   reviewComment: "Tell others about the ride (optional)",
   reviewSent: "Thanks. Your review is sent.",
+  yourReview: "Your review",
+  reviewLocked: "Thanks for rating this trip. A review can't be changed.",
   timeline: "Timeline",
   loginTitle: "Sign in",
   loginBody: "Enter your phone number. We text you a 6-digit code.",

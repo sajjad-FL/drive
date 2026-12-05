@@ -281,6 +281,8 @@ export class MemoryBookingStore implements BookingStore {
       },
       reviewsForPartner: async (partnerId) =>
         this.reviews.filter((row) => row.partnerId === partnerId),
+      reviewForBooking: async (bookingId) =>
+        this.reviews.find((row) => row.bookingId === bookingId) ?? null,
       handovers: async (bookingId) =>
         this.handoverRows.filter((row) => row.bookingId === bookingId),
       insertHandover: async (handover) => {

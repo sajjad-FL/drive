@@ -1,5 +1,6 @@
 import request from "supertest";
 import { describe, expect, it } from "vitest";
+import { pickupBalancePaise } from "@drivekhom/shared";
 import type { Actor } from "../src/auth/service.js";
 import { createMemoryAuth } from "../src/auth/service.js";
 import { createApp } from "../src/app.js";
@@ -211,7 +212,7 @@ function body(
   return {
     licenceSeen: true,
     photoKeys,
-    balancePaise: trip.price.partnerPayablePaise,
+    balancePaise: pickupBalancePaise(trip.price.partnerPayablePaise, trip.price.depositPaise),
     depositPaise: trip.price.depositPaise,
     otp,
   };
