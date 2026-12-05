@@ -73,7 +73,7 @@ export default function HowItWorksPage() {
           </span>
           <div className="flex flex-col gap-1 pt-1.5">
             <h2 className="text-lg font-bold text-navy">The shop calls you</h2>
-            <p className="text-base leading-7 text-navy/80">The shop calls you to confirm and agree the price. They may ask for an advance to hold the vehicle. You pay the rent and the refundable deposit to the shop. If the shop is closed, the time to reply starts when it opens.</p>
+            <p className="text-base leading-7 text-navy/80">The shop calls you to confirm and agree the price. They may ask for an advance to hold the vehicle. The advance is part of the rent and is not refunded. You pay the rest to the shop at handover. If the shop is closed, the time to reply starts when it opens.</p>
           </div>
         </li>
         <li className="relative flex gap-4 pb-6 last:pb-0">

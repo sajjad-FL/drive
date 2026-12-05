@@ -84,7 +84,7 @@ export function quotePrice(input: {
           { code: "booking_fee" as const, label: "Booking fee", detail: "Pay now", paise: fee },
           {
             code: "partner_payable" as const,
-            label: "Pay the partner at pickup",
+            label: "Pay the partner at handover",
             detail: "Rest of the rent and the delivery",
             paise: partnerPayablePaise,
           },
@@ -97,10 +97,12 @@ export function quotePrice(input: {
             paise: partnerPayablePaise,
           },
         ]),
+    // The shop's advance holds the vehicle. It is part of the rent above, not added to it,
+    // and it is not refunded: the shop collects the rest at handover.
     {
       code: "deposit",
-      label: "Refundable deposit",
-      detail: "Pay the partner at pickup",
+      label: "Advance",
+      detail: "Part of the rent. Paid to the shop to hold the vehicle. Not refundable",
       paise: input.depositPaise,
     },
   ];
@@ -112,7 +114,7 @@ export function quotePrice(input: {
     partnerPayablePaise,
     depositPaise: input.depositPaise,
     payNowPaise: fee,
-    payAtPickupPaise: partnerPayablePaise + input.depositPaise,
+    payAtPickupPaise: partnerPayablePaise,
     rentWeeks: rent.weeks,
     rentDays: rent.days,
     rentHours: rent.hours,

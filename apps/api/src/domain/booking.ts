@@ -1,6 +1,7 @@
 import type { Actor } from "../auth/service.js";
 import { randomBytes } from "node:crypto";
 import { HttpError } from "../http/errors.js";
+import { assertShopOpen } from "./shop-hours.js";
 import { isAvailable, passesSafety } from "./availability.js";
 import {
   CLOSED_ACCOUNT_STATUSES,
@@ -457,6 +458,7 @@ async function prepare(
   if (!partner || !pickup || pickup.partnerId !== vehicle.partnerId) {
     throw new HttpError(404, "That vehicle is not available");
   }
+  assertShopOpen(input, pickup.openingHours);
   const safe = passesSafety({
     listed: vehicle.listed,
     vehicleStatus: vehicle.status,

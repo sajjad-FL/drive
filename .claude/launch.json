@@ -27,7 +27,7 @@
       "runtimeArgs": [
         "-NoProfile",
         "-Command",
-        "$env:NODE_OPTIONS='--max-old-space-size=8192'; $env:DRIVEKHOM_WEB_SPA='1'; Set-Location apps/mobile; npx expo start --web --port 8092 --clear"
+        "$env:NODE_OPTIONS='--max-old-space-size=8192'; $env:DRIVEKHOM_WEB_SPA='1'; $env:EXPO_PUBLIC_API_URL='http://127.0.0.1:4210'; Set-Location apps/mobile; npx expo start --web --port 8092 --clear"
       ],
       "port": 8092
     },

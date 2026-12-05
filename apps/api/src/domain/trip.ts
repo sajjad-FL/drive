@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import type { Actor } from "../auth/service.js";
 import { HttpError } from "../http/errors.js";
+import { assertShopOpen } from "./shop-hours.js";
 import { User } from "../models/identity.js";
 import { Partner } from "../models/identity.js";
 import { isAvailable, passesSafety } from "./availability.js";
@@ -124,6 +125,8 @@ export function createTripService(input: {
         if (next.pickupAt.getTime() <= now.getTime() || next.returnAt <= next.pickupAt) {
           throw new HttpError(400, "Pickup must be in the future");
         }
+        const shop = await ops.pickup(booking.pickupPointId);
+        assertShopOpen(next, shop?.openingHours ?? []);
         const priced = quoteLocked(booking, next.pickupAt, next.returnAt);
         if (priced.rentPaise !== booking.priceSnapshot.rentPaise) {
           throw new HttpError(409, "A date change keeps the booked price");
@@ -167,6 +170,8 @@ export function createTripService(input: {
         if (returnAt <= booking.returnAt) {
           throw new HttpError(400, "The new return must be later");
         }
+        const shop = await ops.pickup(booking.pickupPointId);
+        assertShopOpen({ returnAt }, shop?.openingHours ?? []);
         if (
           !(await slotFree(
             ops,

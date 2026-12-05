@@ -36,6 +36,8 @@ const pickupPointSchema = new Schema(
         message: "An open day needs opens and closes",
       },
     },
+    /** The shop's own ride rules: its terms and conditions, one per line. */
+    rules: { type: [String], default: [] },
     ...testDataFields,
   },
   { timestamps: true, collection: "pickup_points" },

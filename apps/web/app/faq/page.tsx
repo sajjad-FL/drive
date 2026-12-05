@@ -39,7 +39,7 @@ export default function FaqPage() {
             </span>
           </summary>
           <p className="px-5 pb-5 text-base leading-7 text-navy/80">
-            {"No. Booking is free. We send your request to the shop, and the shop calls you to confirm and agree the price. The shop may ask for an advance to hold the vehicle. You pay the rent and the refundable deposit to the shop, not to Dwijo."}
+            {"No. Booking is free. We send your request to the shop, and the shop calls you to confirm and agree the price. The shop may ask for an advance to hold the vehicle. The advance is part of the rent and is not refunded. You pay the rest to the shop at handover, not to Dwijo."}
           </p>
         </details>
         <details className="group rounded-2xl border border-line bg-white shadow-[0_4px_16px_rgba(9,38,91,0.04)] open:shadow-[0_8px_28px_rgba(9,38,91,0.08)]">

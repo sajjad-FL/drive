@@ -23,6 +23,7 @@ export type PartnerRecord = {
   verificationStatus: "pending" | "approved" | "rejected" | "suspended";
   reviewReason: string;
   warningCount: number;
+  shopPhotoKey?: string;
 };
 
 export type PickupRecord = {
@@ -33,6 +34,8 @@ export type PickupRecord = {
   longitude: number;
   latitude: number;
   openingHours: OpeningHour[];
+  /** The shop's ride rules, written by the dealer. */
+  rules?: string[];
 };
 
 export type VehicleRecord = {
@@ -110,6 +113,7 @@ export type CatalogStores = {
       status: "approved" | "rejected",
       reason: string,
     ): Promise<void>;
+    setShopPhoto(id: string, photoKey: string): Promise<void>;
     listPending(): Promise<PartnerRecord[]>;
   };
   pickups: {

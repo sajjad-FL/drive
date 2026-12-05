@@ -148,8 +148,7 @@ export function createApp(
       message: { error: "Too many requests" },
       // In development every page the web app renders calls the API from one
       // local address, so the per-IP limit is soon spent. Limits stay on elsewhere.
-      skip: (req) =>
-        env.NODE_ENV === "development" || req.path === "/webhooks/razorpay",
+      skip: (req) => env.NODE_ENV === "development" || req.path === "/webhooks/razorpay",
     }),
   );
   app.use(
@@ -169,7 +168,7 @@ export function createApp(
   app.use(catalogRouter(env, auth, catalog, uploads, carsEnabled));
   app.use(searchRouter(env, search));
   app.use(bookingRouter(auth, bookingService, paymentService));
-  app.use(partnerRouter(auth, catalog, bookingService));
+  app.use(partnerRouter(env, auth, catalog, bookingService));
   app.use(adminRouter(auth, catalog, bookingService, uploads, env));
   app.use(handoverRouter(auth, handoverService));
   app.use(tripRouter(auth, tripService, paymentService));

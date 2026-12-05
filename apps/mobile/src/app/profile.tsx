@@ -100,7 +100,8 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  page: { flexGrow: 1, gap: 14, padding: 16, paddingBottom: 32 },
+  // The floating tab bar sits over the last 84 px.
+  page: { flexGrow: 1, gap: 14, padding: 16, paddingBottom: 128 },
   me: { flexDirection: "row", alignItems: "center", gap: 14 },
   avatar: {
     width: 54,

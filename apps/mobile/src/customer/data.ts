@@ -31,6 +31,8 @@ export type Hit = {
     latitude: number;
     longitude: number;
     openingHours: OpeningHour[];
+    /** The shop's own terms, one per line, written by the dealer. */
+    rules: string[];
   };
 };
 
@@ -170,7 +172,9 @@ export async function loadTrips(): Promise<
     pickupAt: string;
     returnAt: string;
     vehicleId: string;
+    partnerId: string;
     payNowPaise: number;
+    payAtPickupPaise: number;
   }[]
 > {
   const json = await apiJson("/bookings", { method: "GET", auth: true });
@@ -185,7 +189,9 @@ export async function loadTrips(): Promise<
       pickupAt: trip.pickupAt,
       returnAt: trip.returnAt,
       vehicleId: trip.vehicleId,
+      partnerId: trip.partnerId,
       payNowPaise: trip.price.payNowPaise,
+      payAtPickupPaise: trip.price.payAtPickupPaise,
     };
   });
 }
@@ -406,6 +412,9 @@ function readPickup(value: unknown): Hit["pickup"] {
     latitude: row.latitude,
     longitude: row.longitude,
     openingHours: readHours(row.openingHours),
+    rules: Array.isArray(row.rules)
+      ? row.rules.filter((rule): rule is string => typeof rule === "string")
+      : [],
   };
 }
 

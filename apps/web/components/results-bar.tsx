@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { hoursOn, openAtWall, type WeekHour } from "@drivekhom/shared";
 import { startProgress } from "./nav-progress";
 
 /** Window events, so a button anywhere on the page can open these sheets. */
@@ -265,16 +266,26 @@ function SearchBox({
 
 /**
  * Pick-up and return, one at a time: the pick-up step has the quick picks, its own
- * calendar and time; the return step has its own calendar and time.
+ * calendar and time; the return step has its own calendar and time. With a shop's `hours`,
+ * closed days and times outside the hours can't be picked. Opens on the OPEN_DATES event.
  */
-function DateSheet({
+export function DateSheet({
   pickup,
   ret,
   href,
+  hours = [],
+  onApply,
+  applyLabel = "Show vehicles for these dates",
 }: {
   pickup: string;
   ret: string;
-  href: (change: Record<string, string | null>) => string;
+  /** Where applying goes, on the results page. */
+  href?: (change: Record<string, string | null>) => string;
+  /** The shop's week. Pick-up and return must both fall when it is open. */
+  hours?: readonly WeekHour[];
+  /** Called with the new dates instead of going to `href`. */
+  onApply?: (pickup: string, ret: string) => void;
+  applyLabel?: string;
 }) {
   const router = useRouter();
   const sheet = useRef<HTMLDialogElement>(null);
@@ -307,23 +318,37 @@ function DateSheet({
   const today = earliest.slice(0, 10);
   const startDay = start.slice(0, 10);
   const endDay = end.slice(0, 10);
-  const startOk = start >= earliest;
+  const closedDay = (day: string) => !hoursOn(day, hours);
+  const shut = (value: string) => !openAtWall(value, hours);
+  const startPast = start < earliest;
+  const startShut = shut(start);
+  const endShut = shut(end);
+  const startOk = !startPast && !startShut;
   const endOk = end > start;
-  const valid = startOk && endOk;
+  const valid = startOk && endOk && !endShut;
 
+  /** The time kept if the shop is open then and it is after `after`; else the first that is. */
+  const fit = (day: string, time: string, after: string) => {
+    const ok = (slot: string) => `${day}T${slot}` > after && !shut(`${day}T${slot}`);
+    if (ok(time)) return `${day}T${time}`;
+    const slot = TIMES.find(ok);
+    return `${day}T${slot ?? time}`;
+  };
   /** A new pick-up keeps the trip the same length when the return would fall before it. */
   const moveStart = (from: string) => {
     const next = from < earliest ? earliest : from;
     setStart(next);
-    if (end <= next) setEnd(wall((minutes(next) ?? 0) + DAY));
+    if (end <= next) {
+      const later = wall((minutes(next) ?? 0) + DAY);
+      setEnd(fit(later.slice(0, 10), later.slice(11), next));
+    }
   };
-  const tapStart = (day: string) => moveStart(`${day}T${start.slice(11) || "09:00"}`);
+  const tapStart = (day: string) =>
+    // A minute before the first slot, so a slot equal to `earliest` still counts.
+    moveStart(fit(day, start.slice(11) || "09:00", wall((minutes(earliest) ?? 0) - 1)));
   const tapEnd = (day: string) => {
-    const time = end.slice(11) || start.slice(11) || "09:00";
-    let next = `${day}T${time}`;
-    // Same day as the pick-up: the return moves to the first time after it.
-    if (next <= start) next = wall((minutes(start) ?? 0) + 60);
-    setEnd(next);
+    // Same day as the pick-up: the return moves to the first open time after it.
+    setEnd(fit(day, end.slice(11) || start.slice(11) || "09:00", start));
   };
   const go = (to: DateStep) => {
     setStep(to);
@@ -336,9 +361,15 @@ function DateSheet({
   };
   const apply = () => {
     sheet.current?.close();
+    if (onApply) {
+      onApply(start, end);
+      return;
+    }
+    if (!href) return;
     startProgress();
     router.push(href({ pickup: start, return: end }), { scroll: false });
   };
+  const open = hoursOn((step === "start" ? start : end).slice(0, 10), hours);
   const tomorrow = addDays(todayKolkata(), 1);
   const saturday = nextSaturday(todayKolkata());
 
@@ -354,7 +385,11 @@ function DateSheet({
             onClick={() => go("end")}
             className="inline-flex min-h-13 w-full items-center justify-center rounded-2xl bg-blue px-5 text-base font-bold text-white disabled:opacity-50"
           >
-            {startOk ? "Next: return date" : "Pick-up time has passed"}
+            {startOk
+              ? "Next: return date"
+              : startPast
+                ? "Pick-up time has passed"
+                : "The shop is closed at that time"}
           </button>
         ) : (
           <button
@@ -364,10 +399,14 @@ function DateSheet({
             className="inline-flex min-h-13 w-full items-center justify-center rounded-2xl bg-blue px-5 text-base font-bold text-white disabled:opacity-50"
           >
             {valid
-              ? "Show vehicles for these dates"
-              : !startOk
+              ? applyLabel
+              : startPast
                 ? "Pick-up time has passed"
-                : "Return must be after pick-up"}
+                : startShut
+                  ? "The shop is closed at pick-up time"
+                  : !endOk
+                    ? "Return must be after pick-up"
+                    : "The shop is closed at return time"}
           </button>
         )
       }
@@ -427,14 +466,15 @@ function DateSheet({
               setMonth={setMonth}
               first={today}
               picked={startDay}
+              isClosed={closedDay}
               onTap={tapStart}
             />
             <div className="mt-3">
               <TimeSelect
                 label="Pick-up time"
                 value={start.slice(11) || "09:00"}
-                // Times already gone today cannot be picked.
-                isOff={(time) => `${startDay}T${time}` < earliest}
+                // Times already gone today, or when the shop is shut, cannot be picked.
+                isOff={(time) => `${startDay}T${time}` < earliest || shut(`${startDay}T${time}`)}
                 onChange={(time) => moveStart(`${startDay}T${time}`)}
               />
             </div>
@@ -447,18 +487,26 @@ function DateSheet({
               first={startDay}
               picked={endDay}
               from={startDay}
+              isClosed={closedDay}
               onTap={tapEnd}
             />
             <div className="mt-3">
               <TimeSelect
                 label="Return time"
                 value={end.slice(11) || start.slice(11) || "09:00"}
-                isOff={(time) => `${endDay}T${time}` <= start}
+                isOff={(time) => `${endDay}T${time}` <= start || shut(`${endDay}T${time}`)}
                 onChange={(time) => setEnd(`${endDay}T${time}`)}
               />
             </div>
           </>
         )}
+        {hours.length > 0 ? (
+          <p className="mt-2 px-1 text-[max(0.8125rem,12px)] font-semibold text-muted">
+            {open
+              ? `Shop open ${clock(open.opens)} – ${clock(open.closes)} that day`
+              : "The shop is closed that day"}
+          </p>
+        ) : null}
         <p className="mt-3 flex items-center justify-between rounded-2xl bg-mist px-3.5 py-3 text-sm">
           <span>
             {long(start)} → {long(end)}
@@ -477,6 +525,7 @@ function Month({
   first: today,
   picked,
   from = "",
+  isClosed = () => false,
   onTap,
 }: {
   month: string;
@@ -485,6 +534,8 @@ function Month({
   first: string;
   picked: string;
   from?: string;
+  /** Days the shop is shut: greyed out and crossed through. */
+  isClosed?: (day: string) => boolean;
   onTap: (day: string) => void;
 }) {
   const [year, mon] = month.split("-").map(Number) as [number, number];
@@ -545,7 +596,8 @@ function Month({
         ))}
         {Array.from({ length: days }, (_, index) => {
           const day = `${month}-${String(index + 1).padStart(2, "0")}`;
-          const past = day < today;
+          const closed = day >= today && isClosed(day);
+          const past = day < today || closed;
           const ends = day === picked;
           const between = from !== "" && day > from && day < picked;
           const pickupDay = from !== "" && day === from && day !== picked;
@@ -556,13 +608,13 @@ function Month({
               disabled={past}
               onClick={() => onTap(day)}
               aria-pressed={ends}
-              aria-label={new Date(`${day}T00:00:00Z`).toLocaleDateString("en-IN", {
+              aria-label={`${new Date(`${day}T00:00:00Z`).toLocaleDateString("en-IN", {
                 weekday: "long",
                 day: "numeric",
                 month: "long",
                 timeZone: "UTC",
-              })}
-              className={`h-10 text-sm font-semibold disabled:text-[#cbd5e1] ${
+              })}${closed ? ", shop closed" : ""}`}
+              className={`h-10 text-sm font-semibold disabled:text-[#cbd5e1] ${closed ? "line-through" : ""} ${
                 ends
                   ? "rounded-xl bg-blue font-extrabold text-white"
                   : pickupDay

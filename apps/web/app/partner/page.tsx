@@ -209,13 +209,13 @@ function ShopTabBar({ tab, requests }: { tab: string; requests: number }) {
       {/* Room under the page as tall as the bar, so the last button is never hidden under it. */}
       <div
         aria-hidden="true"
-        className="h-[calc(4rem+env(safe-area-inset-bottom))] shrink-0 md:hidden"
+        className="h-[calc(6rem+env(safe-area-inset-bottom))] shrink-0 md:hidden"
       />
       <nav
         aria-label="Shop"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+        className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-30 md:hidden"
       >
-        <div className="mx-auto flex w-full max-w-lg">
+        <div className="mx-auto flex w-full max-w-lg gap-1 rounded-[26px] border border-white/60 bg-white/70 p-1.5 shadow-[0_10px_30px_-10px_rgba(9,38,91,0.35)] backdrop-blur-xl backdrop-saturate-150">
           {TABS.map((item) => {
             const on = item.id === tab;
             return (
@@ -223,20 +223,14 @@ function ShopTabBar({ tab, requests }: { tab: string; requests: number }) {
                 key={item.id}
                 href={item.href}
                 aria-current={on ? "page" : undefined}
-                className={`relative inline-flex min-h-16 flex-1 flex-col items-center justify-center gap-1 text-[11px] font-semibold ${
-                  on ? "text-blue" : "text-muted"
+                className={`relative inline-flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-[20px] text-[11px] font-semibold transition-colors ${
+                  on ? "bg-[#e9edf3] text-blue" : "text-muted hover:bg-mist"
                 }`}
               >
-                {on ? (
-                  <span
-                    className="absolute top-0 h-0.5 w-8 rounded-full bg-blue"
-                    aria-hidden="true"
-                  />
-                ) : null}
                 <DeskIcon name={item.icon} className="size-6" />
                 {item.label}
                 {item.id === "home" && requests > 0 ? (
-                  <span className="absolute top-2 right-[calc(50%-1.25rem)] min-w-4 rounded-full bg-[#ef4444] px-1 text-center text-[10px] leading-4 font-bold text-white">
+                  <span className="absolute top-1 right-[calc(50%-1.25rem)] min-w-4 rounded-full bg-[#ef4444] px-1 text-center text-[10px] leading-4 font-bold text-white">
                     {requests}
                   </span>
                 ) : null}

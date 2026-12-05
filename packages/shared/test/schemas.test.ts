@@ -14,6 +14,7 @@ import {
   normalizePhone,
   otpRequestSchema,
   paiseSchema,
+  pickupBalancePaise,
   refreshSessionSchema,
   roleSchema,
   vehicleTypeSchema,
@@ -69,6 +70,11 @@ describe("vehicles and money", () => {
     expect(paiseSchema.safeParse(10.5).success).toBe(false);
     expect(paiseSchema.safeParse(-1).success).toBe(false);
     expect(DISPLAY_TIME_ZONE).toBe("Asia/Kolkata");
+  });
+
+  it("deducts the paid advance from the pickup balance", () => {
+    expect(pickupBalancePaise(720_000, 10_000)).toBe(710_000);
+    expect(pickupBalancePaise(10_000, 20_000)).toBe(0);
   });
 });
 

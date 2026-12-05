@@ -525,7 +525,8 @@ const styles = StyleSheet.create({
   },
   townPin: { color: colors.blue, fontSize: 14, fontWeight: "800" },
   townText: { color: colors.navy, fontSize: 13, fontWeight: "700" },
-  screen: { flexGrow: 1, gap: 16, padding: 16, paddingBottom: 32 },
+  // The floating tab bar sits over the last 84 px.
+  screen: { flexGrow: 1, gap: 16, padding: 16, paddingBottom: 128 },
   hero: {
     minHeight: 300,
     overflow: "hidden",

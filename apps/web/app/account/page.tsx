@@ -326,12 +326,27 @@ function LiveTrip({ booking, vehicle }: { booking: TripBooking; vehicle?: Listin
       aria-label="Trip on the road"
       className={`relative isolate flex flex-col gap-3 overflow-hidden rounded-[22px] p-4 text-white sm:p-5 ${
         left.late
-          ? "bg-linear-to-br from-[#9f1239] to-[#e11d48]"
-          : "bg-linear-to-br from-[#047857] to-[#10b981]"
+          ? "bg-[#be123c] shadow-[0_14px_30px_-14px_rgba(190,18,60,0.7)]"
+          : "bg-[#047857] shadow-[0_14px_30px_-14px_rgba(4,120,87,0.7)]"
       }`}
     >
+      <Image
+        src="/art/road-photo-680.webp"
+        alt=""
+        fill
+        sizes="(min-width: 640px) 40rem, 100vw"
+        className="-z-20 object-cover"
+      />
+      <span
+        aria-hidden="true"
+        className={`absolute inset-0 -z-10 bg-linear-to-r ${
+          left.late
+            ? "from-[#881337]/95 via-[#be123c]/75 to-[#e11d48]/15"
+            : "from-[#064e3b]/95 via-[#047857]/72 to-[#10b981]/15"
+        }`}
+      />
       <div className="flex items-center justify-between gap-3">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-2.5 py-1 text-[11px] font-extrabold">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-2.5 py-1 text-[11px] font-extrabold backdrop-blur-sm">
           <span className="size-1.5 animate-pulse rounded-full bg-white" aria-hidden="true" />
           {left.late ? "Overdue" : "On trip now"}
         </span>
@@ -340,7 +355,7 @@ function LiveTrip({ booking, vehicle }: { booking: TripBooking; vehicle?: Listin
         </span>
       </div>
       <div>
-        <p className="text-xl leading-tight font-extrabold">{vehicleName(vehicle)}</p>
+        <p className="text-2xl leading-tight font-extrabold drop-shadow-sm">{vehicleName(vehicle)}</p>
         <p className="mt-0.5 text-[0.8125rem] text-white/85">
           Back{vehicle ? ` at ${vehicle.partner.shopName}` : ""} by{" "}
           {shortDay(booking.returnAt)}, {timeOfDay(booking.returnAt)}

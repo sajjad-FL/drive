@@ -536,23 +536,14 @@ function Bill({ bookingId }: { bookingId: string }) {
     <section className="flex flex-col gap-4 rounded-[22px] border border-line bg-white p-5 shadow-[0_8px_28px_rgba(9,38,91,0.06)] sm:p-6">
       <h2 className="text-xl font-extrabold tracking-tight text-navy">Bill</h2>
       <p className="text-[0.9375rem] leading-7 text-muted">
-        Accept the bill after the shop refunds the deposit, or open a dispute with one
-        photo.
+        Accept the bill to close the trip, or open a dispute with one photo. The advance
+        was part of the rent, so nothing is refunded.
       </p>
-      <label className="flex min-h-11 items-center gap-3 text-[0.9375rem] font-medium text-navy">
-        <input type="checkbox" name="deposit" />
-        The deposit was refunded
-      </label>
       <button
         type="button"
         className={buttonClass}
         disabled={pending} aria-busy={pending}
         onClick={() => {
-          const box = document.querySelector<HTMLInputElement>("input[name=deposit]");
-          if (!box?.checked) {
-            setError("Confirm the deposit refund");
-            return;
-          }
           setPending(true);
           setError("");
           void decideBill(bookingId, { decision: "accept" }).then((result) => {

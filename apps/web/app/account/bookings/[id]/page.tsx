@@ -225,12 +225,27 @@ function Countdown({ booking }: { booking: TripBooking }) {
   return (
     <section
       aria-label="Time left"
-      className={`flex flex-col gap-2 rounded-[22px] p-5 text-white ${
+      className={`relative isolate flex flex-col gap-2 overflow-hidden rounded-[22px] p-5 text-white ${
         left.late
-          ? "bg-linear-to-br from-[#9f1239] to-[#e11d48]"
-          : "bg-linear-to-br from-[#047857] to-[#10b981]"
+          ? "bg-[#be123c] shadow-[0_14px_30px_-14px_rgba(190,18,60,0.7)]"
+          : "bg-[#047857] shadow-[0_14px_30px_-14px_rgba(4,120,87,0.7)]"
       }`}
     >
+      <Image
+        src="/art/road-photo-680.webp"
+        alt=""
+        fill
+        sizes="(min-width: 640px) 40rem, 100vw"
+        className="-z-20 object-cover"
+      />
+      <span
+        aria-hidden="true"
+        className={`absolute inset-0 -z-10 bg-linear-to-r ${
+          left.late
+            ? "from-[#881337]/95 via-[#be123c]/75 to-[#e11d48]/15"
+            : "from-[#064e3b]/95 via-[#047857]/72 to-[#10b981]/15"
+        }`}
+      />
       <p className="text-[0.8125rem] font-semibold text-white/85">
         {left.late ? "Return is late by" : "Time left"}
       </p>

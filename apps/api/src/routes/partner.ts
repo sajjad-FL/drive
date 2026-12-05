@@ -6,8 +6,11 @@ import { documentWarning, earningsReport } from "../domain/earnings.js";
 import { HttpError } from "../http/errors.js";
 import { createGuards } from "../http/guards.js";
 import type { Actor } from "../auth/service.js";
+import type { Env } from "../config/env.js";
+import { photoLinks } from "../storage/photos.js";
 
 export function partnerRouter(
+  env: Env,
   auth: AuthService,
   catalog: CatalogService,
   bookings: BookingService,
@@ -39,6 +42,9 @@ export function partnerRouter(
         res.json({
           shopName: shop.shopName,
           shopStatus: shop.shopStatus,
+          shopPhoto: shop.shopPhotoKey
+            ? photoLinks(env.PUBLIC_PHOTO_BASE_URL, shop.shopPhotoKey).url
+            : "",
           vehicles: shop.vehicles,
           pickups: shop.pickups,
           blocks: shop.blocks.map((block) => ({
