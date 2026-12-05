@@ -66,6 +66,8 @@ export type Trip = {
   pendingFeePaise?: number;
   price: { lines: PriceLine[]; payNowPaise: number; payAtPickupPaise: number };
   history: { to: BookingStatus; at: string; reason: string }[];
+  /** The review once sent. The review card is then read-only. */
+  review: { rating: number; comment: string } | null;
 };
 
 export type Order = {
@@ -522,6 +524,7 @@ function readTrip(value: unknown): Trip {
     pendingFeePaise:
       typeof row.pendingFeePaise === "number" ? row.pendingFeePaise : undefined,
     price,
+    review: readReview(row.review),
     history: history.flatMap((event) => {
       const item = record(event);
       const to = bookingStatusSchema.safeParse(item?.to);
@@ -535,6 +538,12 @@ function readTrip(value: unknown): Trip {
       ];
     }),
   };
+}
+
+function readReview(value: unknown): Trip["review"] {
+  const row = record(value);
+  if (!row || typeof row.rating !== "number" || row.rating < 1 || row.rating > 5) return null;
+  return { rating: row.rating, comment: typeof row.comment === "string" ? row.comment : "" };
 }
 
 function readPrice(value: unknown): Trip["price"] | null {

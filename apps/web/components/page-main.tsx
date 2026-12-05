@@ -76,7 +76,7 @@ export function TabLink({
     <Link
       href={href}
       aria-current={current ? "page" : undefined}
-      className={`inline-flex min-h-12 flex-1 items-center justify-center border-b-[3px] text-sm ${
+      className={`inline-flex min-h-12 flex-1 items-center justify-center gap-1 border-b-[3px] text-sm ${
         current
           ? "border-blue font-extrabold text-blue"
           : "border-transparent font-semibold text-muted hover:text-navy"

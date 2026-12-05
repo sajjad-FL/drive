@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import express from "express";
-import { currentTotp, encryptSecret } from "../auth/crypto.js";
+import { currentTotp, encryptSecret, hashPassword } from "../auth/crypto.js";
 import { MemoryAuthStores } from "../auth/memory.js";
 import { authPolicy, secretsFromEnv } from "../auth/secrets.js";
 import { AuthService, type Actor } from "../auth/service.js";
@@ -187,6 +187,12 @@ const phones = {
   partner: "+919876510002",
   admin: "+919876510003",
 };
+/**
+ * Every sample account signs in with this password, so a restart (which wipes the
+ * in-memory data) never locks you out. Local test server only. Override with
+ * E2E_TEST_PASSWORD.
+ */
+const testPassword = process.env.E2E_TEST_PASSWORD || "dwijo-test-1";
 
 const fleet = await seed();
 const contacts = new Map<string, JobContact>([
@@ -338,6 +344,10 @@ async function seed(): Promise<{ handlers: SearchHandlers; vehicleId: string }> 
     userId: adminId,
     ...encryptSecret(adminSecret, Buffer.from(env.AUTH_ENCRYPTION_KEY, "base64")),
   });
+  const passwordSecret = await hashPassword(testPassword, secretsFromEnv(env).otpPepper);
+  for (const id of [customerId, partnerUserId, adminId]) {
+    await authStores.users.setPassword(id, passwordSecret);
+  }
   catalogMemory.addUser({
     id: partnerUserId,
     role: "customer",

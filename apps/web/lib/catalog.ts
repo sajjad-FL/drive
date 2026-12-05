@@ -88,3 +88,37 @@ async function fetchOne<T>(
     return { status: "down" };
   }
 }
+
+/**
+ * The shop's vehicles free for the next day (tomorrow 09:00 for 24 hours), the same window
+ * the home page uses. Not cached: a booking changes it. Null when it cannot be checked, so
+ * nothing is wrongly shown as booked.
+ */
+export async function loadFreeIds(
+  shop: Pick<Shop, "id" | "pickupPoints">,
+): Promise<{ ids: Set<string>; pickupAt: string; returnAt: string } | null> {
+  const window = browseWindow();
+  const points = shop.pickupPoints.filter(
+    (point) => point.latitude != null && point.longitude != null,
+  );
+  if (points.length === 0) return null;
+  try {
+    const ids = new Set<string>();
+    for (const point of points) {
+      const url = new URL("/search", API_URL);
+      url.searchParams.set("partnerId", shop.id);
+      url.searchParams.set("latitude", String(point.latitude));
+      url.searchParams.set("longitude", String(point.longitude));
+      url.searchParams.set("pickupAt", window.pickupAt);
+      url.searchParams.set("returnAt", window.returnAt);
+      const response = await fetch(url, { cache: "no-store" });
+      if (!response.ok) return null;
+      const vehicles = readListings(await response.json());
+      if (!vehicles) return null;
+      for (const vehicle of vehicles) ids.add(vehicle.id);
+    }
+    return { ids, ...window };
+  } catch {
+    return null;
+  }
+}

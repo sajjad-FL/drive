@@ -26,6 +26,23 @@ const env = loadEnv({ ...testEnv, RATE_LIMIT_MAX: "1000" });
 const hour = 60 * 60_000;
 
 describe("price quote", () => {
+  it("never asks for an advance bigger than the trip price", () => {
+    const pickupAt = new Date("2026-12-01T04:00:00.000Z");
+    const quote = quotePrice({
+      pickupAt,
+      returnAt: new Date(pickupAt.getTime() + 24 * hour),
+      pricePerDayPaise: 70_000,
+      pricePerHalfDayPaise: 40_000,
+      depositPaise: 100_000,
+      distanceMetres: 0,
+      bookingFeeBps: 0,
+      deliveryFeePerKmPaise: 0,
+    });
+    expect(quote.partnerPayablePaise).toBe(70_000);
+    expect(quote.depositPaise).toBe(70_000);
+    expect(quote.lines.find((line) => line.code === "deposit")?.paise).toBe(70_000);
+  });
+
   it("shows every line from the vehicle rates and the settings", () => {
     const settings = new Settings(initialSettings);
     const pickupAt = new Date("2026-12-01T04:00:00.000Z");

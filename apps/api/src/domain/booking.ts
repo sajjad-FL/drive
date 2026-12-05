@@ -33,6 +33,8 @@ export type CustomerBooking = BookingView & {
   partnerId: string;
   dateChangesUsed: number;
   pendingFeePaise?: number;
+  /** The customer's review once sent. Only on the customer's own booking. */
+  review?: { rating: number; comment: string } | null;
   history: { from: string | null; to: string; at: Date; reason: string }[];
 };
 
@@ -118,7 +120,7 @@ export function createBookingService(store: BookingStore, options: BookingOption
           ops.settings(),
         ]);
         return {
-          bookings: rows.map(present),
+          bookings: rows.map((row) => ({ ...present(row), customerId: row.customerId })),
           reviews: reviews.map((review) => ({
             rating: review.rating,
             comment: review.comment,
@@ -256,7 +258,11 @@ export function createBookingService(store: BookingStore, options: BookingOption
         if (actor.role === "admin") return present(booking);
         if (actor.role === "customer") {
           if (booking.customerId !== actor.userId) throw new HttpError(403, "Forbidden");
-          return present(booking);
+          const review = await ops.reviewForBooking(booking.id);
+          return {
+            ...present(booking),
+            review: review ? { rating: review.rating, comment: review.comment } : null,
+          };
         }
         if (actor.role !== "partner") throw new HttpError(403, "Forbidden");
         const partner = await ops.partner(booking.partnerId);

@@ -279,6 +279,8 @@ export interface BookingOps {
   saveDispute(dispute: StoredDispute): Promise<void>;
   insertReview(review: Omit<StoredReview, "id">): Promise<void>;
   reviewsForPartner(partnerId: string): Promise<StoredReview[]>;
+  /** The one review a booking can have, or null. */
+  reviewForBooking(bookingId: string): Promise<StoredReview | null>;
   handovers(bookingId: string): Promise<StoredHandover[]>;
   insertHandover(handover: Omit<StoredHandover, "id">): Promise<StoredHandover>;
 }

@@ -15,6 +15,7 @@ import {
   sendSos,
 } from "../app/account/actions";
 import { kolkataIso } from "../lib/when";
+import type { TripReview } from "../lib/trip-view";
 import { Icon, type IconName } from "./brand";
 import { openCheckout } from "./pay";
 
@@ -26,10 +27,13 @@ export function TripPanel({
   bookingId,
   status,
   pendingFeePaise,
+  review = null,
 }: {
   bookingId: string;
   status: string;
   pendingFeePaise?: number;
+  /** The review already sent for this trip, if any. */
+  review?: TripReview | null;
 }) {
   const ahead = status === "REQUESTED" || status === "CONFIRMED";
   return (
@@ -37,7 +41,7 @@ export function TripPanel({
       {/* The step the trip is waiting on comes first: the bill after a return, the
           review once complete. The pickup code sits at the top of the booking page. */}
       {status === "RETURNED" ? <Bill bookingId={bookingId} /> : null}
-      {status === "COMPLETED" ? <ReviewForm bookingId={bookingId} /> : null}
+      {status === "COMPLETED" ? <ReviewForm bookingId={bookingId} sent={review} /> : null}
       <div className="flex flex-col divide-y divide-line overflow-hidden rounded-[20px] bg-white shadow-[0_1px_2px_rgba(9,38,91,0.06),0_6px_18px_rgba(9,38,91,0.05)] ring-1 ring-line/60">
         {status === "CONFIRMED" || status === "ON_TRIP" ? (
           <Row icon="clock" title="Extend the trip" hint="Keep the vehicle for longer">
@@ -383,27 +387,43 @@ function Help({ bookingId, canReport }: { bookingId: string; canReport: boolean 
   );
 }
 
-function ReviewForm({ bookingId }: { bookingId: string }) {
+const STAR_WORDS = ["Poor", "Fair", "Good", "Very good", "Excellent"] as const;
+
+const STAR_PATH = "m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z";
+
+/** One review per trip. Once sent it shows read-only: no changing the stars or the text. */
+function ReviewForm({ bookingId, sent }: { bookingId: string; sent: TripReview | null }) {
   const router = useRouter();
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
+  const [rating, setRating] = useState(0);
+  const [hover, setHover] = useState(0);
+  // Locks the form as soon as the send succeeds, before the page reloads with the review.
+  const [justSent, setJustSent] = useState<TripReview | null>(null);
+  const shown = hover || rating;
+  const done = sent ?? justSent;
+  if (done) return <SentReview review={done} />;
   return (
     <form
       className="flex flex-col gap-3 rounded-[22px] border border-line bg-white p-5 shadow-[0_8px_28px_rgba(9,38,91,0.06)] sm:p-6"
       onSubmit={(event) => {
         event.preventDefault();
         const data = new FormData(event.currentTarget);
-        const rating = Number(data.get("rating"));
+        if (rating < 1) {
+          setError("Tap a star to rate the trip");
+          return;
+        }
         setPending(true);
         setError("");
-        void reviewTrip({
-          bookingId,
-          rating,
-          comment: String(data.get("comment") ?? ""),
-        }).then((result) => {
+        const comment = String(data.get("comment") ?? "").trim();
+        void reviewTrip({ bookingId, rating, comment }).then((result) => {
           setPending(false);
-          if (!result.ok) setError(result.error);
-          else router.refresh();
+          if (!result.ok) {
+            setError(result.error);
+            return;
+          }
+          setJustSent({ rating, comment });
+          router.refresh();
         });
       }}
     >
@@ -411,17 +431,49 @@ function ReviewForm({ bookingId }: { bookingId: string }) {
       <p className="text-[0.9375rem] leading-7 text-muted">
         One review for this completed trip.
       </p>
-      <label className="flex flex-col gap-1.5 text-sm font-semibold text-navy">
-        Rating, 1 to 5
-        <input
-          className={inputClass}
-          name="rating"
-          type="number"
-          min={1}
-          max={5}
-          required
-        />
-      </label>
+      <fieldset className="flex flex-col gap-1.5">
+        <legend className="mb-1.5 text-sm font-semibold text-navy">Your rating</legend>
+        <div className="flex items-center gap-3">
+          {/* Radios under the stars: arrow keys and screen readers work as usual. */}
+          <div className="flex items-center gap-1" onMouseLeave={() => setHover(0)}>
+            {[1, 2, 3, 4, 5].map((value) => (
+              <label
+                key={value}
+                onMouseEnter={() => setHover(value)}
+                className="group/star relative flex size-11 cursor-pointer items-center justify-center rounded-full has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-blue"
+              >
+                <input
+                  type="radio"
+                  name="rating"
+                  value={value}
+                  checked={rating === value}
+                  onChange={() => {
+                    setRating(value);
+                    setError("");
+                  }}
+                  className="sr-only"
+                />
+                <span className="sr-only">{`${value} of 5, ${STAR_WORDS[value - 1]}`}</span>
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  className={`size-9 transition-transform duration-150 group-active/star:scale-90 ${
+                    value <= shown ? "fill-[#f5b301] text-[#f5b301]" : "fill-transparent text-[#cbd5e1]"
+                  }`}
+                  stroke="currentColor"
+                  strokeWidth={1.6}
+                  strokeLinejoin="round"
+                >
+                  <path d={STAR_PATH} />
+                </svg>
+              </label>
+            ))}
+          </div>
+          <span aria-live="polite" className="text-sm font-bold text-navy">
+            {shown ? STAR_WORDS[shown - 1] : <span className="font-normal text-muted">Tap a star</span>}
+          </span>
+        </div>
+      </fieldset>
       <label className="flex flex-col gap-1.5 text-sm font-semibold text-navy">
         Comment
         <textarea
@@ -435,6 +487,46 @@ function ReviewForm({ bookingId }: { bookingId: string }) {
       </button>
       {error ? <p className="text-[0.9375rem] leading-7 text-navy">{error}</p> : null}
     </form>
+  );
+}
+
+function SentReview({ review }: { review: TripReview }) {
+  return (
+    <section className="flex flex-col gap-3 rounded-[22px] border border-line bg-white p-5 shadow-[0_8px_28px_rgba(9,38,91,0.06)] sm:p-6">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-xl font-extrabold tracking-tight text-navy">Your review</h2>
+        <span className="inline-flex items-center gap-1 rounded-full bg-ok-soft px-2.5 py-1 text-xs font-bold text-ok">
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
+            <path d="m5 12 5 5 9-10" />
+          </svg>
+          Sent
+        </span>
+      </div>
+      <p className="flex items-center gap-3">
+        <span role="img" aria-label={`${review.rating} of 5 stars`} className="flex items-center gap-1">
+          {[1, 2, 3, 4, 5].map((value) => (
+            <svg
+              key={value}
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              className={`size-7 ${value <= review.rating ? "fill-[#f5b301] text-[#f5b301]" : "fill-transparent text-[#cbd5e1]"}`}
+              stroke="currentColor"
+              strokeWidth={1.6}
+              strokeLinejoin="round"
+            >
+              <path d={STAR_PATH} />
+            </svg>
+          ))}
+        </span>
+        <span className="text-sm font-bold text-navy">{STAR_WORDS[review.rating - 1]}</span>
+      </p>
+      {review.comment ? (
+        <p className="rounded-xl bg-mist px-4 py-3 text-[0.9375rem] leading-6 text-navy">
+          {review.comment}
+        </p>
+      ) : null}
+      <p className="text-sm text-muted">Thanks for rating this trip. A review can&apos;t be changed.</p>
+    </section>
   );
 }
 
@@ -479,8 +571,8 @@ export function HandoverCode({ bookingId }: { bookingId: string }) {
           {pending ? "Getting the code…" : "Show the pickup code"}
         </button>
       )}
-      <p className="max-w-xs text-[0.8125rem] leading-5 text-muted">
-        Show it at the shop. Your trip starts when they enter it.
+      <p className="text-[0.8125rem] leading-5 whitespace-nowrap text-muted">
+        Show it at the shop to start your trip.
       </p>
       {error ? (
         <p role="alert" className="text-sm font-medium text-[#9f1239]">

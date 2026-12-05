@@ -530,6 +530,22 @@ function ops(session: ClientSession): BookingOps {
         comment: doc.comment ?? "",
       }));
     },
+
+    async reviewForBooking(bookingId) {
+      const doc = await Review.findOne({ bookingId: asId(bookingId) })
+        .session(session)
+        .lean();
+      if (!doc) return null;
+      return {
+        id: String(doc._id),
+        bookingId: String(doc.bookingId),
+        customerId: String(doc.customerId),
+        partnerId: String(doc.partnerId),
+        vehicleId: String(doc.vehicleId),
+        rating: doc.rating,
+        comment: doc.comment ?? "",
+      };
+    },
   };
 }
 

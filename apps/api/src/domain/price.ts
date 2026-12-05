@@ -66,6 +66,8 @@ export function quotePrice(input: {
   );
   const fee = bookingFeePaise(rent.rentPaise, input.bookingFeeBps);
   const partnerPayablePaise = rent.rentPaise - fee + deliveryFeePaise;
+  // The advance is part of what the shop is paid, so it can never be more than that.
+  const advancePaise = Math.min(input.depositPaise, partnerPayablePaise);
   const lines: PriceLine[] = [
     { code: "rent", label: "Rent", detail: rentDetail(rent), paise: rent.rentPaise },
     {
@@ -103,7 +105,7 @@ export function quotePrice(input: {
       code: "deposit",
       label: "Advance",
       detail: "Part of the rent. Paid to the shop to hold the vehicle. Not refundable",
-      paise: input.depositPaise,
+      paise: advancePaise,
     },
   ];
   return {
@@ -112,7 +114,7 @@ export function quotePrice(input: {
     deliveryFeePaise,
     bookingFeePaise: fee,
     partnerPayablePaise,
-    depositPaise: input.depositPaise,
+    depositPaise: advancePaise,
     payNowPaise: fee,
     payAtPickupPaise: partnerPayablePaise,
     rentWeeks: rent.weeks,

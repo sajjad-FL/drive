@@ -10,7 +10,6 @@ import { Icon } from "../../../components/brand";
 import {
   BookingSteps,
   PickupCard,
-  PriceList,
   TermRow,
 } from "../../../components/vehicle-card";
 import { ShareButton, VehicleGallery } from "../../../components/vehicle-gallery";
@@ -195,21 +194,16 @@ async function Vehicle({
               <h1 className="text-[1.625rem] leading-tight font-extrabold tracking-tight text-navy sm:text-3xl">
                 {vehicle.brand} {vehicle.model}
               </h1>
-              <p className="flex items-center gap-1.5 text-base">
-                {vehicle.reviewCount > 0 && vehicle.rating != null ? (
-                  <>
-                    <span className="text-star">★</span>
-                    <span className="font-bold">{vehicle.rating.toFixed(1)}</span>
-                    <span className="text-navy/75">
-                      ({vehicle.reviewCount} review{vehicle.reviewCount === 1 ? "" : "s"})
-                    </span>
-                  </>
-                ) : (
-                  <span className="rounded-full bg-sky px-2.5 py-0.5 text-xs font-extrabold text-blue">
-                    New
+              {/* Rated vehicles show their stars. Unrated ones show nothing here. */}
+              {vehicle.reviewCount > 0 && vehicle.rating != null ? (
+                <p className="flex items-center gap-1.5 text-base">
+                  <span className="text-star">★</span>
+                  <span className="font-bold">{vehicle.rating.toFixed(1)}</span>
+                  <span className="text-navy/75">
+                    ({vehicle.reviewCount} review{vehicle.reviewCount === 1 ? "" : "s"})
                   </span>
-                )}
-              </p>
+                </p>
+              ) : null}
             </div>
             <p className="flex shrink-0 flex-col items-center rounded-2xl bg-sky px-4 py-2 text-center">
               <span className="text-2xl font-extrabold text-blue">
@@ -242,22 +236,6 @@ async function Vehicle({
         </div>
       </article>
       <BookingSteps />
-      <section className="flex flex-col gap-3 rounded-[22px] border border-line bg-white p-4">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex min-w-0 flex-col">
-            <h2 className="text-base font-extrabold tracking-tight text-navy">Rates</h2>
-            <p className="truncate text-xs text-muted">From {vehicle.partner.shopName}</p>
-          </div>
-          <span className="shrink-0 rounded-md border border-line bg-mist px-2 py-0.5 font-mono text-[11px] font-bold tracking-wider text-navy">
-            {vehicle.registrationNumber}
-          </span>
-        </div>
-        <PriceList vehicle={vehicle} />
-        <p className="flex items-center justify-center gap-1 text-xs font-semibold text-ok">
-          <Icon name="check" className="size-3.5 shrink-0" />
-          The price is locked when you book.
-        </p>
-      </section>
       <section className="flex flex-col gap-4 rounded-[22px] border border-line bg-white p-5">
         <div className="flex items-start gap-3">
           <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-sky text-blue">
@@ -521,7 +499,7 @@ function Quote({ quote, vehicle }: { quote: QuoteState; vehicle: Rates & { id: s
             <p className="text-xs text-navy/75">
               {formatPaise(vehicle.pricePerDayPaise)} a day
               {vehicle.depositPaise > 0
-                ? ` · includes ${formatPaise(vehicle.depositPaise)} advance, not refundable`
+                ? ` · includes ${formatPaise(Math.min(vehicle.depositPaise, rent))} advance, not refundable`
                 : ""}
             </p>
           </div>
@@ -553,7 +531,7 @@ function Quote({ quote, vehicle }: { quote: QuoteState; vehicle: Rates & { id: s
             <p className="text-xs text-navy/75">
               {formatPaise(vehicle.pricePerDayPaise)} a day
               {vehicle.depositPaise > 0
-                ? ` · includes ${formatPaise(vehicle.depositPaise)} advance, not refundable`
+                ? ` · includes ${formatPaise(Math.min(vehicle.depositPaise, rent))} advance, not refundable`
                 : ""}
             </p>
           </div>
@@ -666,4 +644,3 @@ function Spec({ icon, children }: { icon: keyof typeof SPEC_PATHS; children: Rea
     </li>
   );
 }
-

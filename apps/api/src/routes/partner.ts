@@ -28,6 +28,10 @@ export function partnerRouter(
         const shop = await catalog.shop(actor);
         const queue = await bookings.queueFor(actor, shop.partnerId);
         const now = new Date();
+        const contacts = await customerContacts(
+          auth,
+          queue.bookings.filter((booking) => LIVE.has(booking.status)),
+        );
         const rows = queue.bookings.map((booking) => ({
           id: booking.id,
           status: booking.status,
@@ -38,6 +42,7 @@ export function partnerRouter(
           partnerPayablePaise: booking.price.partnerPayablePaise,
           depositPaise: booking.price.depositPaise,
           bookingFeePaise: booking.price.bookingFeePaise,
+          ...(LIVE.has(booking.status) ? contacts.get(booking.customerId) : {}),
         }));
         res.json({
           shopName: shop.shopName,
@@ -80,6 +85,27 @@ export function partnerRouter(
   );
 
   return router;
+}
+
+/** Bookings still in play. Only these show the customer's name and phone to the shop. */
+const LIVE = new Set(["REQUESTED", "PAYMENT_PENDING", "CONFIRMED", "ON_TRIP", "RETURNED"]);
+
+async function customerContacts(
+  auth: AuthService,
+  bookings: { customerId: string }[],
+): Promise<Map<string, { customerName: string; customerPhone: string }>> {
+  const ids = [...new Set(bookings.map((booking) => booking.customerId))];
+  const found = await Promise.all(
+    ids.map(async (id) => {
+      try {
+        const person = await auth.profile(id);
+        return [id, { customerName: person.name, customerPhone: person.phone }] as const;
+      } catch {
+        return null;
+      }
+    }),
+  );
+  return new Map(found.filter((entry) => entry !== null));
 }
 
 function readActor(res: { locals: { actor?: Actor } }): Actor {

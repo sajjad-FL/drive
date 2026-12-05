@@ -20,8 +20,12 @@ export type TripBooking = {
   holdExpiresAt?: string;
   /** While REQUESTED: the shop must accept by this time, or the fee is refunded. */
   acceptBy?: string;
+  /** The customer's review once sent. The form is then shown read-only. */
+  review: TripReview | null;
   price: TripPrice;
 };
+
+export type TripReview = { rating: number; comment: string };
 
 export type CheckoutOrder = {
   keyId: string;
@@ -84,6 +88,7 @@ export function readBooking(body: unknown): TripBooking | null {
       typeof body.pendingFeePaise === "number" ? body.pendingFeePaise : undefined,
     holdExpiresAt: typeof body.holdExpiresAt === "string" ? body.holdExpiresAt : undefined,
     acceptBy: typeof body.acceptBy === "string" ? body.acceptBy : undefined,
+    review: readReview(body.review),
     price,
   };
 }
@@ -173,4 +178,11 @@ function readPrice(value: unknown): TripPrice | null {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
+}
+
+function readReview(value: unknown): TripReview | null {
+  if (typeof value !== "object" || value === null) return null;
+  const row = value as { rating?: unknown; comment?: unknown };
+  if (typeof row.rating !== "number" || row.rating < 1 || row.rating > 5) return null;
+  return { rating: row.rating, comment: typeof row.comment === "string" ? row.comment : "" };
 }
