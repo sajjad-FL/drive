@@ -111,14 +111,15 @@ textarea:focus {
   pointer-events: none;
 }
 
-button[class*="bg-blue"],
-a[class*="bg-blue"] {
+/* Whole-token .bg-blue only — not after:bg-blue / before:bg-blue substrings. */
+button.bg-blue,
+a.bg-blue {
   border-radius: 12px;
   box-shadow: 0 1px 2px rgba(15, 70, 179, 0.25);
 }
 
-button[class*="bg-blue"]:hover,
-a[class*="bg-blue"]:hover {
+button.bg-blue:hover,
+a.bg-blue:hover {
   background-color: #0546c2;
 }
 

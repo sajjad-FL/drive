@@ -1,6 +1,6 @@
 "use server";
 
-import { RENTAL_LICENCE_CONSENT } from "@drivekhom/shared";
+import { photoKeySchema, RENTAL_LICENCE_CONSENT } from "@drivekhom/shared";
 
 import { revalidatePath } from "next/cache";
 import { authed } from "../../lib/authed";
@@ -61,6 +61,7 @@ export async function savePickup(input: {
   opens: string;
   closes: string;
   closedDays: number[];
+  rules?: string[];
 }): Promise<ActionResult> {
   const name = input.name.trim();
   const address = input.address.trim();
@@ -79,12 +80,18 @@ export async function savePickup(input: {
   }
   const openingHours = week(input.opens, input.closes, input.closedDays);
   if (!openingHours) return { ok: false, error: "Set opening hours" };
+  const rules = (input.rules ?? []).map((rule) => rule.trim()).filter(Boolean);
+  if (rules.length > 12) return { ok: false, error: "Keep it to 12 rules or fewer" };
+  if (rules.some((rule) => rule.length > 300)) {
+    return { ok: false, error: "Keep each rule under 300 characters" };
+  }
   const body = {
     name,
     address,
     longitude: input.longitude,
     latitude: input.latitude,
     openingHours,
+    rules,
   };
   if (input.id) {
     if (!idPattern.test(input.id)) return { ok: false, error: "Invalid pickup point" };
@@ -118,6 +125,12 @@ export async function finishVehiclePhoto(input: {
   return { ok: true, key: result.body.key };
 }
 
+export async function saveShopPhoto(photoKey: string): Promise<ActionResult> {
+  const parsed = photoKeySchema.safeParse(photoKey);
+  if (!parsed.success) return { ok: false, error: "Invalid shop photo" };
+  return call("/partner/profile/photo", "PATCH", { photoKey: parsed.data });
+}
+
 export async function saveDocument(input: {
   type: string;
   fileKey: string;
@@ -145,24 +158,15 @@ export async function saveDocument(input: {
 
 export async function handOver(input: {
   bookingId: string;
-  photoKeys: string[];
-  odometerKm: number;
-  fuelNote: string;
   balancePaise: number;
   depositPaise: number;
   otp: string;
 }): Promise<ActionResult> {
   if (!idPattern.test(input.bookingId)) return { ok: false, error: "Invalid booking" };
   if (!/^\d{6}$/.test(input.otp)) return { ok: false, error: "Enter the 6-digit code" };
-  if (!Number.isInteger(input.odometerKm) || input.odometerKm < 0) {
-    return { ok: false, error: "Record the odometer" };
-  }
-  if (input.fuelNote.trim() === "") return { ok: false, error: "Record the fuel level" };
   return call(`/bookings/${input.bookingId}/handover`, "POST", {
     licenceSeen: true,
-    photoKeys: input.photoKeys,
-    odometerKm: input.odometerKm,
-    fuelNote: input.fuelNote.trim(),
+    photoKeys: [],
     balancePaise: input.balancePaise,
     depositPaise: input.depositPaise,
     otp: input.otp,
@@ -171,20 +175,11 @@ export async function handOver(input: {
 
 export async function recordReturn(input: {
   bookingId: string;
-  photoKeys: string[];
-  odometerKm: number;
-  fuelNote: string;
   damage: { description: string; amountPaise: number; photoKeys: string[] }[];
 }): Promise<ActionResult> {
   if (!idPattern.test(input.bookingId)) return { ok: false, error: "Invalid booking" };
-  if (!Number.isInteger(input.odometerKm) || input.odometerKm < 0) {
-    return { ok: false, error: "Record the odometer" };
-  }
-  if (input.fuelNote.trim() === "") return { ok: false, error: "Record the fuel level" };
   return call(`/bookings/${input.bookingId}/return`, "POST", {
-    photoKeys: input.photoKeys,
-    odometerKm: input.odometerKm,
-    fuelNote: input.fuelNote.trim(),
+    photoKeys: [],
     damage: input.damage,
   });
 }

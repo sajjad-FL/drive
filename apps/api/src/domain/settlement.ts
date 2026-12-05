@@ -54,11 +54,6 @@ export function settleReturn(input: {
   const lines: BillLine[] = [
     { code: "late_fee", label: "Late return", paise: lateFeePaise },
     { code: "damage", label: "Damage", paise: input.damagePaise },
-    {
-      code: "deposit_refund",
-      label: "Deposit refund",
-      paise: input.depositPaise,
-    },
   ];
   return {
     drivenKm,
@@ -69,7 +64,8 @@ export function settleReturn(input: {
     lateFeePaise,
     damagePaise: input.damagePaise,
     chargesPaise,
-    depositRefundPaise: input.depositPaise,
+    // The advance is part of the rent and is not refunded.
+    depositRefundPaise: 0,
     lines,
   };
 }

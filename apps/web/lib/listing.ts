@@ -46,6 +46,7 @@ export type Listing = {
     latitude?: number;
     longitude?: number;
     openingHours: OpeningHour[];
+    rules: string[];
   };
   distanceKm?: number;
 };
@@ -370,6 +371,9 @@ function readPoint(value: unknown): Listing["pickupPoint"] | null {
     latitude,
     longitude,
     openingHours,
+    rules: Array.isArray(value.rules)
+      ? value.rules.filter((rule): rule is string => typeof rule === "string")
+      : [],
   };
 }
 

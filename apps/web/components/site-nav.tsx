@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { signOut } from "../app/login/actions";
 import { isCurrent, type NavLink } from "../lib/nav";
 import { Icon } from "./brand";
@@ -180,6 +180,9 @@ export function PhoneMenu({
 }) {
   const path = usePathname() ?? "/";
   const panel = useRef<HTMLDialogElement>(null);
+  // The server snapshot stays empty through hydration. React then switches to
+  // the client snapshot and mounts the interactive-only dialog.
+  const mounted = useSyncExternalStore(subscribeMounted, clientMounted, serverMounted);
 
   // A new page closes the menu.
   useEffect(() => {
@@ -209,92 +212,106 @@ export function PhoneMenu({
           />
         ) : null}
       </button>
-      <dialog
-        ref={panel}
-        aria-label="Menu"
-        // A press on the dimmed area outside the panel closes it.
-        onClick={(event) => {
-          if (event.target === event.currentTarget) close();
-        }}
-        className="phone-menu fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-[min(21rem,88vw)] max-w-none bg-white p-0 text-navy shadow-[-24px_0_60px_rgba(9,38,91,0.2)] backdrop:bg-navy/45"
-      >
-        <div className="flex min-h-full flex-col px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]">
-          <div className="flex h-12 items-center justify-between">
-            <p className="text-lg font-extrabold">Menu</p>
-            <button
-              type="button"
-              aria-label="Close menu"
-              onClick={close}
-              className="inline-flex size-11 items-center justify-center rounded-xl text-muted active:bg-mist"
-            >
-              <Icon name="close" className="size-5" />
-            </button>
-          </div>
-
-          {person ? (
-            <div className="mt-2 flex items-center gap-3 rounded-[18px] bg-mist p-3">
-              <Avatar person={person} className="size-11 rounded-[13px] text-sm" />
-              <span className="flex min-w-0 flex-col">
-                <span className="truncate font-extrabold">{person.name}</span>
-                {person.phone ? (
-                  <span className="text-[max(0.8125rem,12px)] text-muted">
-                    {person.phone}
-                  </span>
-                ) : null}
-              </span>
-            </div>
-          ) : null}
-          {person?.nudge ? (
-            <Link
-              href="/account/licence"
-              className="mt-2 block rounded-[14px] border border-[#fde7b0] bg-[#fff8e8] px-3 py-2.5 text-[max(0.8125rem,12px)] leading-5 text-[#7a4a05]"
-            >
-              <span className="font-bold">{person.nudge.title}</span> ·{" "}
-              {person.nudge.text}
-            </Link>
-          ) : null}
-
-          <nav aria-label="Main" className="mt-3 flex flex-col">
-            {links.map((link) => (
-              <MenuLink key={link.href} link={link} path={path} />
-            ))}
-            {extra?.map((item) => (
-              <MenuLink key={item.href} link={item} path={path} badge={item.badge} />
-            ))}
-          </nav>
-
-          <div className="my-3 h-px bg-line" />
-          <nav aria-label="Help" className="flex flex-col">
-            {help.map((link) => (
-              <MenuLink key={link.href} link={link} path={path} quiet />
-            ))}
-          </nav>
-
-          <div className="mt-auto pt-4">
-            {person ? (
-              <form action={signOut}>
-                <button
-                  type="submit"
-                  className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#fff1f2] text-[0.9375rem] font-bold text-[#be123c]"
-                >
-                  <Icon name="logout" className="size-[1.15rem]" />
-                  Sign out
-                </button>
-              </form>
-            ) : (
-              <Link
-                href="/login"
-                className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-linear-to-r from-[#1a7bff] to-[#0546c2] text-[0.9375rem] font-bold text-white"
+      {mounted ? (
+        <dialog
+          ref={panel}
+          aria-label="Menu"
+          // A press on the dimmed area outside the panel closes it.
+          onClick={(event) => {
+            if (event.target === event.currentTarget) close();
+          }}
+          className="phone-menu fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-[min(21rem,88vw)] max-w-none bg-white p-0 text-navy shadow-[-24px_0_60px_rgba(9,38,91,0.2)] backdrop:bg-navy/45"
+        >
+          <div className="flex min-h-full flex-col px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]">
+            <div className="flex h-12 items-center justify-between">
+              <p className="text-lg font-extrabold">Menu</p>
+              <button
+                type="button"
+                aria-label="Close menu"
+                onClick={close}
+                className="inline-flex size-11 items-center justify-center rounded-xl text-muted active:bg-mist"
               >
-                <Icon name="profile" className="size-5" />
-                Sign in
+                <Icon name="close" className="size-5" />
+              </button>
+            </div>
+
+            {person ? (
+              <div className="mt-2 flex items-center gap-3 rounded-[18px] bg-mist p-3">
+                <Avatar person={person} className="size-11 rounded-[13px] text-sm" />
+                <span className="flex min-w-0 flex-col">
+                  <span className="truncate font-extrabold">{person.name}</span>
+                  {person.phone ? (
+                    <span className="text-[max(0.8125rem,12px)] text-muted">
+                      {person.phone}
+                    </span>
+                  ) : null}
+                </span>
+              </div>
+            ) : null}
+            {person?.nudge ? (
+              <Link
+                href="/account/licence"
+                className="mt-2 block rounded-[14px] border border-[#fde7b0] bg-[#fff8e8] px-3 py-2.5 text-[max(0.8125rem,12px)] leading-5 text-[#7a4a05]"
+              >
+                <span className="font-bold">{person.nudge.title}</span> ·{" "}
+                {person.nudge.text}
               </Link>
-            )}
+            ) : null}
+
+            <nav aria-label="Main" className="mt-3 flex flex-col">
+              {links.map((link) => (
+                <MenuLink key={link.href} link={link} path={path} />
+              ))}
+              {extra?.map((item) => (
+                <MenuLink key={item.href} link={item} path={path} badge={item.badge} />
+              ))}
+            </nav>
+
+            <div className="my-3 h-px bg-line" />
+            <nav aria-label="Help" className="flex flex-col">
+              {help.map((link) => (
+                <MenuLink key={link.href} link={link} path={path} quiet />
+              ))}
+            </nav>
+
+            <div className="mt-auto pt-4">
+              {person ? (
+                <form action={signOut}>
+                  <button
+                    type="submit"
+                    className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#fff1f2] text-[0.9375rem] font-bold text-[#be123c]"
+                  >
+                    <Icon name="logout" className="size-[1.15rem]" />
+                    Sign out
+                  </button>
+                </form>
+              ) : (
+                <Link
+                  href="/login"
+                  className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-linear-to-r from-[#1a7bff] to-[#0546c2] text-[0.9375rem] font-bold text-white"
+                >
+                  <Icon name="profile" className="size-5" />
+                  Sign in
+                </Link>
+              )}
+            </div>
           </div>
-        </div>
-      </dialog>
+        </dialog>
+      ) : null}
     </>
   );
+}
+
+function subscribeMounted() {
+  return () => undefined;
+}
+
+function clientMounted() {
+  return true;
+}
+
+function serverMounted() {
+  return false;
 }
 
 function MenuLink({
@@ -347,13 +364,13 @@ export function BottomTabs({ tabs }: { tabs: NavLink[] }) {
       {/* Room under the page as tall as the bar, so the last button is never hidden under it. */}
       <div
         aria-hidden="true"
-        className="h-[calc(4.5rem+env(safe-area-inset-bottom))] shrink-0 md:hidden"
+        className="h-[calc(5.5rem+env(safe-area-inset-bottom))] shrink-0 md:hidden"
       />
       <nav
         aria-label="Tabs"
         className="tab-bar fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom))] left-1/2 z-30 -translate-x-1/2 md:hidden"
       >
-        <div className="flex h-12 items-center gap-1 rounded-full border border-white/60 bg-white/60 p-1 shadow-[0_10px_30px_-10px_rgba(9,38,91,0.3)] backdrop-blur-xl backdrop-saturate-150">
+        <div className="flex h-15 items-center gap-1.5 rounded-full border border-white/60 bg-white/60 p-1 shadow-[0_10px_30px_-10px_rgba(9,38,91,0.3)] backdrop-blur-xl backdrop-saturate-150">
           {tabs.map((tab) => {
             const current =
               tab.href === "/"
@@ -364,21 +381,21 @@ export function BottomTabs({ tabs }: { tabs: NavLink[] }) {
                 key={tab.label}
                 href={tab.href}
                 aria-current={current ? "page" : undefined}
-                className={`relative inline-flex h-10 min-w-12 items-center justify-center gap-2 rounded-full px-3.5 text-[0.8125rem] font-bold transition-colors ${
+                className={`relative inline-flex h-[3.25rem] min-w-15 items-center justify-center gap-2 rounded-full px-5 text-[0.9375rem] font-bold transition-colors ${
                   current
                     ? "bg-[#e9edf3] text-navy"
                     : "text-muted hover:text-navy active:bg-mist"
                 }`}
               >
-                <Icon name={tab.icon} className="size-[1.2rem]" />
+                <Icon name={tab.icon} className="size-[1.45rem]" />
                 <span className={current ? undefined : "sr-only"}>{tab.label}</span>
                 {tab.dot ? (
                   <>
                     <span className="sr-only"> (needs attention)</span>
                     <span
                       aria-hidden="true"
-                      className={`absolute top-1.5 size-2 rounded-full bg-[#ef4444] ring-2 ${
-                        current ? "left-7 ring-[#e9edf3]" : "right-3 ring-white"
+                      className={`absolute top-2.5 size-2.5 rounded-full bg-[#ef4444] ring-2 ${
+                        current ? "left-9 ring-[#e9edf3]" : "right-4 ring-white"
                       }`}
                     />
                   </>

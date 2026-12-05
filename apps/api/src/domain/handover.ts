@@ -1,4 +1,5 @@
 import { randomInt, timingSafeEqual } from "node:crypto";
+import { pickupBalancePaise } from "@drivekhom/shared";
 import type { Actor } from "../auth/service.js";
 import { decryptSecret, encryptSecret } from "../auth/crypto.js";
 import { HttpError } from "../http/errors.js";
@@ -18,8 +19,8 @@ export interface HandoverPhotos {
 export type PickupInput = {
   licenceSeen: boolean;
   photoKeys: string[];
-  odometerKm: number;
-  fuelNote: string;
+  odometerKm?: number;
+  fuelNote?: string;
   balancePaise: number;
   depositPaise: number;
   otp: string;
@@ -27,8 +28,8 @@ export type PickupInput = {
 
 export type ReturnInput = {
   photoKeys: string[];
-  odometerKm: number;
-  fuelNote: string;
+  odometerKm?: number;
+  fuelNote?: string;
   damage: HandoverDamage[];
 };
 
@@ -77,7 +78,6 @@ export function createHandoverService(input: {
       if (body.licenceSeen !== true) {
         throw new HttpError(400, "Confirm that the original licence was seen");
       }
-      await assertCount(input.store, body.photoKeys);
       await input.photos.assertPrivateImages(actor, body.photoKeys);
       const result = await input.store.transaction(async (ops) => {
         const booking = await ownedPartner(ops, actor, bookingId);
@@ -87,17 +87,21 @@ export function createHandoverService(input: {
             "The vehicle can be handed over once you have accepted",
           );
         }
-        if (body.fuelNote.trim() === "")
-          throw new HttpError(400, "Record the fuel level");
-        if (!Number.isInteger(body.odometerKm) || body.odometerKm < 0) {
+        const pickupOdometerKm = body.odometerKm ?? 0;
+        const pickupFuelNote = body.fuelNote?.trim() || "Not recorded";
+        if (!Number.isInteger(pickupOdometerKm) || pickupOdometerKm < 0) {
           throw new HttpError(400, "Record the odometer");
         }
         const price = booking.priceSnapshot;
+        const balancePaise = pickupBalancePaise(
+          price.partnerPayablePaise,
+          price.depositPaise,
+        );
         if (
-          body.balancePaise !== price.partnerPayablePaise ||
+          body.balancePaise !== balancePaise ||
           body.depositPaise !== price.depositPaise
         ) {
-          throw new HttpError(409, "Record the balance and deposit from the booking");
+          throw new HttpError(409, "Record the balance and advance from the booking");
         }
         const code = booking.handoverCode;
         if (
@@ -128,7 +132,13 @@ export function createHandoverService(input: {
           at: now,
         });
         await ops.saveBooking(booking);
-        await ops.insertHandover(blankHandover(booking, actor.userId, now, body));
+        await ops.insertHandover(
+          blankHandover(booking, actor.userId, now, {
+            ...body,
+            odometerKm: pickupOdometerKm,
+            fuelNote: pickupFuelNote,
+          }),
+        );
         return { ok: true as const, status: booking.status };
       });
       if (!result.ok) throw new HttpError(result.status, result.message);
@@ -142,8 +152,6 @@ export function createHandoverService(input: {
       now = new Date(),
     ) {
       if (actor.role !== "partner") throw new HttpError(403, "Forbidden");
-      if (body.photoKeys.length < 1) throw new HttpError(400, "Upload the return photos");
-      if (body.fuelNote.trim() === "") throw new HttpError(400, "Record the fuel level");
       const damageKeys = body.damage.flatMap((item) => item.photoKeys);
       await input.photos.assertPrivateImages(actor, [...body.photoKeys, ...damageKeys]);
       return input.store.transaction(async (ops) => {
@@ -155,7 +163,9 @@ export function createHandoverService(input: {
           (row) => row.kind === "pickup",
         );
         if (!pickup) throw new HttpError(409, "Record the pickup handover first");
-        if (body.odometerKm < pickup.odometerKm) {
+        const returnOdometerKm = body.odometerKm ?? pickup.odometerKm;
+        const returnFuelNote = body.fuelNote?.trim() || "Not recorded";
+        if (returnOdometerKm < pickup.odometerKm) {
           throw new HttpError(400, "Odometer cannot go backwards");
         }
         for (const item of body.damage) {
@@ -170,7 +180,7 @@ export function createHandoverService(input: {
         const price = booking.priceSnapshot;
         const bill = settleReturn({
           pickupOdometerKm: pickup.odometerKm,
-          returnOdometerKm: body.odometerKm,
+          returnOdometerKm,
           bookedReturnAt: booking.returnAt,
           returnedAt: now,
           includedKmPerDay: price.includedKmPerDay,
@@ -192,6 +202,8 @@ export function createHandoverService(input: {
         await ops.insertHandover({
           ...blankHandover(booking, actor.userId, now, {
             ...body,
+            odometerKm: returnOdometerKm,
+            fuelNote: returnFuelNote,
             licenceSeen: false,
             balancePaise: 0,
             depositPaise: price.depositPaise,
@@ -207,7 +219,7 @@ export function createHandoverService(input: {
           damagePaise: bill.damagePaise,
           damage: body.damage,
         });
-        return billView(booking.status, bill, body.odometerKm, body.damage);
+        return billView(booking.status, bill, returnOdometerKm, body.damage);
       });
     },
 
@@ -235,9 +247,6 @@ export function createHandoverService(input: {
           );
         }
         if (decision.decision === "accept") {
-          if (decision.depositRefundConfirmed !== true) {
-            throw new HttpError(400, "Confirm the deposit refund");
-          }
           transitionBooking(booking, {
             to: "COMPLETED",
             actorId: actor.userId,
@@ -264,15 +273,8 @@ export function createHandoverService(input: {
 export type HandoverService = ReturnType<typeof createHandoverService>;
 
 export type BillDecision =
-  | { decision: "accept"; depositRefundConfirmed: true }
+  | { decision: "accept"; depositRefundConfirmed?: boolean }
   | { decision: "dispute"; reason: string };
-
-async function assertCount(store: BookingStore, keys: readonly string[]) {
-  const min = await store.transaction(
-    async (ops) => (await ops.settings()).handoverPhotoMin,
-  );
-  if (keys.length < min) throw new HttpError(400, `Upload at least ${min} photos`);
-}
 
 async function required(
   ops: Parameters<Parameters<BookingStore["transaction"]>[0]>[0],
@@ -333,8 +335,13 @@ function blankHandover(
   actorId: string,
   at: Date,
   body:
-    | PickupInput
-    | (ReturnInput & {
+    | (Omit<PickupInput, "odometerKm" | "fuelNote"> & {
+        odometerKm: number;
+        fuelNote: string;
+      })
+    | (Omit<ReturnInput, "odometerKm" | "fuelNote"> & {
+        odometerKm: number;
+        fuelNote: string;
         licenceSeen: boolean;
         balancePaise: number;
         depositPaise: number;
@@ -392,16 +399,12 @@ function billFrom(status: StoredBooking["status"], row: StoredHandover) {
     includedKm: row.includedKm,
     extraKm: row.extraKm,
     chargesPaise: row.extraKmPaise + row.lateFeePaise + row.damagePaise,
-    depositRefundPaise: row.depositPaise,
+    // The advance is part of the rent and is not refunded.
+    depositRefundPaise: 0,
     lines: [
       { code: "extra_km" as const, label: "Extra kilometres", paise: row.extraKmPaise },
       { code: "late_fee" as const, label: "Late return", paise: row.lateFeePaise },
       { code: "damage" as const, label: "Damage", paise: row.damagePaise },
-      {
-        code: "deposit_refund" as const,
-        label: "Deposit refund",
-        paise: row.depositPaise,
-      },
     ],
     damage: row.damage.map((item) => ({
       description: item.description,

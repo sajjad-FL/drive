@@ -316,11 +316,17 @@ export function createCatalogService(stores: CatalogStores) {
         partnerId: partner.id,
         shopName: partner.shopName,
         shopStatus: partner.verificationStatus,
+        shopPhotoKey: partner.shopPhotoKey ?? "",
         vehicles,
         pickups,
         documents,
         blocks,
       };
+    },
+
+    async updateShopPhoto(actor: Actor, photoKey: string): Promise<void> {
+      const partner = await requirePartner(stores, actor);
+      await stores.partners.setShopPhoto(partner.id, photoKey);
     },
 
     async queue(actor: Actor) {

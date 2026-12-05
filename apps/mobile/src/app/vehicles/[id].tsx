@@ -1,7 +1,16 @@
-import { useEffect, useState } from "react";
-import { formatPaise, kolkataLabel } from "@drivekhom/shared";
+import { useEffect, useRef, useState } from "react";
+import { formatPaise, kolkataIso, openAtWall } from "@drivekhom/shared";
 import { type Href, router, useLocalSearchParams } from "expo-router";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  type ScrollViewInstance,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { art } from "@/art";
 import { ApiError } from "@/auth/api";
 import {
@@ -14,10 +23,10 @@ import {
 } from "@/customer/data";
 import { getSessionUser, onSessionChange } from "@/auth/session";
 import { askPlace, payBookingFee } from "@/customer/device";
+import { kolkataNow, TripDates, wallOf } from "@/customer/trip-dates";
 import { fill, t } from "@/i18n";
 import { askSignIn } from "@/tab-bar";
 import {
-  ActionBar,
   Button,
   Card,
   colors,
@@ -27,7 +36,6 @@ import {
   Notice,
   radius,
   RatingBadge,
-  Screen,
   Segment,
   type,
 } from "@/ui";
@@ -59,6 +67,12 @@ export default function VehicleScreen() {
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const [signedIn, setSignedIn] = useState(() => Boolean(getSessionUser()));
+  const [datesOpen, setDatesOpen] = useState(false);
+  // India wall time when the screen opened, for the date picker's "Today".
+  const [now] = useState(kolkataNow);
+  const scroller = useRef<ScrollViewInstance>(null);
+  const datesAt = useRef(0);
+  const insets = useSafeAreaInsets();
 
   useEffect(() => onSessionChange((user) => setSignedIn(Boolean(user))), []);
 
@@ -114,6 +128,30 @@ export default function VehicleScreen() {
         ? t("sameLevel")
         : vehicle.fuelRule;
   const hasDates = Boolean(pickupAt && returnAt);
+  // Dates from a search can land when this shop is closed: keep the picker open to fix them.
+  const shutDates =
+    hasDates &&
+    (!openAtWall(wallOf(pickupAt), vehicle.pickup.openingHours) ||
+      !openAtWall(wallOf(returnAt), vehicle.pickup.openingHours));
+
+  /** Opens the date picker and scrolls to it, from the bottom bar. */
+  function showDates() {
+    setDatesOpen(true);
+    scroller.current?.scrollTo({ y: Math.max(0, datesAt.current - 12), animated: true });
+  }
+
+  function changeDates(pickupWall: string, returnWall: string) {
+    const nextPickup = kolkataIso(pickupWall);
+    const nextReturn = kolkataIso(returnWall);
+    if (!nextPickup || !nextReturn) {
+      setError(t("badDates"));
+      return;
+    }
+    setError("");
+    setQuote(null);
+    setDatesOpen(false);
+    router.setParams({ pickupAt: nextPickup, returnAt: nextReturn });
+  }
 
   function chooseDelivery(mode: string) {
     setError("");
@@ -170,43 +208,65 @@ export default function VehicleScreen() {
       .finally(() => setPending(false));
   }
 
+  const free = quote ? quote.payNowPaise === 0 : false;
+  const bar = (
+    <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+      {quote ? (
+        <View style={styles.barPrice}>
+          <Text style={styles.barTotal}>
+            {formatPaise(quote.payNowPaise + quote.payAtPickupPaise)}
+          </Text>
+          <Text style={styles.barSub}>
+            {quote.payNowPaise > 0
+              ? fill(t("nowAmount"), { amount: formatPaise(quote.payNowPaise) })
+              : t("payPickup")}
+          </Text>
+        </View>
+      ) : (
+        <View style={styles.barPrice}>
+          <Text style={styles.barTotal}>
+            {formatPaise(vehicle.pricePerDayPaise)}
+            <Text style={styles.barUnit}> / {t("day")}</Text>
+          </Text>
+          <Text style={styles.barSub}>{t("freeToBook")}</Text>
+        </View>
+      )}
+      {/* The one booking action on the screen, as on the website's phone bar. */}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ disabled: pending || locating, busy: pending }}
+        disabled={pending || locating}
+        onPress={
+          !signedIn ? askSignIn : !hasDates || (!quote && error) ? showDates : quote ? book : undefined
+        }
+        style={({ pressed }) => [
+          styles.barButton,
+          pending || (signedIn && hasDates && !quote && !error) ? styles.barBusy : null,
+          pressed ? styles.pressed : null,
+        ]}
+      >
+        <Text style={styles.barButtonText}>
+          {pending
+            ? t("pleaseWait")
+            : !signedIn
+              ? t("signInToBook")
+              : !hasDates
+                ? `▦  ${t("chooseDates")}`
+                : !quote && error
+                  ? `▦  ${t("changeDates")}`
+                  : !quote
+                    ? t("loading")
+                    : free
+                      ? t("requestBooking")
+                      : t("bookPay")}
+        </Text>
+      </Pressable>
+    </View>
+  );
+
   return (
-    <Screen
-      padded={false}
-      footer={
-        <ActionBar>
-          {quote ? (
-            <View>
-              <View style={styles.totalRow}>
-                <Text style={styles.totalLabel}>{t("totalAmount")}</Text>
-                <Text style={styles.total}>
-                  {formatPaise(
-                    quote.payNowPaise + quote.payAtPickupPaise - vehicle.depositPaise,
-                  )}
-                </Text>
-              </View>
-              <Text style={styles.totalHint}>
-                {fill(t("feeSplit"), {
-                  fee: formatPaise(quote.payNowPaise),
-                  rest: formatPaise(quote.payAtPickupPaise - vehicle.depositPaise),
-                  deposit: formatPaise(vehicle.depositPaise),
-                })}
-              </Text>
-            </View>
-          ) : null}
-          {signedIn ? (
-            <Button
-              label={pending ? t("pleaseWait") : t("book")}
-              disabled={pending || locating || !hasDates || !quote}
-              block
-              onPress={book}
-            />
-          ) : (
-            <Button label={t("signInToBook")} block onPress={askSignIn} />
-          )}
-        </ActionBar>
-      }
-    >
+    <View style={styles.fill}>
+    <ScrollView ref={scroller} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.page}>
       <View style={styles.photoWrap}>
         <Image
           source={
@@ -253,25 +313,19 @@ export default function VehicleScreen() {
           />
         </Card>
 
-        <Card>
-          <Text style={type.h3}>▦ {t("selectDates")}</Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t("changeDates")}
-            onPress={() =>
-              router.push({ pathname: "/search", params: { type: vehicle.type } } as Href)
-            }
-            style={({ pressed }) => [styles.dateRow, pressed ? styles.pressed : null]}
-          >
-            <Text style={styles.dateGlyph}>▤</Text>
-            <Text style={styles.dateText}>
-              {hasDates
-                ? `${kolkataLabel(pickupAt)} – ${kolkataLabel(returnAt)}`
-                : t("chooseDatesHint")}
-            </Text>
-            <Text style={styles.chevron}>›</Text>
-          </Pressable>
-        </Card>
+        <View onLayout={(event) => (datesAt.current = event.nativeEvent.layout.y)}>
+          <TripDates
+            key={`${pickupAt}|${returnAt}`}
+            pickup={hasDates ? wallOf(pickupAt) : undefined}
+            ret={hasDates ? wallOf(returnAt) : undefined}
+            now={now}
+            hours={vehicle.pickup.openingHours}
+            open={datesOpen || shutDates}
+            onOpen={() => setDatesOpen(true)}
+            onClose={() => setDatesOpen(false)}
+            onChange={changeDates}
+          />
+        </View>
 
         <Card>
           <Text style={type.h3}>{t("deliveryType")}</Text>
@@ -292,7 +346,9 @@ export default function VehicleScreen() {
           </Text>
         </Card>
 
-        {hasDates ? (
+        {!hasDates ? (
+          <Text style={styles.hint}>▦ {t("pickDatesForPrice")}</Text>
+        ) : (
           <Card>
             <Text style={type.h3}>{t("priceDetails")}</Text>
             {!signedIn ? (
@@ -322,10 +378,14 @@ export default function VehicleScreen() {
               <Text style={type.muted}>{error ? "" : t("loading")}</Text>
             )}
           </Card>
-        ) : null}
+        )}
 
         <Card>
-          <Text style={type.h3}>{t("rideRules")}</Text>
+          <Text style={type.h3}>{t("termsTitle")}</Text>
+          <Text style={type.muted}>{fill(t("termsBy"), { shop: vehicle.partner.shopName })}</Text>
+          {vehicle.pickup.rules.map((rule) => (
+            <Rule key={rule} text={rule} />
+          ))}
           <Rule
             text={fill(t("halfDayPrice"), {
               price: formatPaise(vehicle.pricePerHalfDayPaise),
@@ -355,7 +415,9 @@ export default function VehicleScreen() {
           />
         ) : null}
       </View>
-    </Screen>
+    </ScrollView>
+    {bar}
+    </View>
   );
 }
 
@@ -369,6 +431,46 @@ function Rule({ text }: { text: string }) {
 }
 
 const styles = StyleSheet.create({
+  fill: { flex: 1, backgroundColor: colors.mist },
+  page: { gap: 16, paddingBottom: 24 },
+  hint: {
+    overflow: "hidden",
+    borderRadius: radius.lg,
+    backgroundColor: colors.white,
+    padding: 14,
+    color: colors.muted,
+    fontSize: 14,
+  },
+  bar: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+    backgroundColor: "rgba(255,255,255,0.97)",
+    paddingHorizontal: 16,
+    paddingTop: 12,
+  },
+  barPrice: { flexShrink: 0 },
+  barTotal: { color: colors.navy, fontSize: 18, fontWeight: "900" },
+  barUnit: { color: colors.muted, fontSize: 12, fontWeight: "600" },
+  barSub: { color: colors.muted, fontSize: 12 },
+  barButton: {
+    flex: 1,
+    minHeight: 52,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 16,
+    backgroundColor: colors.blue,
+    paddingHorizontal: 12,
+    shadowColor: colors.blue,
+    shadowOpacity: 0.45,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 4,
+  },
+  barBusy: { opacity: 0.6 },
+  barButtonText: { color: colors.white, fontSize: 16, fontWeight: "800" },
   photoWrap: { backgroundColor: colors.white, padding: 16, paddingBottom: 0 },
   photo: { width: "100%", height: 210, backgroundColor: colors.white },
   body: { gap: 14, paddingHorizontal: 16 },

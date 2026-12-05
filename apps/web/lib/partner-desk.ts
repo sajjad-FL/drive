@@ -28,6 +28,7 @@ export type DeskPoint = {
   longitude: number;
   latitude: number;
   openingHours: DeskHour[];
+  rules: string[];
 };
 
 export type DeskBlock = { id: string; vehicleId: string; from: string; to: string };
@@ -64,6 +65,7 @@ export type MoneyBucket = {
 
 export type Desk = {
   shopName: string;
+  shopPhoto: string;
   /** "approved" once an admin has checked the shop. Vehicles show to customers only then. */
   shopStatus: "pending" | "approved" | "rejected" | "suspended";
   vehicles: DeskVehicle[];
@@ -105,6 +107,7 @@ export function readDesk(body: unknown): Desk | null {
       : "pending";
   return {
     shopName: body.shopName,
+    shopPhoto: typeof body.shopPhoto === "string" ? body.shopPhoto : "",
     shopStatus,
     vehicles,
     pickups,
@@ -200,6 +203,9 @@ function readPoint(value: unknown): DeskPoint | null {
     longitude: value.longitude,
     latitude: value.latitude,
     openingHours,
+    rules: Array.isArray(value.rules)
+      ? value.rules.filter((rule): rule is string => typeof rule === "string")
+      : [],
   };
 }
 

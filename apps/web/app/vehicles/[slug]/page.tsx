@@ -11,6 +11,7 @@ import {
   BookingSteps,
   PickupCard,
   PriceList,
+  TermRow,
 } from "../../../components/vehicle-card";
 import { ShareButton, VehicleGallery } from "../../../components/vehicle-gallery";
 import { authed, signedIn } from "../../../lib/authed";
@@ -20,6 +21,7 @@ import {
   fuelLabel,
   idFromSlug,
   partnerPath,
+  rentPaise,
   rentalKind,
   reviewLabel,
   townInAddress,
@@ -170,6 +172,22 @@ async function Vehicle({
           photos={vehicle.photos}
           type={vehicle.type}
           name={`${vehicle.brand} ${vehicle.model}`}
+          badge={
+            <Link
+              href={partnerPath(vehicle.partner)}
+              aria-label={`${vehicle.partner.shopName}, verified dealer. See the shop`}
+              className="flex min-h-11 items-center gap-2 rounded-full border border-white/60 bg-white/85 py-1.5 pr-3 pl-1.5 text-navy shadow-[0_8px_24px_-8px_rgba(9,38,91,0.45)] backdrop-blur-md hover:bg-white"
+            >
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-sky text-blue">
+                <Icon name="store" className="size-[1.1rem]" />
+              </span>
+              <span className="truncate text-sm font-extrabold">{vehicle.partner.shopName}</span>
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 shrink-0 text-blue" fill="currentColor">
+                <path d="m12 2 2.4 1.8 3-.2.9 2.9 2.5 1.7-.9 2.8.9 2.8-2.5 1.7-.9 2.9-3-.2L12 22l-2.4-1.8-3 .2-.9-2.9-2.5-1.7.9-2.8-.9-2.8 2.5-1.7.9-2.9 3 .2Zm-1.1 13.4 5.3-5.3-1.1-1.1-4.2 4.2-2-2-1.1 1.1Z" />
+              </svg>
+              <Icon name="chevron" className="size-4 shrink-0 text-navy/60" />
+            </Link>
+          }
         />
         <div className="flex flex-col gap-4 max-md:px-4">
           <div className="flex items-start justify-between gap-3">
@@ -204,39 +222,8 @@ async function Vehicle({
             <Spec icon="kind">{KINDS[vehicle.type] ?? vehicle.type}</Spec>
             <Spec icon="fuel">{vehicle.fuelRule === "same_level" ? "Same fuel" : "Full tank"}</Spec>
             <Spec icon="road">{formatPaise(vehicle.pricePerHalfDayPaise)} / 12 h</Spec>
-            <Spec icon="lock">{formatPaise(vehicle.depositPaise)} deposit</Spec>
+            <Spec icon="lock">{formatPaise(vehicle.depositPaise)} advance</Spec>
           </ul>
-          <Link
-            href={partnerPath(vehicle.partner)}
-            className="flex items-center gap-3 rounded-2xl border border-line bg-white p-3 shadow-[0_8px_28px_rgba(9,38,91,0.06)] hover:border-sky-line"
-          >
-            <span className="flex size-16 shrink-0 items-center justify-center rounded-xl bg-sky text-blue">
-              <Icon name="store" className="size-8" />
-            </span>
-            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span className="flex items-center gap-1.5 text-lg font-extrabold text-navy">
-                <span className="truncate">{vehicle.partner.shopName}</span>
-                <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 shrink-0 text-blue" fill="currentColor">
-                  <path d="m12 2 2.4 1.8 3-.2.9 2.9 2.5 1.7-.9 2.8.9 2.8-2.5 1.7-.9 2.9-3-.2L12 22l-2.4-1.8-3 .2-.9-2.9-2.5-1.7.9-2.8-.9-2.8 2.5-1.7.9-2.9 3 .2Zm-1.1 13.4 5.3-5.3-1.1-1.1-4.2 4.2-2-2-1.1 1.1Z" />
-                </svg>
-              </span>
-              <span className="text-sm text-navy/75">Verified dealer</span>
-              <span className="flex items-center gap-1 truncate text-sm text-navy">
-                <Icon name="pin" className="size-4 shrink-0" />
-                <span className="truncate">{town ? `${town.name} · ` : ""}{vehicle.pickupPoint.name}</span>
-              </span>
-            </span>
-            <Icon name="chevron" className="size-6 shrink-0 text-navy" />
-          </Link>
-          <section className="flex flex-col gap-3">
-            <h2 className="text-xl font-extrabold tracking-tight text-navy">About this vehicle</h2>
-            <ul className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-[0.9375rem] text-navy">
-              <Check>Free to book</Check>
-              <Check>No kilometre limit</Check>
-              <Check>{vehicle.fuelRule === "same_level" ? "Same fuel level back" : "Full tank back"}</Check>
-              <Check>Refundable deposit</Check>
-            </ul>
-          </section>
 
         <TripDates
           key={`${dates.pickup ?? ""}|${dates.return ?? ""}`}
@@ -244,67 +231,106 @@ async function Vehicle({
           pickup={quote.kind === "none" ? undefined : dates.pickup}
           ret={quote.kind === "none" ? undefined : dates.return}
           now={kolkataNow()}
+          hours={vehicle.pickupPoint.openingHours}
         />
 
         <PickupCard point={vehicle.pickupPoint} />
-        <p className="-mt-2 text-sm leading-6 text-muted">
-          Want it at your door?{" "}
-          <a href={`drivekhom://vehicles/${vehicle.id}`} className="font-bold text-blue">
-            Home delivery is in the Dwijo app
-          </a>
-        </p>
 
         <div id="book" className="scroll-mt-20">
-          <Quote quote={quote} vehicleId={vehicle.id} />
+          <Quote quote={quote} vehicle={vehicle} />
         </div>
         </div>
       </article>
       <BookingSteps />
-      <section className="flex flex-col gap-1 rounded-[18px] border border-line bg-white p-5">
-        <h2 className="text-lg font-extrabold">Rates</h2>
-        <p className="text-sm leading-6 text-muted">
-          {vehicle.registrationNumber} from {vehicle.partner.shopName}. The price is locked
-          when you book.
-        </p>
+      <section className="flex flex-col gap-3 rounded-[22px] border border-line bg-white p-4">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 flex-col">
+            <h2 className="text-base font-extrabold tracking-tight text-navy">Rates</h2>
+            <p className="truncate text-xs text-muted">From {vehicle.partner.shopName}</p>
+          </div>
+          <span className="shrink-0 rounded-md border border-line bg-mist px-2 py-0.5 font-mono text-[11px] font-bold tracking-wider text-navy">
+            {vehicle.registrationNumber}
+          </span>
+        </div>
         <PriceList vehicle={vehicle} />
+        <p className="flex items-center justify-center gap-1 text-xs font-semibold text-ok">
+          <Icon name="check" className="size-3.5 shrink-0" />
+          The price is locked when you book.
+        </p>
       </section>
-      <section className="flex flex-col gap-2 rounded-[18px] border border-line bg-white p-5">
-        <h2 className="text-lg font-extrabold">Ride rules</h2>
-        <ul className="flex list-disc flex-col gap-2 pl-5 text-base leading-7 text-navy/80 marker:text-blue">
-          <li>{fuelLabel(vehicle.fuelRule)}</li>
-          <li>
-            Rent is by the day ({formatPaise(vehicle.pricePerDayPaise)}) and the half day of 12
-            hours ({formatPaise(vehicle.pricePerHalfDayPaise)}). Over 12 hours counts as a full
-            day. There is no kilometre charge.
-          </li>
-          <li>
-            A late return is {formatPaise(vehicle.lateFeePerHourPaise)} an hour, paid to
-            the shop.
-          </li>
-          <li>
-            Plans changed? Cancel the booking from your trips so the shop knows. Any advance
-            you paid is settled with the shop.
-          </li>
-        </ul>
-      </section>
-      <nav className="flex flex-wrap gap-x-5" aria-label="Related pages">
-        <TextLink href={partnerPath(vehicle.partner)}>
-          {vehicle.partner.shopName}
-        </TextLink>
-        {town ? <TextLink href={`/${town.slug}`}>Rentals in {town.name}</TextLink> : null}
-        {town && rental ? (
-          <TextLink href={`/${town.slug}/${rental}`}>
-            {rental === "bike-rental" ? "Bikes" : "Scooties"} in {town.name}
-          </TextLink>
+      <section className="flex flex-col gap-4 rounded-[22px] border border-line bg-white p-5">
+        <div className="flex items-start gap-3">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-sky text-blue">
+            <Icon name="shield" className="size-5" />
+          </span>
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <h2 className="text-lg font-extrabold tracking-tight text-navy">Terms and conditions</h2>
+            <p className="text-sm leading-5 text-muted">
+              Set by {vehicle.partner.shopName}. By booking you agree to them.
+            </p>
+          </div>
+        </div>
+        {vehicle.pickupPoint.rules.length > 0 ? (
+          <div className="flex flex-col gap-2.5">
+            <p className="text-[11px] font-extrabold tracking-[0.08em] text-muted uppercase">
+              Shop rules
+            </p>
+            <ul className="flex flex-col divide-y divide-line rounded-2xl border border-line px-3.5 py-3">
+              {vehicle.pickupPoint.rules.map((rule) => (
+                <TermRow key={rule} icon="check" tone="green">
+                  {rule}
+                </TermRow>
+              ))}
+            </ul>
+          </div>
         ) : null}
-        <TextLink href="/how-it-works">How booking works</TextLink>
-        <TextLink href="/login">Sign in with your phone</TextLink>
-      </nav>
+        <div className="flex flex-col gap-2.5">
+          <p className="text-[11px] font-extrabold tracking-[0.08em] text-muted uppercase">
+            Rent, fuel and returns
+          </p>
+          <ul className="flex flex-col divide-y divide-line rounded-2xl border border-line px-3.5 py-3">
+            <TermRow icon="route">{fuelLabel(vehicle.fuelRule)}</TermRow>
+            <TermRow icon="receipt">
+              Rent is by the day ({formatPaise(vehicle.pricePerDayPaise)}) and the half day of 12
+              hours ({formatPaise(vehicle.pricePerHalfDayPaise)}). Over 12 hours counts as a full
+              day. There is no kilometre charge.
+            </TermRow>
+            <TermRow icon="clock">
+              A late return is {formatPaise(vehicle.lateFeePerHourPaise)} an hour, paid to the
+              shop.
+            </TermRow>
+            <TermRow icon="calendar">
+              Plans changed? Cancel the booking from your trips so the shop knows. Any advance
+              you paid is settled with the shop.
+            </TermRow>
+          </ul>
+        </div>
+      </section>
       {/* Room under the page as tall as the Book bar, so nothing hides under it. */}
-      <div aria-hidden="true" className="h-[calc(4.75rem+env(safe-area-inset-bottom))] shrink-0 md:hidden" />
-      <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t border-line bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden">
-        <BarPrice quote={quote} perDay={vehicle.pricePerDayPaise} />
-        <BarAction quote={quote} vehicleId={vehicle.id} />
+      <div aria-hidden="true" className="h-[calc(8rem+env(safe-area-inset-bottom))] shrink-0 md:hidden" />
+      <div className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-30 flex flex-col gap-1.5 rounded-[26px] border border-white/70 bg-white/80 p-2 shadow-[0_16px_40px_-12px_rgba(9,38,91,0.45)] backdrop-blur-xl backdrop-saturate-150 md:hidden">
+        {quote.kind !== "none" && typeof dates.pickup === "string" && typeof dates.return === "string" ? (
+          <EditDatesButton className="flex! min-h-9 w-full items-center gap-2 rounded-[18px]! bg-mist! px-3! text-left text-[max(0.8125rem,12px)] text-navy! hover:bg-sky!">
+            <Icon name="calendar" className="size-4 shrink-0 text-blue" />
+            <span className="min-w-0 flex-1 truncate font-semibold">
+              {barWhen(dates.pickup)} → {barWhen(dates.return)}
+              <span className="font-normal text-muted"> · {barLength(dates.pickup, dates.return)}</span>
+            </span>
+            <span className="shrink-0 font-bold text-blue">Change</span>
+          </EditDatesButton>
+        ) : null}
+        <div className="flex items-center gap-3 pl-2">
+          <BarPrice
+            quote={quote}
+            vehicle={vehicle}
+            length={
+              typeof dates.pickup === "string" && typeof dates.return === "string"
+                ? barLength(dates.pickup, dates.return)
+                : ""
+            }
+          />
+          <BarAction quote={quote} vehicleId={vehicle.id} />
+        </div>
       </div>
     </PageMain>
   );
@@ -312,8 +338,8 @@ async function Vehicle({
 
 type QuoteState =
   | { kind: "none" }
-  | { kind: "signedOut"; next: string }
-  | { kind: "error"; error: string }
+  | { kind: "signedOut"; next: string; pickupAt: string; returnAt: string }
+  | { kind: "error"; error: string; pickupAt: string; returnAt: string }
   | {
       kind: "ok";
       pickupAt: string;
@@ -333,40 +359,110 @@ async function loadQuote(
   if (!pickupAt || !returnAt) return { kind: "none" };
   if (!(await signedIn())) {
     const next = `${path}?pickup=${encodeURIComponent(pickup ?? "")}&return=${encodeURIComponent(ret ?? "")}`;
-    return { kind: "signedOut", next };
+    return { kind: "signedOut", next, pickupAt, returnAt };
   }
   const result = await authed("/bookings/quote", "POST", { vehicleId, pickupAt, returnAt });
-  if (!result.ok) return { kind: "error", error: result.error };
+  if (!result.ok) return { kind: "error", error: result.error, pickupAt, returnAt };
   const price = readQuote(result.body);
-  if (!price) return { kind: "error", error: "The price could not be read." };
+  if (!price) return { kind: "error", error: "The price could not be read.", pickupAt, returnAt };
   return { kind: "ok", pickupAt, returnAt, price };
 }
 
 const barButton =
   "flex min-h-13 flex-1 items-center justify-center gap-2 rounded-2xl bg-blue px-4 text-base font-bold text-white shadow-[0_10px_24px_-8px_rgba(7,85,232,0.6)]";
 
-/** Left of the phone's bar: the trip total once there is one, else the day rate. */
-function BarPrice({ quote, perDay }: { quote: QuoteState; perDay: number }) {
+/** "7 Dec, 9 AM" from an India wall time, "YYYY-MM-DDTHH:mm". */
+function barWhen(wall: string): string {
+  const day = new Date(`${wall.slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  });
+  const [h = 0, m = 0] = wall.slice(11, 16).split(":").map(Number);
+  const time = `${h % 12 === 0 ? 12 : h % 12}${m ? `:${String(m).padStart(2, "0")}` : ""} ${h < 12 ? "AM" : "PM"}`;
+  return `${day}, ${time}`;
+}
+
+/** "1 day", "2 days 6 h", "12 h" between two wall times. */
+function barLength(from: string, to: string): string {
+  const hours = Math.round((Date.parse(`${to}:00Z`) - Date.parse(`${from}:00Z`)) / 3_600_000);
+  if (!Number.isFinite(hours) || hours <= 0) return "";
+  const days = Math.floor(hours / 24);
+  const rest = hours % 24;
+  return [days ? `${days} day${days === 1 ? "" : "s"}` : "", rest ? `${rest} h` : ""].filter(Boolean).join(" ");
+}
+
+type Rates = { pricePerDayPaise: number; pricePerHalfDayPaise: number };
+
+/**
+ * Left of the phone's bar. With dates: the day rate times the length, the trip total under
+ * it, and a status line. Without: the day rate.
+ */
+function BarPrice({
+  quote,
+  vehicle,
+  length,
+}: {
+  quote: QuoteState;
+  vehicle: Rates;
+  /** "4 days", from the dates in the link. */
+  length: string;
+}) {
+  const perDay = (
+    <span className="text-[11px] font-semibold whitespace-nowrap text-muted">
+      {formatPaise(vehicle.pricePerDayPaise)}/day{length ? ` × ${length}` : ""}
+    </span>
+  );
   if (quote.kind === "ok") {
     const { payNowPaise, payAtPickupPaise } = quote.price;
     return (
       <p className="flex shrink-0 flex-col">
-        <span className="text-lg leading-tight font-extrabold text-navy">
+        {perDay}
+        <span className="text-xl leading-tight font-extrabold tracking-tight text-navy">
           {formatPaise(payNowPaise + payAtPickupPaise)}
+          <span className="text-xs font-semibold text-muted"> total</span>
         </span>
-        <span className="text-xs text-muted">
+        <span className={`text-[11px] font-bold ${payNowPaise > 0 ? "text-blue" : "text-ok"}`}>
           {payNowPaise > 0 ? `${formatPaise(payNowPaise)} now` : "Pay at pickup"}
         </span>
       </p>
     );
   }
+  // No quote from the server (signed out, or the dates are taken): the rent for the whole
+  // trip, worked out as the API does.
+  const rent =
+    quote.kind === "signedOut" || quote.kind === "error"
+      ? rentPaise(vehicle, quote.pickupAt, quote.returnAt)
+      : null;
+  if (rent !== null) {
+    return (
+      <p className="flex shrink-0 flex-col">
+        {perDay}
+        <span className="text-xl leading-tight font-extrabold tracking-tight text-navy">
+          {formatPaise(rent)}
+          <span className="text-xs font-semibold text-muted"> total</span>
+        </span>
+        {quote.kind === "error" ? (
+          <span className="text-[11px] font-bold text-[#b42318]">Not free these dates</span>
+        ) : (
+          <span className="flex items-center gap-1 text-[11px] font-bold text-ok">
+            <Icon name="check" className="size-3" />
+            Free to book
+          </span>
+        )}
+      </p>
+    );
+  }
   return (
     <p className="flex shrink-0 flex-col">
-      <span className="text-lg leading-tight font-extrabold text-navy">
-        {formatPaise(perDay)}
+      <span className="text-xl leading-tight font-extrabold tracking-tight text-navy">
+        {formatPaise(vehicle.pricePerDayPaise)}
         <span className="text-xs font-semibold text-muted"> / day</span>
       </span>
-      <span className="text-xs text-muted">Free to book</span>
+      <span className="flex items-center gap-1 text-[11px] font-bold text-ok">
+        <Icon name="check" className="size-3" />
+        Free to book
+      </span>
     </p>
   );
 }
@@ -387,7 +483,9 @@ function BarAction({ quote, vehicleId }: { quote: QuoteState; vehicleId: string 
   if (quote.kind === "signedOut") {
     return (
       <a href={`/login?next=${encodeURIComponent(quote.next)}`} className={barButton}>
+        <Icon name="phone" className="size-[1.1rem]" />
         Sign in to book
+        <Icon name="chevron" className="size-4 opacity-80" />
       </a>
     );
   }
@@ -399,7 +497,8 @@ function BarAction({ quote, vehicleId }: { quote: QuoteState; vehicleId: string 
   );
 }
 
-function Quote({ quote, vehicleId }: { quote: QuoteState; vehicleId: string }) {
+function Quote({ quote, vehicle }: { quote: QuoteState; vehicle: Rates & { id: string; depositPaise: number } }) {
+  const vehicleId = vehicle.id;
   if (quote.kind === "none") {
     return (
       <p className="flex items-center gap-2 rounded-2xl bg-mist px-4 py-3 text-sm text-muted">
@@ -409,12 +508,27 @@ function Quote({ quote, vehicleId }: { quote: QuoteState; vehicleId: string }) {
     );
   }
   if (quote.kind === "signedOut") {
+    const rent = rentPaise(vehicle, quote.pickupAt, quote.returnAt);
     return (
       <section className="flex flex-col gap-2 rounded-2xl border border-line p-4">
         <h2 className="text-base font-extrabold">Book these dates</h2>
+        {rent !== null ? (
+          <div className="flex flex-col gap-1 rounded-xl bg-sky px-4 py-3">
+            <p className="flex items-baseline justify-between gap-3">
+              <span className="font-bold">Rent for your trip</span>
+              <span className="text-2xl font-black text-navy">{formatPaise(rent)}</span>
+            </p>
+            <p className="text-xs text-navy/75">
+              {formatPaise(vehicle.pricePerDayPaise)} a day
+              {vehicle.depositPaise > 0
+                ? ` · includes ${formatPaise(vehicle.depositPaise)} advance, not refundable`
+                : ""}
+            </p>
+          </div>
+        ) : null}
         <p className="text-sm leading-6 text-muted">
           Sign in with your phone to book. You come straight back here to see the booking
-          price, what you pay the shop, and the deposit.
+          price and what you pay the shop at handover.
         </p>
         <a
           href={`/login?next=${encodeURIComponent(quote.next)}`}
@@ -426,10 +540,32 @@ function Quote({ quote, vehicleId }: { quote: QuoteState; vehicleId: string }) {
     );
   }
   if (quote.kind === "error") {
+    const rent = rentPaise(vehicle, quote.pickupAt, quote.returnAt);
     return (
       <section className="flex flex-col gap-2 rounded-2xl border border-line p-4">
         <h2 className="text-base font-extrabold">Price for these dates</h2>
-        <p className="text-lg leading-7">{quote.error}</p>
+        {rent !== null ? (
+          <div className="flex flex-col gap-1 rounded-xl bg-mist px-4 py-3">
+            <p className="flex items-baseline justify-between gap-3">
+              <span className="font-bold">Rent for your trip</span>
+              <span className="text-2xl font-black text-navy">{formatPaise(rent)}</span>
+            </p>
+            <p className="text-xs text-navy/75">
+              {formatPaise(vehicle.pricePerDayPaise)} a day
+              {vehicle.depositPaise > 0
+                ? ` · includes ${formatPaise(vehicle.depositPaise)} advance, not refundable`
+                : ""}
+            </p>
+          </div>
+        ) : null}
+        <p role="alert" className="flex items-start gap-2 text-sm font-semibold text-[#b42318]">
+          <Icon name="calendar" className="mt-0.5 size-4 shrink-0" />
+          <span>
+            {quote.error === "That time is no longer available"
+              ? "This vehicle is already booked for some of these dates. Change your dates to book it."
+              : quote.error}
+          </span>
+        </p>
       </section>
     );
   }
@@ -455,7 +591,7 @@ function Quote({ quote, vehicleId }: { quote: QuoteState; vehicleId: string }) {
             <span className="text-2xl font-black">{formatPaise(price.payNowPaise)}</span>
           </p>
           <p className="flex justify-between text-sm text-muted">
-            <span>Pay the shop at pickup</span>
+            <span>Pay the shop at handover</span>
             <span className="font-bold text-navy">{formatPaise(price.payAtPickupPaise)}</span>
           </p>
         </>
@@ -531,22 +667,3 @@ function Spec({ icon, children }: { icon: keyof typeof SPEC_PATHS; children: Rea
   );
 }
 
-function Check({ children }: { children: React.ReactNode }) {
-  return (
-    <li className="flex items-start gap-2">
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 24 24"
-        className="mt-0.5 size-5 shrink-0 text-[#16a34a]"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={2.5}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d="m5 12 5 5L20 7" />
-      </svg>
-      {children}
-    </li>
-  );
-}

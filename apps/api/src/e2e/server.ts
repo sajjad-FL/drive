@@ -367,6 +367,11 @@ async function seed(): Promise<{ handlers: SearchHandlers; vehicleId: string }> 
     latitude: 26.1445,
     longitude: 91.7362,
     openingHours: guwahatiOpeningHours(),
+    rules: [
+      "Bring your original driving licence and one photo ID.",
+      "Helmet is included. Wear it at all times.",
+      "No riding outside Guwahati without asking us first.",
+    ],
   });
   const vehicle = await catalog.createVehicle(
     partner,
@@ -476,6 +481,7 @@ async function seed(): Promise<{ handlers: SearchHandlers; vehicleId: string }> 
         opens: hour.opens ?? null,
         closes: hour.closes ?? null,
       })),
+      rules: point.rules ?? [],
     },
   };
   const handlers: SearchHandlers = {

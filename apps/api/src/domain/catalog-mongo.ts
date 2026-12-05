@@ -71,6 +71,13 @@ export function mongoCatalogStores(): CatalogStores {
         );
         if (result.matchedCount !== 1) throw new HttpError(404, "Partner not found");
       },
+      async setShopPhoto(id, photoKey) {
+        const result = await Partner.updateOne(
+          { _id: id },
+          { $set: { shopPhotoKey: photoKey } },
+        );
+        if (result.matchedCount !== 1) throw new HttpError(404, "Partner not found");
+      },
       async listPending() {
         const docs = await Partner.find({ verificationStatus: "pending" }).lean();
         return docs.map((doc) => partnerFrom(doc));
@@ -317,6 +324,7 @@ function partnerFrom(doc: {
   verificationStatus: PartnerRecord["verificationStatus"];
   reviewReason?: string;
   warningCount?: number;
+  shopPhotoKey?: string;
 }): PartnerRecord {
   return {
     id: String(doc._id),
@@ -325,6 +333,7 @@ function partnerFrom(doc: {
     verificationStatus: doc.verificationStatus,
     reviewReason: doc.reviewReason ?? "",
     warningCount: doc.warningCount ?? 0,
+    shopPhotoKey: doc.shopPhotoKey ?? "",
   };
 }
 
@@ -337,6 +346,7 @@ function pickupDoc(
     address: input.address,
     location: { type: "Point" as const, coordinates: [input.longitude, input.latitude] },
     openingHours: input.openingHours,
+    rules: input.rules ?? [],
   };
 }
 
@@ -352,6 +362,7 @@ function pickupFrom(value: object & { _id: unknown }): PickupRecord {
       opens?: string | null;
       closes?: string | null;
     }[];
+    rules?: string[];
   };
   const coordinates = doc.location?.coordinates ?? [];
   return {
@@ -367,6 +378,7 @@ function pickupFrom(value: object & { _id: unknown }): PickupRecord {
       ...(hour.opens ? { opens: hour.opens } : {}),
       ...(hour.closes ? { closes: hour.closes } : {}),
     })),
+    rules: doc.rules ?? [],
   };
 }
 

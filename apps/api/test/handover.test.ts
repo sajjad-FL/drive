@@ -8,7 +8,6 @@ import { MemoryBookingStore } from "../src/domain/booking-memory.js";
 import type { PriceSettings } from "../src/domain/booking-store.js";
 import { VEHICLE_PAPERS } from "../src/domain/expiry.js";
 import { createHandoverService, type PickupInput } from "../src/domain/handover.js";
-import { rentedDays } from "../src/domain/settlement.js";
 import { loadEnv } from "../src/config/env.js";
 import { Settings, initialSettings } from "../src/models/system.js";
 import { guwahatiOpeningHours } from "../src/seed/guwahati.js";
@@ -21,8 +20,8 @@ const env = loadEnv({ ...testEnv, RATE_LIMIT_MAX: "1000" });
 const hour = 60 * 60_000;
 
 describe("handover and return", () => {
-  it("requires the licence, the stored photo count, the locked money, and the customer code", async () => {
-    const { handovers, bookings, customer, partner, settings, storage, store } = world();
+  it("requires the licence, locked money, and customer code without requiring photos", async () => {
+    const { handovers, bookings, customer, partner, store } = world();
     const trip = await confirmed(bookings, store, customer, partner);
     const code = await handovers.issueCode(customer, trip.id, trip.now);
     const again = await handovers.issueCode(customer, trip.id, trip.now);
@@ -31,12 +30,7 @@ describe("handover and return", () => {
       statusCode: 404,
     });
 
-    const short = photos(storage, settings.handoverPhotoMin - 1);
-    await expect(
-      handovers.pickup(partner, trip.id, body(trip, code.code, short), trip.now),
-    ).rejects.toMatchObject({ statusCode: 400 });
-
-    const keys = photos(storage, settings.handoverPhotoMin);
+    const keys: string[] = [];
     await expect(
       handovers.pickup(
         partner,
@@ -91,8 +85,6 @@ describe("handover and return", () => {
     const keys = photos(storage, settings.handoverPhotoMin);
     await handovers.pickup(partner, trip.id, body(trip, code.code, keys), trip.now);
 
-    const allowance = trip.snapshot.includedKmPerDay * rentedDays(trip.snapshot);
-    const extraKm = 3;
     const damagePaise = 2_500;
     const returnedAt = new Date(trip.returnAt.getTime() + 60_000);
     const damageKey = photos(storage, 1, "damage")[0] ?? "";
@@ -100,9 +92,7 @@ describe("handover and return", () => {
       partner,
       trip.id,
       {
-        photoKeys: photos(storage, 1, "return"),
-        odometerKm: 1_000 + allowance + extraKm,
-        fuelNote: "half",
+        photoKeys: [],
         damage: [
           {
             description: "Broken mirror",
@@ -113,15 +103,17 @@ describe("handover and return", () => {
       },
       returnedAt,
     );
-    // Kilometres are recorded, but rent is by the day: driving more costs nothing extra.
-    expect(bill.drivenKm).toBe(allowance + extraKm);
+    // A return reading is optional. Without one, no distance or extra-kilometre fee is added.
+    expect(bill.drivenKm).toBe(0);
     expect(bill.extraKm).toBe(0);
     expect(bill.lines.some((line) => line.code === "extra_km")).toBe(false);
     expect(bill.lines.find((line) => line.code === "late_fee")?.paise).toBe(
       trip.snapshot.lateFeePerHourPaise,
     );
     expect(bill.lines.find((line) => line.code === "damage")?.paise).toBe(damagePaise);
-    expect(bill.depositRefundPaise).toBe(trip.price.depositPaise);
+    // The advance is part of the rent: nothing is refunded at return.
+    expect(bill.depositRefundPaise).toBe(0);
+    expect(bill.lines.some((line) => line.code === "deposit_refund")).toBe(false);
     expect(bill.chargesPaise).toBe(trip.snapshot.lateFeePerHourPaise + damagePaise);
     expect(bill.status).toBe("RETURNED");
 
@@ -219,8 +211,6 @@ function body(
   return {
     licenceSeen: true,
     photoKeys,
-    odometerKm: 1_000,
-    fuelNote: "full",
     balancePaise: trip.price.partnerPayablePaise,
     depositPaise: trip.price.depositPaise,
     otp,

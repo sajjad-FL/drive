@@ -13,17 +13,20 @@ import {
 
 /** Dwijo palette: deep navy brand, royal blue actions, soft blue surfaces. */
 export const colors = {
-  navy: "#0b1f4b",
-  navyDeep: "#071637",
-  blue: "#1557d6",
-  blueDark: "#0f46b3",
-  blueSoft: "#e8f0fe",
+  // Same tokens as the website (apps/web/app/globals.css).
+  navy: "#101d3a",
+  navyDeep: "#09265b",
+  blue: "#0755e8",
+  blueDark: "#0546c2",
+  blueSoft: "#eaf2ff",
   blueLine: "#c9dafb",
   white: "#ffffff",
-  muted: "#5b6b82",
+  muted: "#64748b",
   line: "#e3e8f0",
   canvas: "#ffffff",
-  mist: "#f3f6fb",
+  mist: "#f5f8ff",
+  /** The active tab on the floating bar. */
+  tabOn: "#e9edf3",
   ok: "#15803d",
   okSoft: "#dcfce7",
   star: "#f5a524",

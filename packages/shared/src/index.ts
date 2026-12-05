@@ -31,7 +31,12 @@ export {
   rupeeInput,
   rupeesToPaise,
 } from "./display.js";
-export { DISPLAY_TIME_ZONE, paiseSchema, type Paise } from "./money.js";
+export {
+  DISPLAY_TIME_ZONE,
+  paiseSchema,
+  pickupBalancePaise,
+  type Paise,
+} from "./money.js";
 export { LOCALITIES } from "./places.js";
 export { ROLES, roleSchema, type Role } from "./roles.js";
 export {
@@ -42,3 +47,5 @@ export {
   vehicleTypeSchema,
   type VehicleType,
 } from "./vehicle.js";
+export { hoursOn, openAtWall, wallWeekday, type WeekHour } from "./shop-hours.js";
+export { photoKeySchema } from "./uploads.js";

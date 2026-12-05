@@ -74,7 +74,6 @@ test("searches, pays, and rides through to complete", async () => {
   await recordReturn();
   await customer.reload();
   await expect(customer.getByText("Returned", { exact: true })).toBeVisible();
-  await customer.getByRole("checkbox", { name: "The deposit was refunded" }).check();
   await customer.getByRole("button", { name: "Accept the bill" }).click();
   await expect(customer.getByText("Complete", { exact: true })).toBeVisible();
 });

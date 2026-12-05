@@ -63,15 +63,6 @@ export const adminSections = [
     description: "Manage the operational rules used across Dwijo.",
   },
   {
-    key: "audit",
-    href: "/admin/audit",
-    label: "Audit",
-    icon: "star",
-    group: "System",
-    title: "Audit trail",
-    description: "Trace recent administrative decisions and document access.",
-  },
-  {
     key: "reports",
     href: "/admin/reports",
     label: "Reports",

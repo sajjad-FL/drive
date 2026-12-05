@@ -76,6 +76,11 @@ export class MemoryCatalog implements CatalogStores {
         row.verificationStatus = status;
         row.reviewReason = reason;
       },
+      setShopPhoto: async (id, photoKey) => {
+        const row = this.partnerRows.find((item) => item.id === id);
+        if (!row) throw new HttpError(404, "Partner not found");
+        row.shopPhotoKey = photoKey;
+      },
       listPending: async () =>
         this.partnerRows.filter((row) => row.verificationStatus === "pending"),
     };

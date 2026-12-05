@@ -107,8 +107,8 @@ describe("trip changes", () => {
     const { trips, bookings, customer, partner, store, charges } = world();
     const trip = await confirmed(bookings, store, customer, partner);
     await ride(store, trip.id, partner, trip.now);
-    // Half a day more: the rent goes up by one half day.
-    const later = new Date(trip.returnAt.getTime() + 12 * hour);
+    // A day more, back at the same time when the shop is open: the rent goes up.
+    const later = new Date(trip.returnAt.getTime() + 24 * hour);
     const quote = quotePrice({
       pickupAt: trip.pickupAt,
       returnAt: later,

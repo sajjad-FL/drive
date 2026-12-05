@@ -15,9 +15,9 @@ const keySchema = z
 
 const pickupSchema = z.object({
   licenceSeen: z.literal(true, { error: "Confirm that the original licence was seen" }),
-  photoKeys: z.array(keySchema).min(1).max(12),
-  odometerKm: z.number().int().nonnegative(),
-  fuelNote: z.string().trim().min(1).max(200),
+  photoKeys: z.array(keySchema).max(12).default([]),
+  odometerKm: z.number().int().nonnegative().optional(),
+  fuelNote: z.string().trim().min(1).max(200).optional(),
   balancePaise: z.number().int().nonnegative(),
   depositPaise: z.number().int().nonnegative(),
   otp: z.string().regex(/^\d{6}$/, "Enter the 6-digit code"),
@@ -30,16 +30,17 @@ const damageSchema = z.object({
 });
 
 const returnSchema = z.object({
-  photoKeys: z.array(keySchema).min(1).max(12),
-  odometerKm: z.number().int().nonnegative(),
-  fuelNote: z.string().trim().min(1).max(200),
+  photoKeys: z.array(keySchema).max(12).default([]),
+  odometerKm: z.number().int().nonnegative().optional(),
+  fuelNote: z.string().trim().min(1).max(200).optional(),
   damage: z.array(damageSchema).max(20).default([]),
 });
 
 const decisionSchema = z.discriminatedUnion("decision", [
   z.object({
     decision: z.literal("accept"),
-    depositRefundConfirmed: z.literal(true, { error: "Confirm the deposit refund" }),
+    // Older apps still send this. The advance is not refunded, so nothing to confirm.
+    depositRefundConfirmed: z.boolean().optional(),
   }),
   z.object({
     decision: z.literal("dispute"),

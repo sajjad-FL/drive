@@ -36,6 +36,8 @@ export type PickupView = {
   latitude: number;
   longitude: number;
   openingHours: OpeningHourView[];
+  /** The shop's ride rules, written by the dealer. Empty when it wrote none. */
+  rules: string[];
 };
 
 export type VehicleCard = {
@@ -97,6 +99,7 @@ type AggHit = {
     opens?: string | null;
     closes?: string | null;
   }[];
+  rules?: unknown;
   vehicle: VehicleFields;
   partner: { _id: unknown; shopName: string; verificationStatus: string };
 };
@@ -459,6 +462,7 @@ function pointFromAgg(row: AggHit): PickupView | null {
     latitude: place.latitude,
     longitude: place.longitude,
     openingHours: hoursOf(row.openingHours),
+    rules: rulesOf(row.rules),
   };
 }
 
@@ -468,6 +472,7 @@ function pointView(point: {
   address: string;
   location?: unknown;
   openingHours?: unknown;
+  rules?: unknown;
 }): PickupView | null {
   const place = coordinatesOf(point.location);
   if (!place) return null;
@@ -478,7 +483,14 @@ function pointView(point: {
     latitude: place.latitude,
     longitude: place.longitude,
     openingHours: hoursOf(point.openingHours),
+    rules: rulesOf(point.rules),
   };
+}
+
+function rulesOf(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((rule): rule is string => typeof rule === "string" && rule.trim() !== "")
+    : [];
 }
 
 function toCard(

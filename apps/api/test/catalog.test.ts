@@ -84,6 +84,49 @@ describe("partner catalogue", () => {
     await expect(catalog.queue(customer())).rejects.toMatchObject({ statusCode: 403 });
   });
 
+  it("keeps the shop's own ride rules with its pickup point", async () => {
+    const { catalog, owner } = await twoPartners();
+    const point = await catalog.addPickupPoint(owner, {
+      name: "Shop",
+      address: "JD Road",
+      longitude: 90.27,
+      latitude: 26.4,
+      openingHours: [{ day: 1, closed: false, opens: "09:00", closes: "20:00" }],
+      rules: ["Helmet on at all times."],
+    });
+    expect(point.rules).toEqual(["Helmet on at all times."]);
+    const changed = await catalog.updatePickupPoint(owner, point.id, {
+      name: "Shop",
+      address: "JD Road",
+      longitude: 90.27,
+      latitude: 26.4,
+      openingHours: [{ day: 1, closed: false, opens: "09:00", closes: "20:00" }],
+      rules: ["Helmet on at all times.", "Return it washed."],
+    });
+    expect(changed.rules).toEqual(["Helmet on at all times.", "Return it washed."]);
+  });
+
+  it("lets only a partner update their own shop photo", async () => {
+    const { catalog, memory, owner, other } = await twoPartners();
+    const photoKey = `photos/${owner.userId}/shop.jpg`;
+
+    await catalog.updateShopPhoto(owner, photoKey);
+
+    expect((await catalog.shop(owner)).shopPhotoKey).toBe(photoKey);
+    expect(
+      (await memory.partners.findByUserId(other.userId))?.shopPhotoKey,
+    ).toBeUndefined();
+    await expect(catalog.updateShopPhoto(customer(), photoKey)).rejects.toMatchObject({
+      statusCode: 403,
+    });
+    await expect(
+      catalog.updateShopPhoto(
+        { userId: "admin-1", role: "admin", phone: "+919100000009" },
+        photoKey,
+      ),
+    ).rejects.toMatchObject({ statusCode: 403 });
+  });
+
   it("lets a partner edit only their own pickup point, vehicle, and calendar", async () => {
     const { catalog, owner, other } = await twoPartners();
     const settings = new Settings(initialSettings);

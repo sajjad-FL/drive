@@ -88,7 +88,6 @@ export function AdminSectionView({
     refunds: <Refunds desk={desk} />,
     coupons: <Coupons desk={desk} />,
     settings: <SettingsForm settings={desk.settings} />,
-    audit: <Audits desk={desk} />,
     reports: <Reports desk={desk} />,
   } satisfies Record<AdminSection, ReactNode>;
   return <div className="admin-dashboard">{view[section]}</div>;
@@ -741,40 +740,6 @@ function SettingsForm({ settings }: { settings: DeskSettings }) {
         </button>
         <FormNote error={form.error} note={form.note} />
       </form>
-    </section>
-  );
-}
-
-function Audits({ desk }: { desk: AdminDesk }) {
-  return (
-    <section id="audit" className="flex flex-col gap-4">
-      <SectionHeading
-        eyebrow="Accountability"
-        title="Audit log"
-        detail="A trace of recent administrative decisions."
-        count={desk.audits.length}
-      />
-      {desk.audits.length === 0 ? (
-        <p className="text-[0.9375rem] leading-7 text-navy">No admin actions yet.</p>
-      ) : null}
-      <ul className="flex max-h-[34rem] flex-col overflow-y-auto">
-        {desk.audits.map((audit, index) => (
-          <li
-            key={`${audit.at}-${index}`}
-            className="relative border-l-2 border-sky-line py-3 pl-5 text-sm leading-6 text-navy"
-          >
-            <span className="absolute top-5 -left-[5px] size-2 rounded-full bg-blue" />
-            <p className="font-bold">{audit.action}</p>
-            <p className="text-muted">
-              {audit.targetType} · {audit.targetId}
-            </p>
-            <p className="text-xs text-muted">
-              {kolkataLabel(audit.at)}
-              {audit.reason ? ` · ${audit.reason}` : ""}
-            </p>
-          </li>
-        ))}
-      </ul>
     </section>
   );
 }

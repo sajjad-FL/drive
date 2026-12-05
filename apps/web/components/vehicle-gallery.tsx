@@ -9,10 +9,13 @@ export function VehicleGallery({
   photos,
   type,
   name,
+  badge,
 }: {
   photos: Photo[];
   type: string;
   name: string;
+  /** Shown over the bottom-left corner of the photos, such as the dealer. */
+  badge?: React.ReactNode;
 }) {
   const [index, setIndex] = useState(0);
   if (photos.length === 0) {
@@ -23,7 +26,7 @@ export function VehicleGallery({
           ? { src: "/art/pack/bike-blue.webp", width: 375, height: 345 }
           : { src: "/art/pack/scooty-blue.webp", width: 330, height: 345 };
     return (
-      <div className="flex aspect-[4/3] w-full items-center justify-center bg-white md:rounded-2xl">
+      <div className="relative flex aspect-[4/3] w-full items-center justify-center bg-white md:rounded-2xl">
         <Image
           src={art.src}
           alt={name}
@@ -33,6 +36,7 @@ export function VehicleGallery({
           sizes="(max-width: 48rem) 90vw, 36rem"
           className="h-4/5 w-auto object-contain mix-blend-multiply"
         />
+        {badge ? <div className="absolute bottom-3 left-3 max-w-[75%]">{badge}</div> : null}
       </div>
     );
   }
@@ -59,6 +63,7 @@ export function VehicleGallery({
           />
         ))}
       </div>
+      {badge ? <div className="absolute bottom-3 left-3 max-w-[70%]">{badge}</div> : null}
       {photos.length > 1 ? (
         <span className="absolute right-3 bottom-3 rounded-full bg-navy/80 px-3 py-1 text-sm font-semibold text-white">
           {Math.min(index + 1, photos.length)} / {photos.length}

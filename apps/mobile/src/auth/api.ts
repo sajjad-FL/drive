@@ -31,6 +31,45 @@ export async function requestOtp(phone: string): Promise<void> {
   await apiJson("/auth/otp/request", { method: "POST", body: { phone } });
 }
 
+/** Sign-up step one: the number must be free, then it gets a code by SMS. */
+export async function startSignUp(phone: string): Promise<void> {
+  await apiJson("/auth/signup/start", { method: "POST", body: { phone } });
+}
+
+/** Sign-up step two: the account is made only once the texted code is right. */
+export async function signUp(input: {
+  name: string;
+  phone: string;
+  password: string;
+  code: string;
+}): Promise<VerifyResult> {
+  return readVerify(
+    await apiJson("/auth/signup", { method: "POST", body: { ...input, client: "mobile" } }),
+  );
+}
+
+export async function signInWithPassword(phone: string, password: string): Promise<VerifyResult> {
+  return readVerify(
+    await apiJson("/auth/password", {
+      method: "POST",
+      body: { phone, password, client: "mobile" },
+    }),
+  );
+}
+
+export async function resetPassword(
+  phone: string,
+  code: string,
+  password: string,
+): Promise<VerifyResult> {
+  return readVerify(
+    await apiJson("/auth/password/reset", {
+      method: "POST",
+      body: { phone, code, password, client: "mobile" },
+    }),
+  );
+}
+
 export async function verifyOtp(phone: string, code: string): Promise<VerifyResult> {
   const json = await apiJson("/auth/otp/verify", {
     method: "POST",

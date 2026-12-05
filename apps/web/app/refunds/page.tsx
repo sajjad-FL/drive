@@ -26,7 +26,7 @@ export default function RefundsPage() {
         icon="refund"
         eyebrow="Money back"
         title="Refunds and cancellation"
-        lead="Booking on Dwijo is free and nothing is paid in the app. Any advance, rent or deposit is paid to the shop, so the shop settles any money back with you."
+        lead="Booking on Dwijo is free and nothing is paid in the app. Any advance and the rent are paid to the shop. The advance is part of the rent and is not refunded."
       />
       <InfoCard>
         <ul className="check-list">

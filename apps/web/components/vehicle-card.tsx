@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Icon } from "./brand";
+import { Icon, type IconName } from "./brand";
 import { Tilt3D } from "./tilt-3d";
 import {
   compactHours,
@@ -151,25 +151,45 @@ export function VehiclePhoto({
   );
 }
 
+/** The four prices in one compact row: the day rate stands out. The advance is part of the rent. */
 export function PriceList({ vehicle }: { vehicle: Listing }) {
-  const rows = [
-    ["Day", formatPaise(vehicle.pricePerDayPaise)],
-    ["Half day (12 hours)", formatPaise(vehicle.pricePerHalfDayPaise)],
-    ["Refundable deposit", formatPaise(vehicle.depositPaise)],
-    ["Late return, per hour", formatPaise(vehicle.lateFeePerHourPaise)],
+  const cells: { label: string; value: string; note: string; main?: boolean; good?: boolean }[] = [
+    { label: "Day", value: formatPaise(vehicle.pricePerDayPaise), note: "24 h", main: true },
+    { label: "Half day", value: formatPaise(vehicle.pricePerHalfDayPaise), note: "12 h" },
+    { label: "Advance", value: formatPaise(vehicle.depositPaise), note: "Part of rent" },
+    { label: "Late", value: formatPaise(vehicle.lateFeePerHourPaise), note: "Per hour" },
   ];
   return (
-    <dl className="flex flex-col text-base">
-      {rows.map(([label, value]) => (
+    <dl className="grid grid-cols-4 divide-x divide-line overflow-hidden rounded-2xl border border-line">
+      {cells.map((cell) => (
         <div
-          key={label}
-          className="flex items-baseline justify-between gap-4 border-b border-line py-2.5"
+          key={cell.label}
+          className={`flex min-w-0 flex-col items-center gap-0.5 px-1 py-2.5 text-center ${cell.main ? "bg-sky" : ""}`}
         >
-          <dt>{label}</dt>
-          <dd className="font-bold">{value}</dd>
+          <dt className="text-[11px] font-semibold text-muted">{cell.label}</dt>
+          <dd className={`text-base leading-6 font-extrabold tracking-tight ${cell.main ? "text-blue" : "text-navy"}`}>
+            {cell.value}
+          </dd>
+          <dd className={`text-[10px] font-bold ${cell.good ? "text-ok" : "text-muted"}`}>{cell.note}</dd>
         </div>
       ))}
     </dl>
+  );
+}
+
+/** One line of the terms: an icon, then the text. */
+export function TermRow({ icon, tone = "blue", children }: { icon: IconName; tone?: "blue" | "green"; children: React.ReactNode }) {
+  return (
+    <li className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
+      <span
+        className={`mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full ${
+          tone === "green" ? "bg-ok-soft text-ok" : "bg-sky text-blue"
+        }`}
+      >
+        <Icon name={icon} className="size-3.5" />
+      </span>
+      <span className="text-[0.9375rem] leading-6 text-navy/85">{children}</span>
+    </li>
   );
 }
 
@@ -244,25 +264,37 @@ export function PickupCard({
   );
 }
 
-const STEPS = [
-  { title: "Send a request", text: "Free. Nothing to pay in the app." },
-  { title: "The shop calls you", text: "To confirm and agree the price." },
-  { title: "Pick up and ride", text: "Pay the shop. Show your licence." },
+const STEPS: { title: string; text: string; icon: IconName }[] = [
+  { title: "Send a request", text: "Free. Nothing to pay in the app.", icon: "chat" },
+  { title: "The shop calls you", text: "To confirm and agree the price.", icon: "phone" },
+  { title: "Pick up and ride", text: "Pay the shop. Show your licence.", icon: "scooter" },
 ];
 
 /** The three steps of a booking, so nobody wonders where the payment is. */
 export function BookingSteps() {
   return (
-    <section className="flex flex-col gap-3">
+    <section className="flex flex-col gap-4 rounded-[22px] border border-line bg-white p-5">
       <h2 className="text-lg font-extrabold tracking-tight text-navy">How booking works</h2>
-      <ol className="grid gap-2 sm:grid-cols-3">
+      <ol className="relative flex flex-col gap-5 sm:flex-row sm:gap-3">
+        {/* The line that joins the steps: down on phones, across on wider screens. */}
+        <span
+          aria-hidden="true"
+          className="absolute top-5 bottom-5 left-5 w-0.5 -translate-x-1/2 bg-linear-to-b from-blue via-sky-line to-sky-line sm:top-5 sm:right-[16.66%] sm:bottom-auto sm:left-[16.66%] sm:h-0.5 sm:w-auto sm:translate-x-0 sm:-translate-y-1/2 sm:bg-linear-to-r"
+        />
         {STEPS.map((step, index) => (
-          <li key={step.title} className="flex items-start gap-3 rounded-2xl border border-line bg-white p-3.5">
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-navy text-xs font-extrabold text-white">
-              {index + 1}
+          <li key={step.title} className="relative flex items-start gap-3.5 sm:flex-1 sm:flex-col sm:items-center sm:text-center">
+            <span
+              className={`relative flex size-10 shrink-0 items-center justify-center rounded-full ring-4 ring-white ${
+                index === 0 ? "bg-blue text-white" : "bg-sky text-blue"
+              }`}
+            >
+              <Icon name={step.icon} className="size-[1.1rem]" />
+              <span className="absolute -top-1 -right-1 flex size-4.5 items-center justify-center rounded-full bg-navy text-[10px] font-extrabold text-white ring-2 ring-white">
+                {index + 1}
+              </span>
             </span>
-            <span className="flex flex-col gap-0.5">
-              <span className="text-sm font-bold text-navy">{step.title}</span>
+            <span className="flex flex-col gap-0.5 pt-0.5 sm:pt-0">
+              <span className="text-[0.9375rem] font-bold text-navy">{step.title}</span>
               <span className="text-[max(0.8125rem,12px)] leading-5 text-muted">{step.text}</span>
             </span>
           </li>

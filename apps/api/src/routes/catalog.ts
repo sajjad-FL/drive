@@ -4,6 +4,7 @@ import {
   DRIVING_LICENCE_CONSENT,
   RENTAL_LICENCE_CONSENT,
   paiseSchema,
+  photoKeySchema,
   vehicleTypeSchema,
 } from "@drivekhom/shared";
 import type { Actor } from "../auth/service.js";
@@ -48,6 +49,8 @@ const pointSchema = z.object({
   longitude: z.number().gte(-180).lte(180),
   latitude: z.number().gte(-90).lte(90),
   openingHours: z.array(hourSchema).min(1).max(7),
+  // The dealer's terms, one rule per line.
+  rules: z.array(z.string().trim().min(1).max(300)).max(12).default([]),
 });
 const vehicleSchema = z
   .object({
@@ -116,6 +119,9 @@ const uploadSchema = z.object({
 const finishSchema = z.object({
   fileKey: z.string().min(1),
   contentType: z.string().trim().min(1).max(100),
+});
+const shopPhotoSchema = z.object({
+  photoKey: photoKeySchema,
 });
 const reviewSchema = z.object({
   decision: z.enum(["approve", "reject"]),
@@ -267,6 +273,15 @@ export function catalogRouter(
     res.json(photoLinks(env.PUBLIC_PHOTO_BASE_URL, photo.key));
   });
 
+  router.patch("/partner/profile/photo", ...partner, async (req, res) => {
+    const body = parse(shopPhotoSchema, req.body);
+    const person = actor(res);
+    await uploads.assertPhoto(person, body.photoKey);
+    await catalog.updateShopPhoto(person, body.photoKey);
+    refreshPublicCatalog();
+    res.json(photoLinks(env.PUBLIC_PHOTO_BASE_URL, body.photoKey));
+  });
+
   router.get("/documents/:id/url", guards.requireAuth, async (req, res) => {
     const fileKey = await catalog.accessDocument(
       actor(res),
@@ -351,6 +366,7 @@ function pointInput(
     longitude: body.longitude,
     latitude: body.latitude,
     openingHours: body.openingHours as OpeningHour[],
+    rules: body.rules,
   };
 }
 

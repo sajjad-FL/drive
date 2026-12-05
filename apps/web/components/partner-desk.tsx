@@ -16,6 +16,7 @@ import {
   saveBlock,
   saveDocument,
   savePickup,
+  saveShopPhoto,
   saveVehicle,
   type ActionResult,
 } from "../app/partner/actions";
@@ -170,7 +171,10 @@ function RequestCard({
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
             <h3 className="truncate text-[0.9375rem] font-bold text-navy">
-              {name} <span className="text-xs font-semibold text-muted">{shortId(booking.id)}</span>
+              {name}{" "}
+              <span className="text-xs font-semibold text-muted">
+                {shortId(booking.id)}
+              </span>
             </h3>
             <TimeLeft acceptBy={booking.acceptBy} />
           </div>
@@ -178,25 +182,32 @@ function RequestCard({
             {kolkataLabel(booking.pickupAt)} to {kolkataLabel(booking.returnAt)}
           </p>
           <p className="text-[max(0.8125rem,12px)] text-muted">
-            {booking.acceptBy ? `Accept by ${kolkataLabel(booking.acceptBy)}` : "Accept time not set yet"}
+            {booking.acceptBy
+              ? `Accept by ${kolkataLabel(booking.acceptBy)}`
+              : "Accept time not set yet"}
           </p>
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
         <Money3 label="Collect" value={formatPaise(booking.partnerPayablePaise)} />
-        <Money3 label="Deposit" value={formatPaise(booking.depositPaise)} />
+        <Money3 label="Advance" value={formatPaise(booking.depositPaise)} />
         {booking.bookingFeePaise > 0 ? (
           <Money3 label="Booking fee" value={formatPaise(booking.bookingFeePaise)} />
         ) : null}
         {rejecting ? null : (
           <div className="grid grid-cols-2 gap-2 max-sm:w-full sm:ml-auto">
-            <button type="button" className={`${quietClass} min-h-11`} onClick={() => setRejecting(true)}>
+            <button
+              type="button"
+              className={`${quietClass} min-h-11`}
+              onClick={() => setRejecting(true)}
+            >
               Reject
             </button>
             <button
               type="button"
               className={`${buttonClass} min-h-11`}
-              disabled={form.pending} aria-busy={form.pending}
+              disabled={form.pending}
+              aria-busy={form.pending}
               onClick={() => void form.run(() => acceptRequest(booking.id))}
             >
               Accept
@@ -218,13 +229,18 @@ function RequestCard({
             <input className={inputClass} name="reason" autoFocus />
           </label>
           <div className="grid grid-cols-2 gap-2">
-            <button type="button" className={quietClass} onClick={() => setRejecting(false)}>
+            <button
+              type="button"
+              className={quietClass}
+              onClick={() => setRejecting(false)}
+            >
               Back
             </button>
             <button
               type="submit"
               className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[#be123c] px-5 text-[0.9375rem] font-semibold text-white disabled:opacity-60"
-              disabled={form.pending} aria-busy={form.pending}
+              disabled={form.pending}
+              aria-busy={form.pending}
             >
               Reject
             </button>
@@ -258,7 +274,8 @@ function TimeLeft({ acceptBy }: { acceptBy?: string }) {
   if (!acceptBy || now === 0) return null;
   const pill = "shrink-0 rounded-full px-2.5 py-1 text-xs font-bold";
   const left = new Date(acceptBy).getTime() - now;
-  if (left <= 0) return <p className={`${pill} bg-mist text-muted`}>Accept time has passed</p>;
+  if (left <= 0)
+    return <p className={`${pill} bg-mist text-muted`}>Accept time has passed</p>;
   const minutes = Math.floor(left / 60_000);
   const seconds = Math.floor((left % 60_000) / 1000);
   return (
@@ -274,8 +291,14 @@ const IST_MS = 330 * 60_000;
 const DAY_MS = 86_400_000;
 const CALENDAR_DAYS = 14;
 
-const weekdayShort = new Intl.DateTimeFormat("en-IN", { weekday: "short", timeZone: "Asia/Kolkata" });
-const dayNumber = new Intl.DateTimeFormat("en-IN", { day: "numeric", timeZone: "Asia/Kolkata" });
+const weekdayShort = new Intl.DateTimeFormat("en-IN", {
+  weekday: "short",
+  timeZone: "Asia/Kolkata",
+});
+const dayNumber = new Intl.DateTimeFormat("en-IN", {
+  day: "numeric",
+  timeZone: "Asia/Kolkata",
+});
 const dayHeading = new Intl.DateTimeFormat("en-IN", {
   weekday: "long",
   day: "numeric",
@@ -337,8 +360,12 @@ function Calendar({ desk, now }: { desk: Desk; now: number }) {
     <section id="calendar" className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <h2 className="text-xl font-extrabold tracking-tight text-navy">Next 2 weeks</h2>
-          <p className="text-sm text-muted">When each vehicle is booked, waiting for you, or blocked.</p>
+          <h2 className="text-xl font-extrabold tracking-tight text-navy">
+            Next 2 weeks
+          </h2>
+          <p className="text-sm text-muted">
+            When each vehicle is booked, waiting for you, or blocked.
+          </p>
         </div>
         {desk.vehicles.length > 0 ? (
           <button
@@ -352,7 +379,9 @@ function Calendar({ desk, now }: { desk: Desk; now: number }) {
         ) : null}
       </div>
 
-      {adding ? <BlockForm desk={desk} now={now} onDone={() => setAdding(false)} /> : null}
+      {adding ? (
+        <BlockForm desk={desk} now={now} onDone={() => setAdding(false)} />
+      ) : null}
 
       {desk.vehicles.length === 0 ? (
         <EmptyCard
@@ -366,84 +395,110 @@ function Calendar({ desk, now }: { desk: Desk; now: number }) {
       )}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start">
-      <div className="flex flex-col gap-3">
-        <h3 className="text-lg font-extrabold tracking-tight text-navy">Coming up</h3>
-        {groups.size === 0 ? (
-          <p className="rounded-2xl bg-mist px-4 py-3.5 text-[0.9375rem] text-muted">
-            No bookings coming up. New ones show here as soon as customers book.
-          </p>
-        ) : (
-          [...groups].map(([day, bookings]) => (
-            <div key={day} className="flex flex-col gap-2">
-              <p className="text-xs font-extrabold tracking-wide text-muted uppercase">
-                {day === today ? "Today" : day === today + DAY_MS ? "Tomorrow" : dayHeading.format(new Date(day))}
+        <div className="flex flex-col gap-3">
+          <h3 className="text-lg font-extrabold tracking-tight text-navy">Coming up</h3>
+          {groups.size === 0 ? (
+            <p className="rounded-2xl bg-mist px-4 py-3.5 text-[0.9375rem] text-muted">
+              No bookings coming up. New ones show here as soon as customers book.
+            </p>
+          ) : (
+            [...groups].map(([day, bookings]) => (
+              <div key={day} className="flex flex-col gap-2">
+                <p className="text-xs font-extrabold tracking-wide text-muted uppercase">
+                  {day === today
+                    ? "Today"
+                    : day === today + DAY_MS
+                      ? "Tomorrow"
+                      : dayHeading.format(new Date(day))}
+                </p>
+                <ul className="flex flex-col gap-2">
+                  {bookings.map((booking) => (
+                    <li key={booking.id}>
+                      <AgendaRow desk={desk} booking={booking} />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))
+          )}
+        </div>
+
+        <div className="flex flex-col gap-6">
+          <div className="flex flex-col gap-3">
+            <h3 className="text-lg font-extrabold tracking-tight text-navy">
+              Blocked time
+            </h3>
+            {blocks.length === 0 ? (
+              <p className="rounded-2xl bg-mist px-4 py-3.5 text-[0.9375rem] text-muted">
+                Nothing blocked. Block time when a vehicle is in service or busy
+                elsewhere, so no one can book it.
               </p>
+            ) : (
               <ul className="flex flex-col gap-2">
-                {bookings.map((booking) => (
-                  <li key={booking.id}>
-                    <AgendaRow desk={desk} booking={booking} />
+                {blocks.map((block) => (
+                  <li key={block.id}>
+                    <BlockRow
+                      name={vehicleName(desk, block.vehicleId)}
+                      from={block.from}
+                      to={block.to}
+                      onRemove={() => removeBlock(block.vehicleId, block.id)}
+                    />
                   </li>
                 ))}
               </ul>
-            </div>
-          ))
-        )}
-      </div>
+            )}
+          </div>
 
-      <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-3">
-        <h3 className="text-lg font-extrabold tracking-tight text-navy">Blocked time</h3>
-        {blocks.length === 0 ? (
-          <p className="rounded-2xl bg-mist px-4 py-3.5 text-[0.9375rem] text-muted">
-            Nothing blocked. Block time when a vehicle is in service or busy elsewhere, so no one can book it.
-          </p>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {blocks.map((block) => (
-              <li key={block.id}>
-                <BlockRow
-                  name={vehicleName(desk, block.vehicleId)}
-                  from={block.from}
-                  to={block.to}
-                  onRemove={() => removeBlock(block.vehicleId, block.id)}
-                />
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-
-      {past.length > 0 ? (
-        <details className="group rounded-2xl border border-line bg-white">
-          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 text-[0.9375rem] font-bold text-navy">
-            Past and cancelled
-            <span className="flex items-center gap-2 text-sm font-semibold text-muted">
-              {past.length}
-              <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                <path d="m6 9 6 6 6-6" />
-              </svg>
-            </span>
-          </summary>
-          <ul className="flex flex-col divide-y divide-line border-t border-line">
-            {past.map((booking) => (
-              <li key={booking.id} className="flex items-center justify-between gap-3 px-4 py-3">
-                <span className="min-w-0">
-                  <span className="block truncate text-sm font-bold text-navy">{vehicleName(desk, booking.vehicleId)}</span>
-                  <span className="block text-xs text-muted">{dayRange(booking.pickupAt, booking.returnAt)}</span>
+          {past.length > 0 ? (
+            <details className="group rounded-2xl border border-line bg-white">
+              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 text-[0.9375rem] font-bold text-navy">
+                Past and cancelled
+                <span className="flex items-center gap-2 text-sm font-semibold text-muted">
+                  {past.length}
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    className="size-4 transition-transform group-open:rotate-180"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={2}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
                 </span>
-                <StatusPill status={booking.status} />
-              </li>
-            ))}
-          </ul>
-        </details>
-      ) : null}
-      </div>
+              </summary>
+              <ul className="flex flex-col divide-y divide-line border-t border-line">
+                {past.map((booking) => (
+                  <li
+                    key={booking.id}
+                    className="flex items-center justify-between gap-3 px-4 py-3"
+                  >
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-bold text-navy">
+                        {vehicleName(desk, booking.vehicleId)}
+                      </span>
+                      <span className="block text-xs text-muted">
+                        {dayRange(booking.pickupAt, booking.returnAt)}
+                      </span>
+                    </span>
+                    <StatusPill status={booking.status} />
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
+        </div>
       </div>
     </section>
   );
 }
 
-const CELL: Record<"booked" | "request" | "blocked", { className: string; label: string }> = {
+const CELL: Record<
+  "booked" | "request" | "blocked",
+  { className: string; label: string }
+> = {
   booked: { className: "bg-blue", label: "Booked" },
   request: { className: "bg-[#9ec3ff]", label: "Waiting for you" },
   blocked: {
@@ -458,12 +513,17 @@ type DayState = { kind: keyof typeof CELL; from: string; to: string } | null;
 function dayState(desk: Desk, vehicleId: string, start: number): DayState {
   const end = start + DAY_MS;
   const held = desk.bookings.filter(
-    (b) => b.vehicleId === vehicleId && HOLDING.includes(b.status) && overlaps(b.pickupAt, b.returnAt, start, end),
+    (b) =>
+      b.vehicleId === vehicleId &&
+      HOLDING.includes(b.status) &&
+      overlaps(b.pickupAt, b.returnAt, start, end),
   );
   const booked = held.find((b) => b.status !== "REQUESTED");
   if (booked) return { kind: "booked", from: booked.pickupAt, to: booked.returnAt };
   if (held[0]) return { kind: "request", from: held[0].pickupAt, to: held[0].returnAt };
-  const block = desk.blocks.find((b) => b.vehicleId === vehicleId && overlaps(b.from, b.to, start, end));
+  const block = desk.blocks.find(
+    (b) => b.vehicleId === vehicleId && overlaps(b.from, b.to, start, end),
+  );
   return block ? { kind: "blocked", from: block.from, to: block.to } : null;
 }
 
@@ -471,23 +531,39 @@ function dayState(desk: Desk, vehicleId: string, start: number): DayState {
 function hoursOnDay(from: string, to: string, start: number): string {
   const starts = Date.parse(from) > start;
   const ends = Date.parse(to) < start + DAY_MS;
-  if (starts && ends) return `${clock.format(new Date(from))} – ${clock.format(new Date(to))}`;
+  if (starts && ends)
+    return `${clock.format(new Date(from))} – ${clock.format(new Date(to))}`;
   if (starts) return `From ${clock.format(new Date(from))}`;
   if (ends) return `Until ${clock.format(new Date(to))}`;
   return "All day";
 }
 
-function DayLabel({ day, today, tone = "muted" }: { day: number; today: boolean; tone?: "muted" | "blue" }) {
+function DayLabel({
+  day,
+  today,
+  tone = "muted",
+}: {
+  day: number;
+  today: boolean;
+  tone?: "muted" | "blue";
+}) {
   return (
     <span className="flex flex-col items-center leading-tight">
-      <span className={`text-[10px] font-semibold uppercase ${tone === "blue" ? "text-blue" : "text-muted"}`}>
+      <span
+        className={`text-[10px] font-semibold uppercase ${tone === "blue" ? "text-blue" : "text-muted"}`}
+      >
         {weekdayShort.format(new Date(day))}
       </span>
-      <span className={`text-[0.9375rem] font-extrabold ${tone === "blue" ? "text-blue" : "text-navy"}`}>
+      <span
+        className={`text-[0.9375rem] font-extrabold ${tone === "blue" ? "text-blue" : "text-navy"}`}
+      >
         {dayNumber.format(new Date(day))}
       </span>
       {/* Today: a small dot under the date. */}
-      <span className={`mt-0.5 size-1.5 rounded-full ${today ? "bg-blue" : "bg-transparent"}`} aria-hidden="true" />
+      <span
+        className={`mt-0.5 size-1.5 rounded-full ${today ? "bg-blue" : "bg-transparent"}`}
+        aria-hidden="true"
+      />
       {today ? <span className="sr-only">Today</span> : null}
     </span>
   );
@@ -496,7 +572,8 @@ function DayLabel({ day, today, tone = "muted" }: { day: number; today: boolean;
 const BAR: Record<keyof typeof CELL, string> = {
   booked: "bg-blue text-white shadow-[0_6px_14px_-6px_rgba(7,85,232,0.7)]",
   request: "bg-[#fff4dc] text-[#b45309] ring-1 ring-[#f4dfae]",
-  blocked: "bg-[repeating-linear-gradient(135deg,#dfe5ee_0_6px,#eef2f7_6px_12px)] text-[#475569] ring-1 ring-[#d5dde8]",
+  blocked:
+    "bg-[repeating-linear-gradient(135deg,#dfe5ee_0_6px,#eef2f7_6px_12px)] text-[#475569] ring-1 ring-[#d5dde8]",
 };
 
 /** Runs of days in a row with the same state, so one booking is one bar. */
@@ -506,7 +583,12 @@ function runsFor(desk: Desk, vehicleId: string, days: number[]) {
     const state = dayState(desk, vehicleId, day);
     const last = runs.at(-1);
     if (!state) return;
-    if (last && last.start + last.length === index && last.state.kind === state.kind && last.state.from === state.from) {
+    if (
+      last &&
+      last.start + last.length === index &&
+      last.state.kind === state.kind &&
+      last.state.from === state.from
+    ) {
       last.length += 1;
     } else {
       runs.push({ start: index, length: 1, state });
@@ -517,9 +599,12 @@ function runsFor(desk: Desk, vehicleId: string, days: number[]) {
 
 /** Laptop: a timeline with one row per vehicle and one column per day. */
 function Timeline({ desk, days, today }: { desk: Desk; days: number[]; today: number }) {
-  const columns = { gridTemplateColumns: `var(--name-col) repeat(${days.length}, minmax(2.125rem, 1fr))` };
+  const columns = {
+    gridTemplateColumns: `var(--name-col) repeat(${days.length}, minmax(2.125rem, 1fr))`,
+  };
   const weekend = (day: number) => [0, 6].includes(new Date(day + IST_MS).getUTCDay());
-  const shade = (day: number) => (day === today ? "bg-[#f1f6ff]" : weekend(day) ? "bg-[#f8fafc]" : "");
+  const shade = (day: number) =>
+    day === today ? "bg-[#f1f6ff]" : weekend(day) ? "bg-[#f8fafc]" : "";
   return (
     <div className="hidden flex-col gap-3 sm:flex">
       <div className="overflow-x-auto rounded-2xl border border-line">
@@ -529,8 +614,15 @@ function Timeline({ desk, days, today }: { desk: Desk; days: number[]; today: nu
               {desk.vehicles.length} {desk.vehicles.length === 1 ? "vehicle" : "vehicles"}
             </div>
             {days.map((day) => (
-              <div key={day} className={`flex justify-center border-l border-line/60 pt-2.5 pb-1.5 ${shade(day)}`}>
-                <DayLabel day={day} today={day === today} tone={day === today ? "blue" : "muted"} />
+              <div
+                key={day}
+                className={`flex justify-center border-l border-line/60 pt-2.5 pb-1.5 ${shade(day)}`}
+              >
+                <DayLabel
+                  day={day}
+                  today={day === today}
+                  tone={day === today ? "blue" : "muted"}
+                />
               </div>
             ))}
           </div>
@@ -542,13 +634,21 @@ function Timeline({ desk, days, today }: { desk: Desk; days: number[]; today: nu
             >
               <div className="col-start-1 row-start-1 flex min-w-0 items-center gap-2 bg-white px-3 py-3">
                 <span className="flex h-10 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-mist">
-                  <Image src={ART[vehicle.type] ?? ART.scooter!} alt="" width={80} height={60} className="h-full w-full object-contain p-0.5 mix-blend-multiply" />
+                  <Image
+                    src={ART[vehicle.type] ?? ART.scooter!}
+                    alt=""
+                    width={80}
+                    height={60}
+                    className="h-full w-full object-contain p-0.5 mix-blend-multiply"
+                  />
                 </span>
                 <span className="min-w-0">
                   <span className="line-clamp-2 text-sm leading-tight font-bold text-navy">
                     {vehicle.brand} {vehicle.model}
                   </span>
-                  <span className="block truncate text-[11px] font-semibold text-muted">{vehicle.registrationNumber}</span>
+                  <span className="block truncate text-[11px] font-semibold text-muted">
+                    {vehicle.registrationNumber}
+                  </span>
                 </span>
               </div>
               {days.map((day, index) => (
@@ -572,7 +672,11 @@ function Timeline({ desk, days, today }: { desk: Desk; days: number[]; today: nu
                       className={`flex h-9 w-full min-w-0 items-center gap-1.5 rounded-lg px-2 text-[11px] font-bold ${BAR[run.state.kind]}`}
                     >
                       <span className="truncate">
-                        {run.length >= 3 ? `${label} · until ${until}` : run.length === 2 ? label : ""}
+                        {run.length >= 3
+                          ? `${label} · until ${until}`
+                          : run.length === 2
+                            ? label
+                            : ""}
                       </span>
                       <span className="sr-only">{run.length === 1 ? label : ""}</span>
                     </span>
@@ -601,7 +705,10 @@ function Timeline({ desk, days, today }: { desk: Desk; days: number[]; today: nu
 
 /** Laptop: a timeline. Phone: pick a day, see every vehicle. */
 function FleetGrid({ desk, today }: { desk: Desk; today: number }) {
-  const days = Array.from({ length: CALENDAR_DAYS }, (_, index) => today + index * DAY_MS);
+  const days = Array.from(
+    { length: CALENDAR_DAYS },
+    (_, index) => today + index * DAY_MS,
+  );
   return (
     <>
       <PhoneDays desk={desk} days={days} today={today} />
@@ -620,7 +727,8 @@ const DAY_PILL: Record<keyof typeof CELL, string> = {
 const MARK: Record<keyof typeof CELL, string> = {
   booked: "bg-blue",
   request: "bg-[#f59e0b]",
-  blocked: "bg-[repeating-linear-gradient(135deg,#94a3b8_0_2px,#e2e8f0_2px_4px)] ring-1 ring-[#cbd5e1]",
+  blocked:
+    "bg-[repeating-linear-gradient(135deg,#94a3b8_0_2px,#e2e8f0_2px_4px)] ring-1 ring-[#cbd5e1]",
 };
 const KINDS = Object.keys(CELL) as (keyof typeof CELL)[];
 
@@ -632,7 +740,11 @@ function PhoneDays({ desk, days, today }: { desk: Desk; days: number[]; today: n
   };
   return (
     <div className="flex flex-col gap-3 sm:hidden">
-      <div role="tablist" aria-label="Day" className="flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div
+        role="tablist"
+        aria-label="Day"
+        className="flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
         {days.map((day) => {
           const on = day === picked;
           const marks = kindsOn(day);
@@ -654,7 +766,9 @@ function PhoneDays({ desk, days, today }: { desk: Desk; days: number[]; today: n
                 ))}
               </span>
               {marks.length ? (
-                <span className="sr-only">{marks.map((kind) => CELL[kind].label).join(", ")}</span>
+                <span className="sr-only">
+                  {marks.map((kind) => CELL[kind].label).join(", ")}
+                </span>
               ) : null}
             </button>
           );
@@ -663,13 +777,20 @@ function PhoneDays({ desk, days, today }: { desk: Desk; days: number[]; today: n
       <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-semibold text-muted">
         {KINDS.map((kind) => (
           <li key={kind} className="inline-flex items-center gap-1.5">
-            <span className={`h-1.5 w-2.5 rounded-full ${MARK[kind]}`} aria-hidden="true" />
+            <span
+              className={`h-1.5 w-2.5 rounded-full ${MARK[kind]}`}
+              aria-hidden="true"
+            />
             {CELL[kind].label}
           </li>
         ))}
       </ul>
       <p className="text-sm font-bold text-navy">
-        {picked === today ? "Today" : picked === today + DAY_MS ? "Tomorrow" : dayHeading.format(new Date(picked))}
+        {picked === today
+          ? "Today"
+          : picked === today + DAY_MS
+            ? "Tomorrow"
+            : dayHeading.format(new Date(picked))}
       </p>
       <ul className="flex flex-col gap-2">
         {desk.vehicles.map((vehicle) => {
@@ -678,7 +799,9 @@ function PhoneDays({ desk, days, today }: { desk: Desk; days: number[]; today: n
             <li
               key={vehicle.id}
               className={`relative flex items-center gap-3 overflow-hidden rounded-2xl border p-2.5 pl-3.5 ${
-                state?.kind === "blocked" ? "border-[#d5dde8] bg-[#f8fafc]" : "border-line bg-white"
+                state?.kind === "blocked"
+                  ? "border-[#d5dde8] bg-[#f8fafc]"
+                  : "border-line bg-white"
               }`}
             >
               {/* A coloured edge, like the bars on the laptop timeline. */}
@@ -687,14 +810,22 @@ function PhoneDays({ desk, days, today }: { desk: Desk; days: number[]; today: n
                 className={`absolute inset-y-0 left-0 w-1.5 ${state ? MARK[state.kind] : "bg-transparent"}`}
               />
               <span className="flex h-11 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-mist">
-                <Image src={ART[vehicle.type] ?? ART.scooter!} alt="" width={80} height={60} className="h-full w-full object-contain p-1 mix-blend-multiply" />
+                <Image
+                  src={ART[vehicle.type] ?? ART.scooter!}
+                  alt=""
+                  width={80}
+                  height={60}
+                  className="h-full w-full object-contain p-1 mix-blend-multiply"
+                />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-bold text-navy">
                   {vehicle.brand} {vehicle.model}
                 </span>
                 <span className="block truncate text-xs text-muted">
-                  {state ? hoursOnDay(state.from, state.to, picked) : vehicle.registrationNumber}
+                  {state
+                    ? hoursOnDay(state.from, state.to, picked)
+                    : vehicle.registrationNumber}
                 </span>
               </span>
               <span
@@ -717,14 +848,24 @@ function AgendaRow({ desk, booking }: { desk: Desk; booking: DeskBooking }) {
   return (
     <article className="flex items-center gap-3 rounded-2xl border border-line bg-white p-3 shadow-[0_4px_14px_rgba(9,38,91,0.04)]">
       <span className="flex h-12 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-mist">
-        <Image src={ART[vehicle?.type ?? "scooter"] ?? ART.scooter!} alt="" width={96} height={72} className="h-full w-full object-contain p-1 mix-blend-multiply" />
+        <Image
+          src={ART[vehicle?.type ?? "scooter"] ?? ART.scooter!}
+          alt=""
+          width={96}
+          height={72}
+          className="h-full w-full object-contain p-1 mix-blend-multiply"
+        />
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <div className="flex items-start justify-between gap-2">
-          <p className="truncate text-[0.9375rem] font-bold text-navy">{vehicleName(desk, booking.vehicleId)}</p>
+          <p className="truncate text-[0.9375rem] font-bold text-navy">
+            {vehicleName(desk, booking.vehicleId)}
+          </p>
           <StatusPill status={booking.status} />
         </div>
-        <p className="text-sm text-navy">{timeRange(booking.pickupAt, booking.returnAt)}</p>
+        <p className="text-sm text-navy">
+          {timeRange(booking.pickupAt, booking.returnAt)}
+        </p>
         <p className="text-xs text-muted">
           {tripSpan(booking.pickupAt, booking.returnAt)} · {shortId(booking.id)}
         </p>
@@ -748,7 +889,10 @@ function BlockRow({
   return (
     <div className="flex flex-col gap-2 rounded-2xl border border-line bg-white p-3">
       <div className="flex items-center gap-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[repeating-linear-gradient(135deg,#cbd5e1_0_4px,#e2e8f0_4px_8px)] text-navy" aria-hidden="true">
+        <span
+          className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[repeating-linear-gradient(135deg,#cbd5e1_0_4px,#e2e8f0_4px_8px)] text-navy"
+          aria-hidden="true"
+        >
           <Glyph className="size-5">
             <circle cx="12" cy="12" r="8" />
             <path d="m6.5 6.5 11 11" />
@@ -757,8 +901,8 @@ function BlockRow({
         <div className="min-w-0 flex-1">
           <p className="truncate text-[0.9375rem] font-bold text-navy">{name}</p>
           <p className="text-sm text-muted">
-            {shortDay.format(new Date(from))}, {clock.format(new Date(from))} → {shortDay.format(new Date(to))},{" "}
-            {clock.format(new Date(to))}
+            {shortDay.format(new Date(from))}, {clock.format(new Date(from))} →{" "}
+            {shortDay.format(new Date(to))}, {clock.format(new Date(to))}
           </p>
         </div>
         <button
@@ -776,23 +920,43 @@ function BlockRow({
   );
 }
 
-function BlockForm({ desk, now, onDone }: { desk: Desk; now: number; onDone: () => void }) {
+function BlockForm({
+  desk,
+  now,
+  onDone,
+}: {
+  desk: Desk;
+  now: number;
+  onDone: () => void;
+}) {
   const form = useForm();
   // Start at the next full hour, end a day later.
   const start = Math.ceil(now / 3_600_000) * 3_600_000;
   const minimum = kolkataWall(new Date(now).toISOString());
   return (
     <form
+      noValidate
       className="flex flex-col gap-4 rounded-2xl border border-sky-line bg-[#f7faff] p-4"
       onSubmit={(event) => {
         event.preventDefault();
         const data = new FormData(event.currentTarget);
+        const fromWall = String(data.get("from") ?? "");
+        const toWall = String(data.get("to") ?? "");
+        const from = kolkataIso(fromWall);
+        const to = kolkataIso(toWall);
+        if (!from || !to) return form.fail("Choose a start and a later end");
+        if (Date.parse(from) < now) {
+          return form.fail(
+            `Start can't be in the past. Pick ${kolkataLabel(new Date(now).toISOString())} or later.`,
+          );
+        }
+        if (from >= to) return form.fail("End must be after the start");
         void form.run(
           () =>
             saveBlock({
               vehicleId: String(data.get("vehicleId") ?? ""),
-              from: String(data.get("from") ?? ""),
-              to: String(data.get("to") ?? ""),
+              from: fromWall,
+              to: toWall,
             }),
           onDone,
         );
@@ -800,11 +964,18 @@ function BlockForm({ desk, now, onDone }: { desk: Desk; now: number; onDone: () 
     >
       <div className="flex flex-col gap-0.5">
         <p className="text-base font-extrabold text-navy">Block time</p>
-        <p className="text-sm text-muted">Customers can&apos;t book the vehicle during this time.</p>
+        <p className="text-sm text-muted">
+          Customers can&apos;t book the vehicle during this time.
+        </p>
       </div>
+      <FormNote error={form.error} title="Can't block that time" />
       <label className="flex flex-col gap-1.5 text-sm font-semibold text-navy">
         Vehicle
-        <select className={inputClass} name="vehicleId" defaultValue={desk.vehicles[0]?.id}>
+        <select
+          className={inputClass}
+          name="vehicleId"
+          defaultValue={desk.vehicles[0]?.id}
+        >
           {desk.vehicles.map((vehicle) => (
             <option key={vehicle.id} value={vehicle.id}>
               {vehicle.brand} {vehicle.model} · {vehicle.registrationNumber}
@@ -840,11 +1011,15 @@ function BlockForm({ desk, now, onDone }: { desk: Desk; now: number; onDone: () 
         <button type="button" className={quietClass} onClick={onDone}>
           Cancel
         </button>
-        <button type="submit" className={buttonClass} disabled={form.pending} aria-busy={form.pending}>
+        <button
+          type="submit"
+          className={buttonClass}
+          disabled={form.pending}
+          aria-busy={form.pending}
+        >
           {form.pending ? "Blocking…" : "Block this time"}
         </button>
       </div>
-      <FormNote error={form.error} />
     </form>
   );
 }
@@ -852,7 +1027,8 @@ function BlockForm({ desk, now, onDone }: { desk: Desk; now: number; onDone: () 
 function Vehicles({ desk, cars }: { desk: Desk; cars: boolean }) {
   const [kind, setKind] = useState("all");
   const [editing, setEditing] = useState<string | null>(null);
-  const [adding, setAdding] = useState(desk.vehicles.length === 0);
+  const [adding, setAdding] = useState(false);
+  const edited = desk.vehicles.find((vehicle) => vehicle.id === editing);
   const [notice, setNotice] = useState("");
   const top = useRef<HTMLDivElement>(null);
   // The message stays a few seconds, then goes by itself.
@@ -871,20 +1047,26 @@ function Vehicles({ desk, cars }: { desk: Desk; cars: boolean }) {
     { id: "bike", label: "Bike" },
     { id: "scooter", label: "Scooty" },
   ];
-  const shown = kind === "all" ? desk.vehicles : desk.vehicles.filter((v) => v.type === kind);
+  const shown =
+    kind === "all" ? desk.vehicles : desk.vehicles.filter((v) => v.type === kind);
   return (
     <div id="vehicles" ref={top} className="flex scroll-mt-24 flex-col gap-4">
       {notice ? <SuccessNote message={notice} onClose={() => setNotice("")} /> : null}
-      {desk.shopStatus !== "approved" ? <ShopApprovalNote status={desk.shopStatus} /> : null}
+      {desk.shopStatus !== "approved" ? (
+        <ShopApprovalNote status={desk.shopStatus} />
+      ) : null}
       {desk.vehicles.length > 0 ? (
-      <FilterTabs
-        tabs={kinds.map((tab) => ({
-          ...tab,
-          count: tab.id === "all" ? desk.vehicles.length : desk.vehicles.filter((v) => v.type === tab.id).length,
-        }))}
-        value={kind}
-        onChange={setKind}
-      />
+        <FilterTabs
+          tabs={kinds.map((tab) => ({
+            ...tab,
+            count:
+              tab.id === "all"
+                ? desk.vehicles.length
+                : desk.vehicles.filter((v) => v.type === tab.id).length,
+          }))}
+          value={kind}
+          onChange={setKind}
+        />
       ) : null}
       {shown.length === 0 && desk.vehicles.length > 0 ? (
         <p className="rounded-2xl bg-mist px-4 py-6 text-center text-sm text-muted">
@@ -893,7 +1075,6 @@ function Vehicles({ desk, cars }: { desk: Desk; cars: boolean }) {
       ) : null}
       <ul className="flex flex-col gap-3">
         {shown.map((vehicle) => {
-          const open = editing === vehicle.id;
           return (
             <li
               key={vehicle.id}
@@ -905,34 +1086,27 @@ function Vehicles({ desk, cars }: { desk: Desk; cars: boolean }) {
                   <p className="truncate text-base font-bold text-navy">
                     {vehicle.brand} {vehicle.model}
                   </p>
-                  <p className="text-xs font-semibold text-muted">{vehicle.registrationNumber}</p>
+                  <p className="text-xs font-semibold text-muted">
+                    {vehicle.registrationNumber}
+                  </p>
                   <p className="text-base font-extrabold text-navy">
                     {formatPaise(vehicle.pricePerDayPaise)}
                     <span className="text-xs font-medium text-muted"> / day</span>
                   </p>
-                  <VehicleStatus vehicle={vehicle} shopApproved={desk.shopStatus === "approved"} />
+                  <VehicleStatus
+                    vehicle={vehicle}
+                    shopApproved={desk.shopStatus === "approved"}
+                  />
                 </div>
                 <button
                   type="button"
-                  onClick={() => setEditing(open ? null : vehicle.id)}
+                  onClick={() => setEditing(vehicle.id)}
+                  aria-label={`Edit ${vehicle.brand} ${vehicle.model}`}
                   className="shrink-0 rounded-lg border border-line px-3 py-1.5 text-sm font-semibold text-navy hover:bg-mist"
                 >
-                  {open ? "Close" : "Edit"}
+                  Edit
                 </button>
               </div>
-              {open ? (
-                <div className="border-t border-line p-4 sm:p-5">
-                  <VehicleForm
-                    vehicle={vehicle}
-                    pickups={desk.pickups}
-                    cars={cars}
-                    onSaved={(name) => {
-                      setEditing(null);
-                      done(`${name} is updated.`);
-                    }}
-                  />
-                </div>
-              ) : null}
             </li>
           );
         })}
@@ -946,8 +1120,8 @@ function Vehicles({ desk, cars }: { desk: Desk; cars: boolean }) {
             <span className="flex flex-1 flex-col gap-0.5">
               <span className="text-base font-bold text-navy">Add a pickup point</span>
               <span className="text-sm leading-6 text-muted">
-                Every vehicle belongs to the spot where customers collect it. Add your shop
-                first.
+                Every vehicle belongs to the spot where customers collect it. Add your
+                shop first.
               </span>
             </span>
             <Link
@@ -969,20 +1143,21 @@ function Vehicles({ desk, cars }: { desk: Desk; cars: boolean }) {
             </span>
           </li>
         </ol>
-      ) : adding ? (
-        <div className="rounded-[22px] border border-line bg-white p-4 shadow-[0_8px_28px_rgba(9,38,91,0.08)] sm:p-6">
-          <div className={`mb-3 items-center justify-between gap-3 ${desk.vehicles.length > 0 ? "flex" : "hidden"}`}>
-            <h3 className="text-lg font-extrabold text-navy">Add a vehicle</h3>
-            {desk.vehicles.length > 0 ? (
-              <button
-                type="button"
-                onClick={() => setAdding(false)}
-                className="rounded-lg border border-line px-3 py-1.5 text-sm font-semibold text-navy"
-              >
-                Cancel
-              </button>
-            ) : null}
-          </div>
+      ) : (
+        <>
+          {desk.vehicles.length === 0 ? (
+            <p className="rounded-2xl bg-mist px-4 py-6 text-center text-sm text-muted">
+              No vehicles yet. Add your first one and customers can book it.
+            </p>
+          ) : null}
+          <button type="button" onClick={() => setAdding(true)} className={buttonClass}>
+            <PlusGlyph />
+            Add new vehicle
+          </button>
+        </>
+      )}
+      {adding ? (
+        <Modal title="Add a vehicle" onClose={() => setAdding(false)}>
           <NewVehicle
             pickups={desk.pickups}
             cars={cars}
@@ -993,14 +1168,98 @@ function Vehicles({ desk, cars }: { desk: Desk; cars: boolean }) {
               done(`${name} is added.`);
             }}
           />
-        </div>
-      ) : (
-        <button type="button" onClick={() => setAdding(true)} className={buttonClass}>
-          <PlusGlyph />
-          Add new vehicle
-        </button>
-      )}
+        </Modal>
+      ) : null}
+      {edited ? (
+        <Modal
+          title={`Edit ${edited.brand} ${edited.model}`.trim()}
+          onClose={() => setEditing(null)}
+        >
+          <VehicleForm
+            vehicle={edited}
+            pickups={desk.pickups}
+            cars={cars}
+            onSaved={(name) => {
+              setEditing(null);
+              done(`${name} is updated.`);
+            }}
+          />
+        </Modal>
+      ) : null}
     </div>
+  );
+}
+
+/**
+ * A modal for a form: a bottom sheet on phones, a centred card on wider screens. It opens
+ * when it mounts; Escape, the close button or a press on the dimmed area closes it.
+ */
+function Modal({
+  title,
+  onClose,
+  children,
+}: {
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    if (dialog && !dialog.open) dialog.showModal();
+    // The page behind stays put while the modal is open.
+    const root = document.documentElement;
+    const before = root.style.overflow;
+    root.style.overflow = "hidden";
+    return () => {
+      root.style.overflow = before;
+    };
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      aria-label={title}
+      onClose={onClose}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) event.currentTarget.close();
+      }}
+      className="fixed inset-x-0 top-auto bottom-0 m-0 mx-auto max-h-[92dvh] w-full max-w-xl overflow-hidden rounded-t-[26px] bg-white text-navy backdrop:bg-navy/55 backdrop:backdrop-blur-[2px] md:inset-0 md:m-auto md:h-fit md:max-h-[88dvh] md:rounded-[26px] md:shadow-[0_30px_80px_-20px_rgba(9,38,91,0.45)]"
+    >
+      <div className="flex max-h-[92dvh] flex-col md:max-h-[88dvh]">
+        <div className="shrink-0 border-b border-line px-4 pt-2.5 pb-2 sm:px-6 md:pt-4">
+          <span
+            aria-hidden="true"
+            className="mx-auto mb-2.5 block h-1.5 w-11 rounded-full bg-line md:hidden"
+          />
+          <div className="flex items-center gap-2">
+            <h2 className="min-w-0 flex-1 truncate text-lg font-extrabold tracking-tight">
+              {title}
+            </h2>
+            <button
+              type="button"
+              aria-label="Close"
+              onClick={() => ref.current?.close()}
+              className="-mr-2 inline-flex size-11 items-center justify-center rounded-xl text-muted hover:bg-mist hover:text-navy"
+            >
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                className="size-5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2}
+                strokeLinecap="round"
+              >
+                <path d="M6 6l12 12M18 6 6 18" />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6">
+          {children}
+        </div>
+      </div>
+    </dialog>
   );
 }
 
@@ -1035,16 +1294,26 @@ function ShopApprovalNote({ status }: { status: Desk["shopStatus"] }) {
   );
 }
 
-function VehicleStatus({ vehicle, shopApproved }: { vehicle: DeskVehicle; shopApproved: boolean }) {
+function VehicleStatus({
+  vehicle,
+  shopApproved,
+}: {
+  vehicle: DeskVehicle;
+  shopApproved: boolean;
+}) {
+  // A vehicle that is live needs no badge; only flag the ones customers can't see.
   const [label, tone] = !vehicle.listed
     ? ["Hidden", "bg-mist text-muted"]
     : vehicle.status === "rejected" || vehicle.status === "inactive"
       ? ["Not shown", "bg-[#fff1f2] text-[#be123c]"]
       : shopApproved
-        ? ["Available", "bg-ok-soft text-ok"]
+        ? [null, ""]
         : ["Waiting for shop approval", "bg-[#fff4dc] text-[#b45309]"];
+  if (!label) return null;
   return (
-    <span className={`w-fit rounded-full px-2.5 py-0.5 text-[11px] font-bold ${tone}`}>{label}</span>
+    <span className={`w-fit rounded-full px-2.5 py-0.5 text-[11px] font-bold ${tone}`}>
+      {label}
+    </span>
   );
 }
 
@@ -1078,17 +1347,29 @@ function VehicleForm({
           async () => {
             const added = await publishPhotos(files, setStage);
             setStage("Saving changes…");
-            return saveVehicle({ id: vehicle.id, photos: [...saved, ...added], ...fields });
+            return saveVehicle({
+              id: vehicle.id,
+              photos: [...saved, ...added],
+              ...fields,
+            });
           },
           () => onSaved(`${fields.brand} ${fields.model}`.trim() || "The vehicle"),
         );
       }}
     >
-      <fieldset disabled={form.pending} className="flex min-w-0 flex-col gap-4 disabled:opacity-70">
+      <fieldset
+        disabled={form.pending}
+        className="flex min-w-0 flex-col gap-4 disabled:opacity-70"
+      >
         <PhotoPicker files={files} onFiles={setFiles} saved={saved} onSaved={setSaved} />
         <VehicleFields data={vehicle} pickups={pickups} cars={cars} />
       </fieldset>
-      <button type="submit" className={buttonClass} disabled={form.pending} aria-busy={form.pending}>
+      <button
+        type="submit"
+        className={buttonClass}
+        disabled={form.pending}
+        aria-busy={form.pending}
+      >
         {form.pending ? stage || "Saving changes…" : "Save changes"}
       </button>
       <FormNote error={form.error} title="Your changes were not saved" />
@@ -1125,12 +1406,27 @@ function PhotoPicker({
   return (
     <div className="flex flex-col gap-2">
       <p className="text-[11px] font-bold tracking-[0.08em] text-muted uppercase">
-        Photos <span className="font-semibold normal-case tracking-normal">· {total}/{MAX_PHOTOS}</span>
+        Photos{" "}
+        <span className="font-semibold normal-case tracking-normal">
+          · {total}/{MAX_PHOTOS}
+        </span>
       </p>
       <ul className="flex flex-wrap gap-2">
         {saved.map((key, index) => (
-          <li key={key} className={`${tile} flex items-center justify-center border border-line bg-mist`}>
-            <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6 text-blue" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round">
+          <li
+            key={key}
+            className={`${tile} flex items-center justify-center border border-line bg-mist`}
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              className="size-6 text-blue"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.9}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
               <rect x="3.5" y="5" width="17" height="14" rx="2" />
               <path d="m4 17 5-5 4 4 2-2 5 4" />
             </svg>
@@ -1145,7 +1441,10 @@ function PhotoPicker({
           </li>
         ))}
         {files.map((file, index) => (
-          <li key={`${file.name}-${file.size}-${index}`} className={`${tile} border border-line bg-mist`}>
+          <li
+            key={`${file.name}-${file.size}-${index}`}
+            className={`${tile} border border-line bg-mist`}
+          >
             {previews[index] ? (
               // A local preview of the chosen file; next/image cannot load blob URLs.
               // eslint-disable-next-line @next/next/no-img-element
@@ -1160,8 +1459,19 @@ function PhotoPicker({
         ))}
         {room > 0 ? (
           <li>
-            <label className={`${tile} flex cursor-pointer flex-col items-center justify-center gap-0.5 border-2 border-dashed border-sky-line bg-sky/40 text-blue hover:border-blue`}>
-              <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+            <label
+              className={`${tile} flex cursor-pointer flex-col items-center justify-center gap-0.5 border-2 border-dashed border-sky-line bg-sky/40 text-blue hover:border-blue`}
+            >
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                className="size-5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
                 <path d="M12 5v14M5 12h14" />
               </svg>
               <span className="text-[11px] font-bold">Add</span>
@@ -1200,7 +1510,15 @@ function RemoveButton({ label, onClick }: { label: string; onClick: () => void }
       onClick={onClick}
       className="absolute top-1 right-1 flex size-5 items-center justify-center rounded-full bg-white/95 text-navy shadow-[0_2px_6px_rgba(9,38,91,0.3)] hover:text-[#be123c]"
     >
-      <svg aria-hidden="true" viewBox="0 0 24 24" className="size-3" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round">
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        className="size-3"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={2.2}
+        strokeLinecap="round"
+      >
         <path d="M6 6l12 12M18 6 6 18" />
       </svg>
     </button>
@@ -1283,11 +1601,19 @@ function NewVehicle({
         );
       }}
     >
-      <fieldset disabled={form.pending} className="flex min-w-0 flex-col gap-3 disabled:opacity-70">
+      <fieldset
+        disabled={form.pending}
+        className="flex min-w-0 flex-col gap-3 disabled:opacity-70"
+      >
         <PhotoPicker files={files} onFiles={setFiles} />
         <VehicleFields data={blank} pickups={pickups} cars={cars} />
       </fieldset>
-      <button type="submit" className={buttonClass} disabled={form.pending} aria-busy={form.pending}>
+      <button
+        type="submit"
+        className={buttonClass}
+        disabled={form.pending}
+        aria-busy={form.pending}
+      >
         {form.pending ? stage || "Adding the vehicle…" : "Add vehicle"}
       </button>
       <FormNote error={form.error} title="The vehicle was not added" />
@@ -1295,7 +1621,7 @@ function NewVehicle({
   );
 }
 
-/** A suggested deposit per type. The dealer can change it. */
+/** A suggested advance per type, part of the rent. The dealer can change it. */
 const DEPOSITS: Record<string, number> = { scooter: 1000, bike: 2000, car: 5000 };
 
 /** A late hour costs this much unless the shop sets its own. */
@@ -1308,7 +1634,15 @@ const money = (n: number) => String(Math.round(n * 100) / 100);
  * for anything missing. A saved vehicle whose brand or model is not listed opens on "Other"
  * with its text, so editing never loses it.
  */
-function BrandModel({ kind, brand, model }: { kind: string; brand: string; model: string }) {
+function BrandModel({
+  kind,
+  brand,
+  model,
+}: {
+  kind: string;
+  brand: string;
+  model: string;
+}) {
   const brands = brandsFor(kind);
   const knownBrand = brands.includes(brand);
   const [brandChoice, setBrandChoice] = useState(knownBrand ? brand : brand ? OTHER : "");
@@ -1444,7 +1778,9 @@ function VehicleFields({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
-        <p className="text-[11px] font-bold tracking-[0.08em] text-muted uppercase">Type</p>
+        <p className="text-[11px] font-bold tracking-[0.08em] text-muted uppercase">
+          Type
+        </p>
         <div role="radiogroup" className="grid grid-cols-3 gap-1 rounded-xl bg-mist p-1">
           {types.map((option) => (
             <label
@@ -1469,7 +1805,9 @@ function VehicleFields({
       </div>
 
       <div className="flex flex-col gap-2">
-        <p className="text-[11px] font-bold tracking-[0.08em] text-muted uppercase">Details</p>
+        <p className="text-[11px] font-bold tracking-[0.08em] text-muted uppercase">
+          Details
+        </p>
         <div className="grid grid-cols-2 gap-2">
           <BrandModel key={type} kind={type} brand={data.brand} model={data.model} />
           <input
@@ -1496,7 +1834,8 @@ function VehicleFields({
           ) : (
             <p className="col-span-2 flex items-center gap-1.5 text-xs text-muted">
               <PinGlyph className="size-3.5" />
-              Pickup at <span className="font-semibold text-navy">{pickups[0]?.name ?? "—"}</span>
+              Pickup at{" "}
+              <span className="font-semibold text-navy">{pickups[0]?.name ?? "—"}</span>
               <input type="hidden" name="pickupPointId" value={pickups[0]?.id ?? ""} />
             </p>
           )}
@@ -1504,7 +1843,9 @@ function VehicleFields({
       </div>
 
       <div className="flex flex-col gap-2">
-        <p className="text-[11px] font-bold tracking-[0.08em] text-muted uppercase">Rent and deposit</p>
+        <p className="text-[11px] font-bold tracking-[0.08em] text-muted uppercase">
+          Rent and advance
+        </p>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           <PriceBox label="Per day">
             <input
@@ -1528,9 +1869,11 @@ function VehicleFields({
               aria-label="Rent for a half day of 12 hours, in rupees"
               className={priceBox}
             />
-            {halfDay ? null : <input type="hidden" name="halfDay" value={halfSuggested} />}
+            {halfDay ? null : (
+              <input type="hidden" name="halfDay" value={halfSuggested} />
+            )}
           </PriceBox>
-          <PriceBox label="Deposit">
+          <PriceBox label="Advance">
             <input
               name="deposit"
               inputMode="decimal"
@@ -1539,13 +1882,14 @@ function VehicleFields({
                 setDepositTouched(true);
                 setDeposit(event.target.value);
               }}
-              aria-label="Refundable deposit in rupees"
+              aria-label="Advance in rupees, part of the rent and not refundable"
               className={priceBox}
             />
           </PriceBox>
         </div>
         <p className="text-xs text-muted">
-          A trip is charged by whole days and half days. Over 12 hours counts as a full day.
+          A trip is charged by whole days and half days. Over 12 hours counts as a full
+          day. The advance holds the vehicle: it is part of the rent and is not refunded.
         </p>
         <details className="group mt-1">
           <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 [&::-webkit-details-marker]:hidden">
@@ -1558,7 +1902,16 @@ function VehicleFields({
               </span>
             ))}
             <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-line bg-sky px-3 py-1.5 text-[max(0.8125rem,12px)] font-bold text-blue">
-              <svg aria-hidden="true" viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                className="size-3.5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2.2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
                 <path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16Z" />
               </svg>
               <span className="group-open:hidden">Edit rates</span>
@@ -1578,7 +1931,11 @@ function VehicleFields({
             </label>
             <label className="flex min-w-0 flex-col gap-1 text-xs font-semibold text-muted">
               Fuel
-              <select name="fuelRule" value={fuel} onChange={(event) => setFuel(event.target.value)}>
+              <select
+                name="fuelRule"
+                value={fuel}
+                onChange={(event) => setFuel(event.target.value)}
+              >
                 <option value="full_to_full">Full tank</option>
                 <option value="same_level">Same level</option>
               </select>
@@ -1610,9 +1967,7 @@ function Pickups({ desk }: { desk: Desk }) {
     <div id="pickups" className="flex flex-col gap-4">
       {count > 0 ? (
         <>
-          <p className="text-sm font-bold text-muted">
-            Saved ({count})
-          </p>
+          <p className="text-sm font-bold text-muted">Saved ({count})</p>
           <ul className="flex flex-col gap-3">
             {desk.pickups.map((point) => (
               <li key={point.id}>
@@ -1645,7 +2000,15 @@ function Pickups({ desk }: { desk: Desk }) {
           <details className="group rounded-[20px] border border-dashed border-sky-line bg-white/60 open:border-solid open:border-line open:bg-white open:shadow-[0_8px_28px_rgba(9,38,91,0.08)]">
             <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-[20px] px-4 py-3 text-blue [&::-webkit-details-marker]:hidden">
               <span className="flex size-9 items-center justify-center rounded-xl bg-blue text-white">
-                <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round">
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  className="size-5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2.2}
+                  strokeLinecap="round"
+                >
                   <path d="M12 5v14M5 12h14" />
                 </svg>
               </span>
@@ -1663,7 +2026,9 @@ function Pickups({ desk }: { desk: Desk }) {
               <PinGlyph className="size-5" />
             </span>
             <div className="flex flex-col">
-              <h2 className="text-lg font-extrabold text-navy">Add your first pickup point</h2>
+              <h2 className="text-lg font-extrabold text-navy">
+                Add your first pickup point
+              </h2>
               <p className="text-sm text-muted">Needed before you can list a vehicle.</p>
             </div>
           </div>
@@ -1675,18 +2040,31 @@ function Pickups({ desk }: { desk: Desk }) {
 }
 
 function hoursSummary(point: DeskPoint): string {
-  const open = point.openingHours.find((hour) => !hour.closed && hour.opens && hour.closes);
+  const open = point.openingHours.find(
+    (hour) => !hour.closed && hour.opens && hour.closes,
+  );
   const closed = point.openingHours
     .filter((hour) => hour.closed)
     .map((hour) => days[hour.day])
     .filter(Boolean);
   const hours = open ? `${open.opens}–${open.closes}` : "Hours not set";
-  return closed.length ? `${hours} · Closed ${closed.join(", ")}` : `${hours} · Open every day`;
+  return closed.length
+    ? `${hours} · Closed ${closed.join(", ")}`
+    : `${hours} · Open every day`;
 }
 
 function PinGlyph({ className }: { className: string }) {
   return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.9}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <path d="M12 21s-6.5-5.7-6.5-11a6.5 6.5 0 0 1 13 0c0 5.3-6.5 11-6.5 11z" />
       <circle cx="12" cy="10" r="2.2" />
     </svg>
@@ -1728,6 +2106,10 @@ function PickupForm({ point }: { point?: DeskPoint }) {
             opens: String(data.get("opens") ?? ""),
             closes: String(data.get("closes") ?? ""),
             closedDays,
+            rules: String(data.get("rules") ?? "")
+              .split("\n")
+              .map((line) => line.trim())
+              .filter((line) => line.length > 0),
           }),
         );
       }}
@@ -1765,11 +2147,21 @@ function PickupForm({ point }: { point?: DeskPoint }) {
         <div className="grid grid-cols-2 gap-3 sm:max-w-sm">
           <label className="flex flex-col gap-1.5 text-xs font-semibold text-muted">
             Opens
-            <input type="time" name="opens" defaultValue={open?.opens ?? "09:00"} required />
+            <input
+              type="time"
+              name="opens"
+              defaultValue={open?.opens ?? "09:00"}
+              required
+            />
           </label>
           <label className="flex flex-col gap-1.5 text-xs font-semibold text-muted">
             Closes
-            <input type="time" name="closes" defaultValue={open?.closes ?? "18:00"} required />
+            <input
+              type="time"
+              name="closes"
+              defaultValue={open?.closes ?? "18:00"}
+              required
+            />
           </label>
         </div>
         <div className="flex flex-col gap-2">
@@ -1795,6 +2187,23 @@ function PickupForm({ point }: { point?: DeskPoint }) {
           </div>
         </div>
       </fieldset>
+
+      <label className={fieldLabel}>
+        Ride rules (terms and conditions)
+        <span className="text-xs font-normal text-muted">
+          One rule per line, up to 12. Riders see these on every vehicle from this shop
+          before they book.
+        </span>
+        <textarea
+          name="rules"
+          rows={5}
+          defaultValue={(point?.rules ?? []).join("\n")}
+          placeholder={
+            "Bring your driving licence and a photo ID\nWear a helmet at all times\nAsk before riding outside the city"
+          }
+          className="min-h-32 resize-y"
+        />
+      </label>
 
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1830,7 +2239,8 @@ function PickupForm({ point }: { point?: DeskPoint }) {
         <button
           type="submit"
           className="inline-flex min-h-12 items-center justify-center rounded-xl bg-blue px-6 text-[0.9375rem] font-semibold text-white hover:bg-ink disabled:opacity-60"
-          disabled={form.pending} aria-busy={form.pending}
+          disabled={form.pending}
+          aria-busy={form.pending}
         >
           {form.pending ? "Saving…" : point ? "Save changes" : "Add pickup point"}
         </button>
@@ -1867,7 +2277,9 @@ function DocumentForm({ desk, rentalConsent }: { desk: Desk; rentalConsent: stri
   const askedPaper = query.get("paper");
   const askedVehicle = query.get("vehicle");
   const [type, setType] = useState(() =>
-    papers.some((item) => item.value === askedPaper) ? String(askedPaper) : "rental_licence",
+    papers.some((item) => item.value === askedPaper)
+      ? String(askedPaper)
+      : "rental_licence",
   );
   const [vehicleId, setVehicleId] = useState(() =>
     desk.vehicles.some((item) => item.id === askedVehicle)
@@ -1876,7 +2288,8 @@ function DocumentForm({ desk, rentalConsent }: { desk: Desk; rentalConsent: stri
   );
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => {
-    if (askedPaper) formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (askedPaper)
+      formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [askedPaper]);
   return (
     <form
@@ -1964,7 +2377,12 @@ function DocumentForm({ desk, rentalConsent }: { desk: Desk; rentalConsent: stri
           {rentalConsent}
         </label>
       ) : null}
-      <button type="submit" className={buttonClass} disabled={form.pending} aria-busy={form.pending}>
+      <button
+        type="submit"
+        className={buttonClass}
+        disabled={form.pending}
+        aria-busy={form.pending}
+      >
         Upload document
       </button>
       <FormNote error={form.error} />
@@ -1988,9 +2406,11 @@ function Handovers({ desk }: { desk: Desk }) {
   return (
     <section id="handover" className="flex flex-col gap-5">
       <div className="flex flex-col gap-1">
-        <h2 className="text-xl font-extrabold tracking-tight text-navy">Hand over a vehicle</h2>
+        <h2 className="text-xl font-extrabold tracking-tight text-navy">
+          Hand over a vehicle
+        </h2>
         <p className="text-sm text-muted">
-          Check the customer, take photos, note the reading, and enter their pickup code.
+          Check the customer and enter their pickup code.
         </p>
       </div>
       {rows.map((booking) => {
@@ -2002,7 +2422,6 @@ function Handovers({ desk }: { desk: Desk }) {
             name={vehicleName(desk, booking.vehicleId)}
             type={vehicle?.type ?? "scooter"}
             plate={vehicle?.registrationNumber ?? ""}
-            photoMin={desk.handoverPhotoMin}
           />
         );
       })}
@@ -2010,11 +2429,17 @@ function Handovers({ desk }: { desk: Desk }) {
   );
 }
 
-const FUEL_LEVELS = ["Full", "3/4", "Half", "1/4", "Reserve"];
-/** The API takes up to 12 photos at handover and return. */
-const TRIP_PHOTO_MAX = 12;
-
-function StepTitle({ number, title, hint, done }: { number: number; title: string; hint?: string; done: boolean }) {
+function StepTitle({
+  number,
+  title,
+  hint,
+  done,
+}: {
+  number: number;
+  title: string;
+  hint?: string;
+  done: boolean;
+}) {
   return (
     <div className="flex items-start gap-3">
       <span
@@ -2024,7 +2449,15 @@ function StepTitle({ number, title, hint, done }: { number: number; title: strin
         aria-hidden="true"
       >
         {done ? (
-          <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">
+          <svg
+            viewBox="0 0 24 24"
+            className="size-4"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={3}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
             <path d="m5 12.5 4.5 4.5L19 7.5" />
           </svg>
         ) : (
@@ -2070,20 +2503,30 @@ function TripHeader({
           </p>
           <p className="flex items-center gap-1.5 text-sm text-navy">
             <CalendarGlyph />
-            Pickup {shortDay.format(new Date(booking.pickupAt))}, {clock.format(new Date(booking.pickupAt))} · Return{" "}
-            {shortDay.format(new Date(booking.returnAt))}, {clock.format(new Date(booking.returnAt))}
+            Pickup {shortDay.format(new Date(booking.pickupAt))},{" "}
+            {clock.format(new Date(booking.pickupAt))} · Return{" "}
+            {shortDay.format(new Date(booking.returnAt))},{" "}
+            {clock.format(new Date(booking.returnAt))}
           </p>
           {note}
         </div>
       </div>
-      <dl className={`grid gap-2 sm:shrink-0 ${money.length === 3 ? "grid-cols-3 sm:w-[21rem]" : "grid-cols-2 sm:w-[14rem]"}`}>
+      <dl
+        className={`grid gap-2 sm:shrink-0 ${money.length === 3 ? "grid-cols-3 sm:w-[21rem]" : "grid-cols-2 sm:w-[14rem]"}`}
+      >
         {money.map((item) => (
           <div
             key={item.label}
             className={`rounded-xl px-3 py-2 ${item.strong ? "bg-blue text-white" : "bg-white ring-1 ring-line"}`}
           >
-            <dt className={`text-[11px] font-semibold ${item.strong ? "text-white/80" : "text-muted"}`}>{item.label}</dt>
-            <dd className={`text-sm font-extrabold ${item.strong ? "" : "text-navy"}`}>{item.value}</dd>
+            <dt
+              className={`text-[11px] font-semibold ${item.strong ? "text-white/80" : "text-muted"}`}
+            >
+              {item.label}
+            </dt>
+            <dd className={`text-sm font-extrabold ${item.strong ? "" : "text-navy"}`}>
+              {item.value}
+            </dd>
           </div>
         ))}
       </dl>
@@ -2115,19 +2558,34 @@ function PhotoTiles({
   return (
     <ul className="flex flex-wrap gap-2 sm:ml-10">
       {files.map((file, index) => (
-        <li key={`${file.name}-${file.size}-${index}`} className="relative size-20 overflow-hidden rounded-xl border border-line bg-mist">
+        <li
+          key={`${file.name}-${file.size}-${index}`}
+          className="relative size-20 overflow-hidden rounded-xl border border-line bg-mist"
+        >
           {previews[index] ? (
             // A local preview of the chosen file; next/image cannot load blob URLs.
             // eslint-disable-next-line @next/next/no-img-element
             <img src={previews[index]} alt="" className="h-full w-full object-cover" />
           ) : null}
-          <RemoveButton label={`Remove photo ${index + 1}`} onClick={() => onFiles(files.filter((_, at) => at !== index))} />
+          <RemoveButton
+            label={`Remove photo ${index + 1}`}
+            onClick={() => onFiles(files.filter((_, at) => at !== index))}
+          />
         </li>
       ))}
       {room > 0 ? (
         <li>
           <label className="flex size-20 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-sky-line bg-sky/40 text-center text-blue hover:border-blue">
-            <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              className="size-6"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.9}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
               <path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2h6l1.5 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5Z" />
               <circle cx="12" cy="13" r="3.2" />
             </svg>
@@ -2151,101 +2609,37 @@ function PhotoTiles({
   );
 }
 
-/** Odometer in km and a fuel level picked with one tap. */
-function ReadingFields({
-  odometer,
-  onOdometer,
-  fuel,
-  onFuel,
-}: {
-  odometer: string;
-  onOdometer: (value: string) => void;
-  fuel: string;
-  onFuel: (value: string) => void;
-}) {
-  return (
-    <div className="grid gap-3 sm:ml-10 sm:grid-cols-[12rem_minmax(0,1fr)]">
-      <label className="flex flex-col gap-1.5 text-sm font-semibold text-navy">
-        Odometer
-        <span className="relative">
-          <input
-            className={`${inputClass} pr-12!`}
-            name="odometer"
-            inputMode="numeric"
-            placeholder="12450"
-            value={odometer}
-            onChange={(event) => onOdometer(event.target.value.replace(/\D/g, ""))}
-          />
-          <span className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-sm font-semibold text-muted">km</span>
-        </span>
-      </label>
-      <div className="flex flex-col gap-1.5">
-        <span className="text-sm font-semibold text-navy">Fuel</span>
-        <div role="radiogroup" aria-label="Fuel" className="grid grid-cols-5 gap-1.5 sm:flex sm:flex-wrap sm:gap-2">
-          {FUEL_LEVELS.map((level) => {
-            const on = fuel === level;
-            return (
-              <button
-                key={level}
-                type="button"
-                role="radio"
-                aria-checked={on}
-                onClick={() => onFuel(level)}
-                className={`inline-flex min-h-11 items-center justify-center rounded-xl! border px-1 text-[13px] font-semibold sm:px-3.5 sm:text-sm ${
-                  on ? "border-blue! bg-sky! text-blue!" : "border-line bg-white text-navy hover:border-sky-line"
-                }`}
-              >
-                {level}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function HandoverForm({
   booking,
   name,
   type,
   plate,
-  photoMin,
 }: {
   booking: DeskBooking;
   name: string;
   type: string;
   plate: string;
-  photoMin: number;
 }) {
   const form = useForm();
   const [checked, setChecked] = useState(false);
-  const [files, setFiles] = useState<File[]>([]);
-  const [odometer, setOdometer] = useState("");
-  const [fuel, setFuel] = useState("");
   const [code, setCode] = useState("");
-  const total = booking.partnerPayablePaise + booking.depositPaise;
-  const photosDone = files.length >= photoMin;
-  const readingDone = odometer.trim() !== "" && fuel.trim() !== "";
+  // The advance is part of the rent: at handover the shop collects the whole trip price.
+  const total = booking.partnerPayablePaise;
   const codeDone = /^\d{6}$/.test(code);
   return (
     <form
       className="overflow-hidden rounded-[22px] border border-line bg-white shadow-[0_8px_28px_rgba(9,38,91,0.06)]"
       onSubmit={(event) => {
         event.preventDefault();
-        if (!checked) return form.fail("Tick that you checked the customer's original driving licence");
-        if (!photosDone) return form.fail(`Add at least ${photoMin} photos of the vehicle`);
-        if (!/^\d+$/.test(odometer.trim())) return form.fail("Enter the odometer reading in kilometres");
-        if (!fuel.trim()) return form.fail("Choose the fuel level");
-        if (!codeDone) return form.fail("Enter the 6-digit pickup code from the customer");
+        if (!checked)
+          return form.fail(
+            "Tick that you checked the customer's original driving licence",
+          );
+        if (!codeDone)
+          return form.fail("Enter the 6-digit pickup code from the customer");
         void form.run(async () => {
-          const photoKeys = [];
-          for (const file of files) photoKeys.push(await putPrivate(file));
           return handOver({
             bookingId: booking.id,
-            photoKeys,
-            odometerKm: Number(odometer),
-            fuelNote: fuel.trim(),
             balancePaise: booking.partnerPayablePaise,
             depositPaise: booking.depositPaise,
             otp: code,
@@ -2259,18 +2653,27 @@ function HandoverForm({
         type={type}
         plate={plate}
         money={[
-          { label: "Rent", value: formatPaise(booking.partnerPayablePaise) },
-          { label: "Deposit", value: formatPaise(booking.depositPaise) },
-          { label: "Collect", value: formatPaise(total), strong: true },
+          { label: "Advance (in rent)", value: formatPaise(booking.depositPaise) },
+          { label: "Collect all", value: formatPaise(total), strong: true },
         ]}
       />
 
-      <fieldset disabled={form.pending} className="flex min-w-0 flex-col divide-y divide-line">
+      <fieldset
+        disabled={form.pending}
+        className="flex min-w-0 flex-col divide-y divide-line"
+      >
         <div className="flex flex-col gap-3 p-4 sm:p-5">
-          <StepTitle number={1} title="Check the customer" hint="Match the original driving licence with the person." done={checked} />
+          <StepTitle
+            number={1}
+            title="Check the customer"
+            hint="Match the original driving licence with the person."
+            done={checked}
+          />
           <label
             className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-3.5 text-[0.9375rem] font-semibold sm:ml-10 ${
-              checked ? "border-ok bg-ok-soft text-ok" : "border-line bg-white text-navy hover:border-sky-line"
+              checked
+                ? "border-ok bg-ok-soft text-ok"
+                : "border-line bg-white text-navy hover:border-sky-line"
             }`}
           >
             <input
@@ -2286,21 +2689,6 @@ function HandoverForm({
         <div className="flex flex-col gap-3 p-4 sm:p-5">
           <StepTitle
             number={2}
-            title="Photos of the vehicle"
-            hint={`At least ${photoMin}: front, back, both sides. ${files.length} added.`}
-            done={photosDone}
-          />
-          <PhotoTiles files={files} onFiles={setFiles} max={TRIP_PHOTO_MAX} />
-        </div>
-
-        <div className="flex flex-col gap-3 p-4 sm:p-5">
-          <StepTitle number={3} title="Reading at pickup" hint="So the return can be compared." done={readingDone} />
-          <ReadingFields odometer={odometer} onOdometer={setOdometer} fuel={fuel} onFuel={setFuel} />
-        </div>
-
-        <div className="flex flex-col gap-3 p-4 sm:p-5">
-          <StepTitle
-            number={4}
             title="Pickup code"
             hint="The customer sees a 6-digit code on their booking. Ask them for it."
             done={codeDone}
@@ -2314,16 +2702,24 @@ function HandoverForm({
             placeholder="••••••"
             aria-label="Pickup code from the customer"
             value={code}
-            onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
+            onChange={(event) =>
+              setCode(event.target.value.replace(/\D/g, "").slice(0, 6))
+            }
           />
         </div>
       </fieldset>
 
       <footer className="flex flex-col gap-3 border-t border-line bg-[#fafcff] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <p className="text-sm text-muted">
-          Collect <span className="font-bold text-navy">{formatPaise(total)}</span> before you hand over the keys.
+          Collect <span className="font-bold text-navy">{formatPaise(total)}</span> before
+          you hand over the keys.
         </p>
-        <button type="submit" className={`${buttonClass} max-sm:w-full sm:min-w-52`} disabled={form.pending} aria-busy={form.pending}>
+        <button
+          type="submit"
+          className={`${buttonClass} max-sm:w-full sm:min-w-52`}
+          disabled={form.pending}
+          aria-busy={form.pending}
+        >
           {form.pending ? "Handing over…" : "Hand over the vehicle"}
         </button>
       </footer>
@@ -2352,9 +2748,11 @@ function Returns({ desk, now }: { desk: Desk; now: number }) {
   return (
     <section id="returns" className="flex flex-col gap-5">
       <div className="flex flex-col gap-1">
-        <h2 className="text-xl font-extrabold tracking-tight text-navy">Take a vehicle back</h2>
+        <h2 className="text-xl font-extrabold tracking-tight text-navy">
+          Take a vehicle back
+        </h2>
         <p className="text-sm text-muted">
-          Take photos, note the reading, and add any damage. The customer then accepts or questions the bill.
+          Add any damage. The customer then accepts or questions the bill.
         </p>
       </div>
       {rows.map((booking) => {
@@ -2388,49 +2786,43 @@ function ReturnForm({
   now: number;
 }) {
   const form = useForm();
-  const [files, setFiles] = useState<File[]>([]);
-  const [odometer, setOdometer] = useState("");
-  const [fuel, setFuel] = useState("");
   const [damaged, setDamaged] = useState<boolean | null>(null);
   const [damage, setDamage] = useState("");
   const [amount, setAmount] = useState("");
   const [damagePhotos, setDamagePhotos] = useState<File[]>([]);
   const damagePaise = damaged ? (rupeesToPaise(amount) ?? 0) : 0;
-  const refund = Math.max(0, booking.depositPaise - damagePaise);
   const lateHours = Math.floor((now - Date.parse(booking.returnAt)) / 3_600_000);
-  const photosDone = files.length > 0;
-  const readingDone = odometer.trim() !== "" && fuel.trim() !== "";
   const damageDone =
     damaged === false ||
-    (damaged === true && damage.trim() !== "" && rupeesToPaise(amount) !== null && damagePhotos.length > 0);
+    (damaged === true &&
+      damage.trim() !== "" &&
+      rupeesToPaise(amount) !== null &&
+      damagePhotos.length > 0);
   return (
     <form
       className="overflow-hidden rounded-[22px] border border-line bg-white shadow-[0_8px_28px_rgba(9,38,91,0.06)]"
       onSubmit={(event) => {
         event.preventDefault();
-        if (!photosDone) return form.fail("Add photos of the vehicle as it came back");
-        if (!/^\d+$/.test(odometer.trim())) return form.fail("Enter the odometer reading in kilometres");
-        if (!fuel.trim()) return form.fail("Choose the fuel level");
         if (damaged === null) return form.fail("Say whether there is any damage");
         if (damaged) {
           if (!damage.trim()) return form.fail("Describe the damage");
-          if (rupeesToPaise(amount) === null) return form.fail("Enter the damage amount in rupees");
+          if (rupeesToPaise(amount) === null)
+            return form.fail("Enter the damage amount in rupees");
           if (damagePhotos.length === 0) return form.fail("Add a photo of the damage");
         }
         void form.run(async () => {
-          const photoKeys = [];
-          for (const file of files) photoKeys.push(await putPrivate(file));
           const claims = [];
           if (damaged) {
             const keys = [];
             for (const file of damagePhotos) keys.push(await putPrivate(file));
-            claims.push({ description: damage.trim(), amountPaise: rupeesToPaise(amount) ?? 0, photoKeys: keys });
+            claims.push({
+              description: damage.trim(),
+              amountPaise: rupeesToPaise(amount) ?? 0,
+              photoKeys: keys,
+            });
           }
           return recordReturn({
             bookingId: booking.id,
-            photoKeys,
-            odometerKm: Number(odometer),
-            fuelNote: fuel.trim(),
             damage: claims,
           });
         });
@@ -2448,31 +2840,25 @@ function ReturnForm({
             </p>
           ) : null
         }
-        money={[
-          { label: "Deposit held", value: formatPaise(booking.depositPaise) },
-          { label: "Give back", value: formatPaise(refund), strong: true },
-        ]}
+        money={[{ label: "Damage", value: formatPaise(damagePaise), strong: true }]}
       />
 
-      <fieldset disabled={form.pending} className="flex min-w-0 flex-col divide-y divide-line">
+      <fieldset
+        disabled={form.pending}
+        className="flex min-w-0 flex-col divide-y divide-line"
+      >
         <div className="flex flex-col gap-3 p-4 sm:p-5">
           <StepTitle
             number={1}
-            title="Photos of the vehicle"
-            hint={`Same angles as at pickup: front, back, both sides. ${files.length} added.`}
-            done={photosDone}
+            title="Any damage?"
+            hint="Only charge for damage you can show in a photo."
+            done={damageDone}
           />
-          <PhotoTiles files={files} onFiles={setFiles} max={TRIP_PHOTO_MAX} />
-        </div>
-
-        <div className="flex flex-col gap-3 p-4 sm:p-5">
-          <StepTitle number={2} title="Reading at return" hint="Compare it with the reading at pickup." done={readingDone} />
-          <ReadingFields odometer={odometer} onOdometer={setOdometer} fuel={fuel} onFuel={setFuel} />
-        </div>
-
-        <div className="flex flex-col gap-3 p-4 sm:p-5">
-          <StepTitle number={3} title="Any damage?" hint="Only charge for damage you can show in a photo." done={damageDone} />
-          <div role="radiogroup" aria-label="Any damage" className="grid grid-cols-2 gap-2 sm:ml-10 sm:max-w-md">
+          <div
+            role="radiogroup"
+            aria-label="Any damage"
+            className="grid grid-cols-2 gap-2 sm:ml-10 sm:max-w-md"
+          >
             {[
               { value: false, label: "No damage" },
               { value: true, label: "Add damage" },
@@ -2514,19 +2900,25 @@ function ReturnForm({
               <label className="flex max-w-[14rem] flex-col gap-1.5 text-sm font-semibold text-navy">
                 Charge for it
                 <span className="relative">
-                  <span className="pointer-events-none absolute top-1/2 left-3.5 z-10 -translate-y-1/2 text-sm font-semibold text-muted">₹</span>
+                  <span className="pointer-events-none absolute top-1/2 left-3.5 z-10 -translate-y-1/2 text-sm font-semibold text-muted">
+                    ₹
+                  </span>
                   <input
                     className={`${inputClass} pl-8!`}
                     name="damageAmount"
                     inputMode="decimal"
                     placeholder="500"
                     value={amount}
-                    onChange={(event) => setAmount(event.target.value.replace(/[^\d.]/g, ""))}
+                    onChange={(event) =>
+                      setAmount(event.target.value.replace(/[^\d.]/g, ""))
+                    }
                   />
                 </span>
               </label>
               <div className="flex flex-col gap-1.5">
-                <span className="text-sm font-semibold text-navy">Photo of the damage</span>
+                <span className="text-sm font-semibold text-navy">
+                  Photo of the damage
+                </span>
                 <div className="sm:[&>ul]:ml-0">
                   <PhotoTiles files={damagePhotos} onFiles={setDamagePhotos} max={4} />
                 </div>
@@ -2540,16 +2932,20 @@ function ReturnForm({
         <p className="text-sm text-muted">
           {damagePaise > 0 ? (
             <>
-              Keep <span className="font-bold text-[#be123c]">{formatPaise(Math.min(damagePaise, booking.depositPaise))}</span> for damage, give back{" "}
-              <span className="font-bold text-navy">{formatPaise(refund)}</span>.
+              Collect{" "}
+              <span className="font-bold text-[#be123c]">{formatPaise(damagePaise)}</span>{" "}
+              for damage.
             </>
           ) : (
-            <>
-              Give back the deposit of <span className="font-bold text-navy">{formatPaise(booking.depositPaise)}</span>.
-            </>
+            <>Nothing to give back. The advance was part of the rent.</>
           )}
         </p>
-        <button type="submit" className={`${buttonClass} max-sm:w-full sm:min-w-52`} disabled={form.pending} aria-busy={form.pending}>
+        <button
+          type="submit"
+          className={`${buttonClass} max-sm:w-full sm:min-w-52`}
+          disabled={form.pending}
+          aria-busy={form.pending}
+        >
           {form.pending ? "Saving the return…" : "Record the return"}
         </button>
       </footer>
@@ -2576,19 +2972,38 @@ function Earnings({ earnings }: { earnings: Desk["earnings"] }) {
             {formatPaise(earnings.completed.partnerPaise)}
           </p>
           <p className="text-sm text-white/75">
-            From {earnings.completed.trips} completed {earnings.completed.trips === 1 ? "trip" : "trips"}
+            From {earnings.completed.trips} completed{" "}
+            {earnings.completed.trips === 1 ? "trip" : "trips"}
           </p>
         </div>
       </div>
       <Meter
         rows={[
-          { label: "Completed", value: earnings.completed.partnerPaise, text: formatPaise(earnings.completed.partnerPaise) },
-          { label: "Open", value: earnings.open.partnerPaise, text: formatPaise(earnings.open.partnerPaise) },
+          {
+            label: "Completed",
+            value: earnings.completed.partnerPaise,
+            text: formatPaise(earnings.completed.partnerPaise),
+          },
+          {
+            label: "Open",
+            value: earnings.open.partnerPaise,
+            text: formatPaise(earnings.open.partnerPaise),
+          },
         ]}
       />
       <div className="grid gap-3 sm:grid-cols-2">
-        <Bucket title="Completed trips" text="Recorded for the shop." bucket={earnings.completed} partner />
-        <Bucket title="Open bookings" text="Locked on unfinished trips." bucket={earnings.open} partner />
+        <Bucket
+          title="Completed trips"
+          text="Recorded for the shop."
+          bucket={earnings.completed}
+          partner
+        />
+        <Bucket
+          title="Open bookings"
+          text="Locked on unfinished trips."
+          bucket={earnings.open}
+          partner
+        />
       </div>
     </div>
   );
@@ -2612,7 +3027,8 @@ function Bucket({
         {formatPaise(partner ? bucket.partnerPaise : bucket.commissionPaise)}
       </p>
       <p className="text-xs text-muted">
-        {bucket.trips} {bucket.trips === 1 ? "trip" : "trips"} · fee {formatPaise(bucket.commissionPaise)}
+        {bucket.trips} {bucket.trips === 1 ? "trip" : "trips"} · fee{" "}
+        {formatPaise(bucket.commissionPaise)}
       </p>
       <p className="text-xs text-muted">{text}</p>
     </div>
@@ -2623,7 +3039,8 @@ function Reviews({ desk }: { desk: Desk }) {
   const count = desk.reviews.length;
   const average = count ? desk.reviews.reduce((sum, r) => sum + r.rating, 0) / count : 0;
   const [filter, setFilter] = useState("all");
-  const shown = filter === "comments" ? desk.reviews.filter((r) => r.comment.trim()) : desk.reviews;
+  const shown =
+    filter === "comments" ? desk.reviews.filter((r) => r.comment.trim()) : desk.reviews;
   return (
     <div id="reviews" className="flex flex-col gap-4">
       <div className="grid gap-4 rounded-[22px] border border-line bg-white p-5 shadow-[0_8px_28px_rgba(9,38,91,0.06)] sm:grid-cols-[auto_1fr] sm:items-center sm:gap-8 sm:p-6">
@@ -2641,12 +3058,18 @@ function Reviews({ desk }: { desk: Desk }) {
             const n = desk.reviews.filter((r) => r.rating === star).length;
             const pct = count ? Math.round((n / count) * 100) : 0;
             return (
-              <li key={star} className="grid grid-cols-[2.5rem_1fr_2.5rem] items-center gap-2 text-sm">
+              <li
+                key={star}
+                className="grid grid-cols-[2.5rem_1fr_2.5rem] items-center gap-2 text-sm"
+              >
                 <span className="font-semibold text-navy">
                   {star} <span className="text-star">★</span>
                 </span>
                 <span className="h-2 rounded-full bg-mist">
-                  <span className="block h-2 rounded-full bg-star" style={{ width: `${pct}%` }} />
+                  <span
+                    className="block h-2 rounded-full bg-star"
+                    style={{ width: `${pct}%` }}
+                  />
                 </span>
                 <span className="text-right text-muted">{pct}%</span>
               </li>
@@ -2668,7 +3091,11 @@ function Reviews({ desk }: { desk: Desk }) {
           onChange={setFilter}
         />
       ) : (
-        <EmptyCard icon={<StarGlyph />} title="No reviews yet" text="Customers can review a trip after it is completed." />
+        <EmptyCard
+          icon={<StarGlyph />}
+          title="No reviews yet"
+          text="Customers can review a trip after it is completed."
+        />
       )}
       <ul className="flex flex-col gap-3">
         {shown.map((review, index) => (
@@ -2677,7 +3104,9 @@ function Reviews({ desk }: { desk: Desk }) {
             className="flex flex-col gap-2 rounded-2xl border border-line bg-white p-4 shadow-[0_4px_16px_rgba(9,38,91,0.05)]"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-bold text-navy">{vehicleName(desk, review.vehicleId)}</span>
+              <span className="text-sm font-bold text-navy">
+                {vehicleName(desk, review.vehicleId)}
+              </span>
               <Stars value={review.rating} />
             </div>
             {review.comment.trim() ? (
@@ -2713,7 +3142,14 @@ function Bookings({ desk }: { desk: Desk }) {
     ongoing: (b) => ["ON_TRIP", "RETURNED"].includes(b.status),
     completed: (b) => b.status === "COMPLETED",
     other: (b) =>
-      !["REQUESTED", "CONFIRMED", "PAYMENT_PENDING", "ON_TRIP", "RETURNED", "COMPLETED"].includes(b.status),
+      ![
+        "REQUESTED",
+        "CONFIRMED",
+        "PAYMENT_PENDING",
+        "ON_TRIP",
+        "RETURNED",
+        "COMPLETED",
+      ].includes(b.status),
   };
   const shown = desk.bookings
     .filter(groups[tab] ?? groups.all!)
@@ -2731,7 +3167,9 @@ function Bookings({ desk }: { desk: Desk }) {
   ].map((t) => ({ ...t, count: desk.bookings.filter(groups[t.id]!).length }));
   return (
     <div id="bookings" className="flex flex-col gap-4">
-      {desk.bookings.length > 0 ? <FilterTabs tabs={tabs} value={tab} onChange={setTab} /> : null}
+      {desk.bookings.length > 0 ? (
+        <FilterTabs tabs={tabs} value={tab} onChange={setTab} />
+      ) : null}
       {desk.bookings.length === 0 ? (
         <EmptyCard
           art="/art/pack/scooty-blue.webp"
@@ -2781,7 +3219,9 @@ function BookingRow({ desk, booking }: { desk: Desk; booking: DeskBooking }) {
         <VehicleThumb type={vehicle?.type ?? "scooter"} />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <div className="flex items-start justify-between gap-2">
-            <p className="truncate text-base font-bold text-navy">{vehicleName(desk, booking.vehicleId)}</p>
+            <p className="truncate text-base font-bold text-navy">
+              {vehicleName(desk, booking.vehicleId)}
+            </p>
             <StatusPill status={booking.status} />
           </div>
           <p className="text-xs font-semibold text-muted">{shortId(booking.id)}</p>
@@ -2825,17 +3265,24 @@ function StoreProfile({ desk }: { desk: Desk }) {
       label: "Reviews and ratings",
       note: `${desk.reviews.length} reviews`,
     },
-    { href: "/partner?view=settings", icon: <GearGlyph />, label: "Settings", note: "Account and deletion" },
+    {
+      href: "/partner?view=settings",
+      icon: <GearGlyph />,
+      label: "Settings",
+      note: "Account and deletion",
+    },
   ];
   return (
     <div className="flex flex-col gap-4">
       <div className="overflow-hidden rounded-[24px] border border-line bg-white shadow-[0_8px_28px_rgba(9,38,91,0.06)]">
-        <div className="h-28 bg-linear-to-br from-[#0b2a6b] via-[#0a4fd0] to-[#2d8cff] sm:h-36" />
+        <ShopCoverEditor currentUrl={desk.shopPhoto} shopName={desk.shopName} />
         <div className="relative flex flex-col gap-2 px-5 pt-11 pb-5">
           <span className="absolute -top-9 left-5 flex size-[4.5rem] items-center justify-center rounded-[22px] border-4 border-white bg-sky text-blue shadow-[0_10px_24px_rgba(9,38,91,0.18)]">
             <StoreGlyph />
           </span>
-          <p className="text-2xl font-extrabold tracking-tight text-navy">{desk.shopName}</p>
+          <p className="text-2xl font-extrabold tracking-tight text-navy">
+            {desk.shopName}
+          </p>
           <span
             className={`w-fit rounded-full px-2.5 py-1 text-xs font-bold ${
               approved ? "bg-ok-soft text-ok" : "bg-[#fff4dc] text-[#b45309]"
@@ -2855,8 +3302,13 @@ function StoreProfile({ desk }: { desk: Desk }) {
       <ul className="overflow-hidden rounded-[20px] border border-line bg-white shadow-[0_4px_16px_rgba(9,38,91,0.05)] md:hidden">
         {rows.map((row) => (
           <li key={row.href} className="border-b border-line last:border-0">
-            <Link href={row.href} className="flex min-h-16 items-center gap-3 px-4 hover:bg-mist">
-              <span className="flex size-10 items-center justify-center rounded-xl bg-sky text-blue">{row.icon}</span>
+            <Link
+              href={row.href}
+              className="flex min-h-16 items-center gap-3 px-4 hover:bg-mist"
+            >
+              <span className="flex size-10 items-center justify-center rounded-xl bg-sky text-blue">
+                {row.icon}
+              </span>
               <span className="flex flex-1 flex-col">
                 <span className="text-[0.9375rem] font-bold text-navy">{row.label}</span>
                 <span className="text-xs text-muted">{row.note}</span>
@@ -2866,6 +3318,138 @@ function StoreProfile({ desk }: { desk: Desk }) {
           </li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+function ShopCoverEditor({
+  currentUrl,
+  shopName,
+}: {
+  currentUrl: string;
+  shopName: string;
+}) {
+  const router = useRouter();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [editing, setEditing] = useState(false);
+  const [file, setFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState("");
+  const [pending, setPending] = useState(false);
+  const [stage, setStage] = useState("");
+  const [error, setError] = useState("");
+
+  useEffect(
+    () => () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    },
+    [previewUrl],
+  );
+
+  const source = previewUrl || currentUrl;
+
+  return (
+    <div className="relative h-32 overflow-hidden bg-linear-to-br from-[#0b2a6b] via-[#0a4fd0] to-[#2d8cff] sm:h-40">
+      {source ? (
+        <Image
+          src={source}
+          alt={`${shopName} shop`}
+          fill
+          unoptimized
+          sizes="(max-width: 768px) 100vw, 700px"
+          className="object-cover"
+        />
+      ) : null}
+      <div className="absolute inset-0 bg-linear-to-t from-[#051b3f]/45 via-transparent to-black/10" />
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/jpeg,image/png"
+        className="sr-only"
+        aria-label="Choose shop cover photo"
+        onChange={(event) => {
+          const picked = event.target.files?.[0] ?? null;
+          event.target.value = "";
+          if (!picked) return;
+          if (picked.type !== "image/jpeg" && picked.type !== "image/png") {
+            setError("Choose a JPEG or PNG photo");
+            return;
+          }
+          setError("");
+          setStage("");
+          setFile(picked);
+          setPreviewUrl(URL.createObjectURL(picked));
+          setEditing(true);
+        }}
+      />
+      <div className="absolute right-3 bottom-3 flex max-w-[calc(100%-1.5rem)] flex-col items-end gap-2">
+        {error ? (
+          <p
+            role="alert"
+            className="rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-danger shadow-lg"
+          >
+            {error}
+          </p>
+        ) : null}
+        {editing && file ? (
+          <div className="flex flex-wrap justify-end gap-2 rounded-xl bg-white/95 p-2 shadow-lg backdrop-blur">
+            <button
+              type="button"
+              disabled={pending}
+              className="min-h-9 rounded-lg px-3 text-sm font-semibold text-navy hover:bg-mist disabled:opacity-60"
+              onClick={() => {
+                setFile(null);
+                setPreviewUrl("");
+                setEditing(false);
+                setError("");
+                setStage("");
+              }}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={pending}
+              className="min-h-9 rounded-lg bg-blue px-3 text-sm font-bold text-white hover:bg-ink disabled:opacity-60"
+              onClick={() => {
+                setPending(true);
+                setError("");
+                void (async () => {
+                  try {
+                    const [photoKey] = await publishPhotos([file], setStage);
+                    if (!photoKey) throw new Error("The photo did not upload");
+                    setStage("Saving shop photo…");
+                    const result = await saveShopPhoto(photoKey);
+                    if (!result.ok) throw new Error(result.error);
+                    setStage("Photo updated");
+                    setEditing(false);
+                    router.refresh();
+                  } catch (reason) {
+                    setError(
+                      reason instanceof Error
+                        ? reason.message
+                        : "The photo could not be saved",
+                    );
+                  } finally {
+                    setPending(false);
+                  }
+                })();
+              }}
+            >
+              {pending ? stage || "Saving…" : "Save photo"}
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            disabled={pending}
+            className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/50 bg-white/95 px-3.5 text-sm font-bold text-navy shadow-lg backdrop-blur hover:bg-white disabled:opacity-60"
+            onClick={() => inputRef.current?.click()}
+          >
+            <CameraGlyph />
+            {currentUrl ? "Change photo" : "Add shop photo"}
+          </button>
+        )}
+      </div>
     </div>
   );
 }
@@ -2880,7 +3464,10 @@ function FilterTabs({
   onChange: (id: string) => void;
 }) {
   return (
-    <div role="tablist" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:-mx-1 sm:px-1 [&::-webkit-scrollbar]:hidden">
+    <div
+      role="tablist"
+      className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:-mx-1 sm:px-1 [&::-webkit-scrollbar]:hidden"
+    >
       {tabs.map((tab) => {
         const on = tab.id === value;
         return (
@@ -2898,7 +3485,9 @@ function FilterTabs({
           >
             {tab.label}
             {tab.count ? (
-              <span className={`text-xs font-bold ${on ? "text-blue" : "text-muted"}`}>{tab.count}</span>
+              <span className={`text-xs font-bold ${on ? "text-blue" : "text-muted"}`}>
+                {tab.count}
+              </span>
             ) : null}
           </button>
         );
@@ -2992,7 +3581,9 @@ const PILL: Record<string, string> = {
 function StatusPill({ status }: { status: string }) {
   const label = status === "ON_TRIP" ? "In progress" : (statusLabel[status] ?? status);
   return (
-    <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${PILL[status] ?? "bg-mist text-muted"}`}>
+    <span
+      className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${PILL[status] ?? "bg-mist text-muted"}`}
+    >
       {label}
     </span>
   );
@@ -3014,9 +3605,24 @@ function dayRange(from: string, to: string): string {
   return `${shortDay.format(new Date(from))} – ${shortDay.format(new Date(to))} (${span} ${span === 1 ? "day" : "days"})`;
 }
 
-function Glyph({ children, className = "size-4" }: { children: ReactNode; className?: string }) {
+function Glyph({
+  children,
+  className = "size-4",
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
   return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.9}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       {children}
     </svg>
   );
@@ -3048,6 +3654,12 @@ const StoreGlyph = () => (
 const PlusGlyph = () => (
   <Glyph className="size-5">
     <path d="M12 5v14M5 12h14" />
+  </Glyph>
+);
+const CameraGlyph = () => (
+  <Glyph className="size-4">
+    <path d="M4 8.5h3l1.5-2h7l1.5 2h3v10H4z" />
+    <circle cx="12" cy="13.5" r="3" />
   </Glyph>
 );
 
@@ -3084,7 +3696,14 @@ function useForm() {
 function FormNote({ error, title }: { error: string; title?: string }) {
   if (!error) return null;
   if (!title) {
-    return <p role="alert" className="rounded-xl bg-[#fff1f2] px-3 py-2 text-sm font-medium text-[#9f1239]">{error}</p>;
+    return (
+      <p
+        role="alert"
+        className="rounded-xl bg-[#fff1f2] px-3 py-2 text-sm font-medium text-[#9f1239]"
+      >
+        {error}
+      </p>
+    );
   }
   return (
     <div
@@ -3107,6 +3726,9 @@ function FormNote({ error, title }: { error: string; title?: string }) {
 function friendlyError(error: string): string {
   if (/registration number is already listed/i.test(error)) {
     return "This registration number is already on Dwijo. Check the number, or edit that vehicle in your list.";
+  }
+  if (/those dates are already taken/i.test(error)) {
+    return "That vehicle is already booked or blocked then. Pick another time window.";
   }
   if (/failed to fetch|network|request failed/i.test(error)) {
     return "We couldn't reach the server. Check your connection and try again. Nothing was saved.";
@@ -3153,7 +3775,11 @@ function fieldsFrom(data: FormData, fallback: DeskVehicle) {
     fuelRule: String(data.get("fuelRule") ?? fallback.fuelRule),
     day: String(data.get("day") ?? ""),
     // An empty half-day box sends the suggested price in a hidden field after it.
-    halfDay: data.getAll("halfDay").map(String).find((value) => value.trim() !== "") ?? "",
+    halfDay:
+      data
+        .getAll("halfDay")
+        .map(String)
+        .find((value) => value.trim() !== "") ?? "",
     deposit: String(data.get("deposit") ?? ""),
     lateFee: String(data.get("lateFee") ?? ""),
   };

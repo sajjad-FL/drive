@@ -62,7 +62,8 @@ describe("price quote", () => {
       quote.rentPaise - quote.bookingFeePaise + quote.deliveryFeePaise,
     );
     expect(quote.payNowPaise).toBe(quote.bookingFeePaise);
-    expect(quote.payAtPickupPaise).toBe(quote.partnerPayablePaise + quote.depositPaise);
+    // The advance is part of the rent, not added to what the shop collects.
+    expect(quote.payAtPickupPaise).toBe(quote.partnerPayablePaise);
     expect(quote.lines.every((line) => Number.isInteger(line.paise))).toBe(true);
 
     const waived = quotePrice({
@@ -308,7 +309,7 @@ describe("booking service", () => {
 
   it("shows a partner their own queue and hides another shop", async () => {
     const { service, store, customer, partner, settings } = ready();
-    const pickupAt = new Date("2026-12-06T04:30:00.000Z");
+    const pickupAt = new Date("2026-12-07T04:30:00.000Z");
     const created = await service.create(
       customer,
       {
@@ -352,7 +353,7 @@ describe("booking service", () => {
   it("shows an admin today's requests, settings, and coupons", async () => {
     const { service, customer, settings } = ready();
     const admin: Actor = { userId: "admin-1", role: "admin", phone: "+919100000009" };
-    const pickupAt = new Date("2026-12-06T03:30:00.000Z");
+    const pickupAt = new Date("2026-12-07T03:30:00.000Z");
     const later = new Date("2026-12-08T03:30:00.000Z");
     const created = await service.create(
       customer,

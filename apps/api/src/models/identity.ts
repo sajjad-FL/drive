@@ -1,5 +1,5 @@
 import { Schema, model, type InferSchemaType } from "mongoose";
-import { ROLES } from "@drivekhom/shared";
+import { photoKeySchema, ROLES } from "@drivekhom/shared";
 import { testDataFields, wholeNumber } from "./common.js";
 
 const USER_STATUSES = ["active", "suspended"] as const;
@@ -61,6 +61,16 @@ const partnerSchema = new Schema(
     },
     warningCount: { ...wholeNumber(true, 0), default: 0 },
     reviewReason: { type: String, trim: true, default: "" },
+    shopPhotoKey: {
+      type: String,
+      trim: true,
+      default: "",
+      validate: {
+        validator: (value: string) =>
+          value === "" || photoKeySchema.safeParse(value).success,
+        message: "Shop photo must be a stored public photo key",
+      },
+    },
     ...testDataFields,
   },
   { timestamps: true, collection: "partners" },
