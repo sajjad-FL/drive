@@ -120,7 +120,7 @@ export async function TownFleet({
       </div>
       <div className="grid gap-4 md:grid-cols-2">
         {vehicles.map((vehicle) => (
-          <ResultCard key={vehicle.id} vehicle={vehicle} dates={dates} town={town.name} />
+          <ResultCard key={vehicle.id} vehicle={vehicle} dates={dates} />
         ))}
       </div>
       <section className="flex flex-col gap-3">
