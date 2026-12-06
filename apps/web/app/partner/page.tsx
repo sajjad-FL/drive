@@ -14,6 +14,7 @@ import {
 } from "../../components/desk-frame";
 import { PartnerDesk } from "../../components/partner-desk";
 import { ShopDashboard } from "../../components/shop-dashboard";
+import { ShopWaiting } from "../../components/shop-waiting";
 import { signOut } from "../login/actions";
 import { authed } from "../../lib/authed";
 import {
@@ -135,6 +136,12 @@ async function Shop({ searchParams }: Pick<PageProps<"/partner">, "searchParams"
   // "Today's bookings" reads the clock, so this renders per request.
   await connection();
   const desk = result.ok ? readDesk(result.body) : null;
+  // Until an admin approves the shop, the desk is closed: show where the request stands.
+  if (desk && desk.shopStatus !== "approved") {
+    return (
+      <ShopWaiting shopName={desk.shopName} status={desk.shopStatus} signOut={signOutRow} />
+    );
+  }
   const requests = desk
     ? desk.bookings.filter((booking) => booking.status === "REQUESTED").length
     : 0;

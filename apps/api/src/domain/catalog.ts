@@ -14,6 +14,8 @@ import type {
   DocumentRecordView,
   PartnerRecord,
   PickupRecord,
+  ShopPaper,
+  ShopPapers,
   VehicleRecord,
 } from "./catalog-store.js";
 
@@ -51,7 +53,11 @@ export type DocumentInput = {
 export function createCatalogService(stores: CatalogStores) {
   return {
     stores,
-    async registerPartner(actor: Actor, shopName: string): Promise<PartnerRecord> {
+    async registerPartner(
+      actor: Actor,
+      shopName: string,
+      papers?: ShopPapers,
+    ): Promise<PartnerRecord> {
       const existing = await stores.partners.findByUserId(actor.userId);
       if (existing) throw new HttpError(409, "This account is already a partner");
       if (actor.role !== "customer") throw new HttpError(403, "Forbidden");
@@ -63,6 +69,7 @@ export function createCatalogService(stores: CatalogStores) {
         verificationStatus: "pending",
         reviewReason: "",
         warningCount: 0,
+        ...(papers ?? {}),
       });
       await stores.users.setRole(actor.userId, "partner");
       return partner;
@@ -72,7 +79,7 @@ export function createCatalogService(stores: CatalogStores) {
       actor: Actor,
       input: Omit<PickupRecord, "id" | "partnerId">,
     ): Promise<PickupRecord> {
-      const partner = await requirePartner(stores, actor);
+      const partner = await requireApprovedPartner(stores, actor);
       return stores.pickups.insert({ ...input, partnerId: partner.id });
     },
 
@@ -81,7 +88,7 @@ export function createCatalogService(stores: CatalogStores) {
       id: string,
       input: Omit<PickupRecord, "id" | "partnerId">,
     ): Promise<PickupRecord> {
-      const partner = await requirePartner(stores, actor);
+      const partner = await requireApprovedPartner(stores, actor);
       const point = await stores.pickups.findById(id);
       if (!point || point.partnerId !== partner.id) throw new HttpError(403, "Forbidden");
       await stores.pickups.update(id, input);
@@ -93,7 +100,7 @@ export function createCatalogService(stores: CatalogStores) {
       input: VehicleInput,
       carsEnabled: boolean,
     ): Promise<VehicleRecord> {
-      const partner = await requirePartner(stores, actor);
+      const partner = await requireApprovedPartner(stores, actor);
       assertVehicleType(input.type, carsEnabled);
       assertOwnPhotos(actor, input.photos);
       await assertOwnPickup(stores, partner.id, input.pickupPointId);
@@ -114,7 +121,7 @@ export function createCatalogService(stores: CatalogStores) {
       input: VehicleInput,
       carsEnabled: boolean,
     ): Promise<VehicleRecord> {
-      const partner = await requirePartner(stores, actor);
+      const partner = await requireApprovedPartner(stores, actor);
       const vehicle = await stores.vehicles.findById(id);
       if (!vehicle || vehicle.partnerId !== partner.id)
         throw new HttpError(403, "Forbidden");
@@ -139,7 +146,7 @@ export function createCatalogService(stores: CatalogStores) {
       to: Date,
       now: Date,
     ): Promise<BlockRecord> {
-      const partner = await requirePartner(stores, actor);
+      const partner = await requireApprovedPartner(stores, actor);
       const vehicle = await stores.vehicles.findById(vehicleId);
       if (!vehicle || vehicle.partnerId !== partner.id)
         throw new HttpError(403, "Forbidden");
@@ -151,7 +158,7 @@ export function createCatalogService(stores: CatalogStores) {
     },
 
     async removeBlock(actor: Actor, vehicleId: string, blockId: string): Promise<void> {
-      const partner = await requirePartner(stores, actor);
+      const partner = await requireApprovedPartner(stores, actor);
       const block = await stores.blocks.findById(blockId);
       if (!block || block.vehicleId !== vehicleId)
         throw new HttpError(404, "Block not found");
@@ -212,7 +219,7 @@ export function createCatalogService(stores: CatalogStores) {
       input: DocumentInput,
       now: Date,
     ): Promise<DocumentRecordView> {
-      const partner = await requirePartner(stores, actor);
+      const partner = await requireApprovedPartner(stores, actor);
       if (input.type === "rental_licence") {
         return saveDocument(stores, {
           ownerType: "partner",
@@ -283,6 +290,33 @@ export function createCatalogService(stores: CatalogStores) {
       });
     },
 
+    /** An admin opens one of a new dealer's sign-up papers. Every look is logged. */
+    async accessShopPaper(
+      actor: Actor,
+      partnerId: string,
+      paper: ShopPaper,
+      now: Date,
+    ): Promise<string> {
+      if (actor.role !== "admin") throw new HttpError(403, "Forbidden");
+      const partner = await stores.partners.findById(partnerId);
+      const key =
+        paper === "tradeLicence"
+          ? partner?.tradeLicenceKey
+          : paper === "aadhaar"
+            ? partner?.aadhaarKey
+            : partner?.gstKey;
+      if (!partner || !key) throw new HttpError(404, "Paper not found");
+      await stores.audits.insert({
+        actorId: actor.userId,
+        action: "document.access",
+        targetType: "partner",
+        targetId: partner.id,
+        at: now,
+        reason: `Admin review: ${paper}`,
+      });
+      return key;
+    },
+
     async accessDocument(actor: Actor, documentId: string, now: Date): Promise<string> {
       const document = await stores.documents.findById(documentId);
       if (!document) throw new HttpError(404, "Document not found");
@@ -302,6 +336,7 @@ export function createCatalogService(stores: CatalogStores) {
     },
 
     async shop(actor: Actor) {
+      // Reading the desk works while waiting, so the dealer can see where their shop stands.
       const partner = await requirePartner(stores, actor);
       const [vehicles, pickups] = await Promise.all([
         stores.vehicles.listForPartner(partner.id),
@@ -325,7 +360,7 @@ export function createCatalogService(stores: CatalogStores) {
     },
 
     async updateShopPhoto(actor: Actor, photoKey: string): Promise<void> {
-      const partner = await requirePartner(stores, actor);
+      const partner = await requireApprovedPartner(stores, actor);
       await stores.partners.setShopPhoto(partner.id, photoKey);
     },
 
@@ -348,6 +383,12 @@ export function createCatalogService(stores: CatalogStores) {
         partners: partners.map((partner) => ({
           id: partner.id,
           shopName: partner.shopName,
+          // Which papers were uploaded. The admin opens each one through a short-lived link.
+          papers: {
+            tradeLicence: Boolean(partner.tradeLicenceKey),
+            aadhaar: Boolean(partner.aadhaarKey),
+            gst: Boolean(partner.gstKey),
+          },
         })),
         documents: documents.map((document) => ({
           id: document.id,
@@ -559,6 +600,21 @@ async function requirePartner(
   if (actor.role !== "partner") throw new HttpError(403, "Forbidden");
   const partner = await stores.partners.findByUserId(actor.userId);
   if (!partner || partner.userId !== actor.userId) throw new HttpError(403, "Forbidden");
+  return partner;
+}
+
+/** Changes to a shop wait until an admin has approved it. */
+async function requireApprovedPartner(
+  stores: CatalogStores,
+  actor: Actor,
+): Promise<PartnerRecord> {
+  const partner = await requirePartner(stores, actor);
+  if (partner.verificationStatus === "pending") {
+    throw new HttpError(403, "Your shop is waiting for approval");
+  }
+  if (partner.verificationStatus !== "approved") {
+    throw new HttpError(403, "Your shop is not approved");
+  }
   return partner;
 }
 

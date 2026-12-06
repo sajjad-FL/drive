@@ -1,5 +1,10 @@
 export type QueueUser = { id: string; name: string; phone: string; role: string };
-export type QueuePartner = { id: string; shopName: string };
+export type QueuePartner = {
+  id: string;
+  shopName: string;
+  /** Which sign-up papers came in. Each opens through /admin/papers/<id>/<paper>. */
+  papers: { tradeLicence: boolean; aadhaar: boolean; gst: boolean };
+};
 export type QueueDocument = {
   id: string;
   type: string;
@@ -188,7 +193,16 @@ function readPartner(value: unknown): QueuePartner | null {
   ) {
     return null;
   }
-  return { id: value.id, shopName: value.shopName };
+  const papers = isRecord(value.papers) ? value.papers : {};
+  return {
+    id: value.id,
+    shopName: value.shopName,
+    papers: {
+      tradeLicence: papers.tradeLicence === true,
+      aadhaar: papers.aadhaar === true,
+      gst: papers.gst === true,
+    },
+  };
 }
 
 function readDocument(value: unknown): QueueDocument | null {

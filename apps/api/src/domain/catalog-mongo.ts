@@ -325,6 +325,9 @@ function partnerFrom(doc: {
   reviewReason?: string;
   warningCount?: number;
   shopPhotoKey?: string;
+  tradeLicenceKey?: string;
+  aadhaarKey?: string;
+  gstKey?: string;
 }): PartnerRecord {
   return {
     id: String(doc._id),
@@ -334,6 +337,9 @@ function partnerFrom(doc: {
     reviewReason: doc.reviewReason ?? "",
     warningCount: doc.warningCount ?? 0,
     shopPhotoKey: doc.shopPhotoKey ?? "",
+    tradeLicenceKey: doc.tradeLicenceKey ?? "",
+    aadhaarKey: doc.aadhaarKey ?? "",
+    gstKey: doc.gstKey ?? "",
   };
 }
 

@@ -70,7 +70,7 @@ export function authRouter(env: Env, auth: AuthService, tokens: PushTokens): Rou
 
   router.post("/auth/password", otpIpLimit, async (req, res) => {
     const body = parseBody(passwordSignInSchema, req.body);
-    const result = await auth.signIn(body.phone, body.password, body.totp);
+    const result = await auth.signIn(body.phone, body.password);
     sendResult(res, body.client, result);
   });
 

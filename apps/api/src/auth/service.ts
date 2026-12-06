@@ -118,9 +118,8 @@ export class AuthService {
     return { kind: "session", tokens: await this.issue(account), account };
   }
 
-  /** Phone and password. Admins still need their authenticator code after this. */
-  async signIn(phone: string, password: string, totp?: string): Promise<VerifyResult> {
-    const now = this.now();
+  /** Phone and password. Every role, admins included, gets a session straight away. */
+  async signIn(phone: string, password: string): Promise<VerifyResult> {
     const account = await this.stores.users.findByPhone(phone);
     const secret = account ? await this.stores.users.passwordOf(account.id) : null;
     if (!account || !secret) {
@@ -134,26 +133,7 @@ export class AuthService {
     if (account.status === "suspended") {
       throw new HttpError(403, "This account is suspended");
     }
-    if (account.role !== "admin") {
-      return { kind: "session", tokens: await this.issue(account), account };
-    }
-    // The authenticator step is tracked on a challenge record, as after a code.
-    const challenge: OtpRecord = {
-      id: randomUUID(),
-      phone,
-      codeHash: "",
-      salt: "",
-      expiresAt: now,
-      attempts: 0,
-      totpAttempts: 0,
-      consumedAt: now,
-      mfaJti: null,
-      mfaExpiresAt: null,
-      mfaUsedAt: null,
-      createdAt: now,
-    };
-    await this.stores.otp.insert(challenge);
-    return this.finishAdmin(account, challenge, totp, now);
+    return { kind: "session", tokens: await this.issue(account), account };
   }
 
   /** Forgot password: the texted code proves the phone, then the new password is set. */
@@ -163,7 +143,7 @@ export class AuthService {
     password: string,
   ): Promise<VerifyResult> {
     const now = this.now();
-    const taken = await this.claimCode(phone, code);
+    await this.claimCode(phone, code);
     const account = await this.stores.users.findByPhone(phone);
     if (!account) {
       throw new HttpError(404, "No account uses this phone number. Create one instead.");
@@ -177,10 +157,7 @@ export class AuthService {
     );
     // Sessions opened with the old password end.
     await this.stores.sessions.revokeUser(account.id, now);
-    if (account.role !== "admin") {
-      return { kind: "session", tokens: await this.issue(account), account };
-    }
-    return this.finishAdmin(account, taken, undefined, now);
+    return { kind: "session", tokens: await this.issue(account), account };
   }
 
   async verifyOtp(phone: string, code: string, totp?: string): Promise<VerifyResult> {

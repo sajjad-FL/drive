@@ -24,7 +24,20 @@ export type PartnerRecord = {
   reviewReason: string;
   warningCount: number;
   shopPhotoKey?: string;
+  /** Private file keys of the papers the dealer uploaded at sign-up, for the admin's check. */
+  tradeLicenceKey?: string;
+  aadhaarKey?: string;
+  gstKey?: string;
 };
+
+export type ShopPapers = {
+  tradeLicenceKey: string;
+  aadhaarKey: string;
+  gstKey?: string;
+};
+
+export const SHOP_PAPERS = ["tradeLicence", "aadhaar", "gst"] as const;
+export type ShopPaper = (typeof SHOP_PAPERS)[number];
 
 export type PickupRecord = {
   id: string;

@@ -5,6 +5,7 @@ import { PASSWORD_MIN } from "@drivekhom/shared";
 import { destination } from "../../lib/access";
 import {
   logout,
+  refreshSession,
   requestOtp,
   resetPassword,
   signInWithPassword,
@@ -13,6 +14,7 @@ import {
   verifyTotp,
   type LoginResult,
 } from "../../lib/api";
+import { authed } from "../../lib/authed";
 import type { ApiResult } from "../../lib/api";
 import { normalizePhone } from "../../lib/phone";
 import {
@@ -28,9 +30,12 @@ export type LoginState = {
   /**
    * form: the first screen. verify: the SMS code that proves a new account's phone.
    * reset: code and new password. totp: admin's second step.
+   * papers: a new dealer's account exists; the browser uploads the shop papers next.
    */
-  step: "form" | "verify" | "reset" | "totp";
+  step: "form" | "verify" | "reset" | "totp" | "papers";
   name: string;
+  /** Dealer sign-up only: the shop made right after the account. */
+  shopName: string;
   phone: string;
   /** Held from the sign-up form until the phone is verified, then dropped. */
   password: string;
@@ -50,12 +55,15 @@ export async function continueLogin(
   const step = previous.step;
   const next = read("next");
   const name = read("name").trim();
+  const dealer = mode === "signup" && next === "/partner";
+  const shopName = step === "form" ? read("shopName").trim() : previous.shopName;
   const entered = read("phone");
   const password = read("password");
   const kept: LoginState = { ...previous, name, phone: entered || previous.phone };
   const fail = (error: string, patch: Partial<LoginState> = {}): LoginState => ({
     ...previous,
     name,
+    shopName,
     phone: entered || previous.phone,
     error,
     ...patch,
@@ -89,6 +97,11 @@ export async function continueLogin(
     if (!/^\d{6}$/.test(code)) return { ...previous, error: "Enter the 6-digit code" };
     const created = await signUp(previous.name, previous.phone, previous.password, code);
     if (!created.ok) return { ...previous, error: created.error };
+    if (dealer && previous.shopName && created.data.kind === "session") {
+      // Signed in as the new account; the browser now uploads the papers and opens the shop.
+      await writeSession(created.data);
+      return { ...previous, step: "papers", password: "", error: "", devCode: "" };
+    }
     return finish(created, next, { ...previous, password: "" }, previous.phone);
   }
 
@@ -97,6 +110,8 @@ export async function continueLogin(
 
   if (mode === "signup") {
     if (name.length < 2) return fail("Enter your full name");
+    if (dealer && shopName.length < 2) return fail("Enter your shop name");
+    if (shopName.length > 80) return fail("Keep the shop name under 80 characters");
     if (password.length < PASSWORD_MIN) {
       return fail(`Use at least ${PASSWORD_MIN} characters for the password`);
     }
@@ -107,6 +122,7 @@ export async function continueLogin(
       ...previous,
       step: "verify",
       name,
+      shopName: dealer ? shopName : "",
       phone,
       password,
       error: "",
@@ -150,10 +166,38 @@ async function finish(
 ): Promise<LoginState> {
   if (!result.ok) return { ...previous, error: result.error };
   if (result.data.kind === "mfa") {
-    return { ...previous, step: "totp", phone, mfaToken: result.data.mfaToken, error: "" };
+    return {
+      ...previous,
+      step: "totp",
+      phone,
+      mfaToken: result.data.mfaToken,
+      error: "",
+    };
   }
   await writeSession(result.data);
   redirect(destination(result.data.user.role, next));
+}
+
+export type PaperFile = { fileKey: string; contentType: string };
+
+/**
+ * The new dealer's papers are uploaded: make the shop, then renew the session so it
+ * carries the dealer role, and open the shop page.
+ */
+export async function openShop(input: {
+  shopName: string;
+  tradeLicence: PaperFile;
+  aadhaar: PaperFile;
+  gst?: PaperFile;
+}): Promise<{ error: string }> {
+  const made = await authed("/partners", "POST", input);
+  if (!made.ok) return { error: made.error };
+  const refresh = await refreshCookie();
+  if (refresh) {
+    const renewed = await refreshSession(refresh, await requestOrigin());
+    if (renewed.ok) await writeSession(renewed.data);
+  }
+  redirect("/partner");
 }
 
 function readMode(value: string): LoginMode {
