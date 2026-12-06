@@ -20,7 +20,9 @@ export async function proxy(request: NextRequest) {
   const refresh = request.cookies.get("dk_refresh")?.value;
 
   if (path === "/login") {
-    if (session)
+    // Only page visits move a signed-in person on. Form posts from the page (a new
+    // dealer's paper uploads run right after sign-up) must reach it, or they break.
+    if (session && (request.method === "GET" || request.method === "HEAD"))
       return NextResponse.redirect(new URL(homeFor(session.role), request.url));
     return NextResponse.next();
   }

@@ -61,6 +61,10 @@ const partnerSchema = new Schema(
     },
     warningCount: { ...wholeNumber(true, 0), default: 0 },
     reviewReason: { type: String, trim: true, default: "" },
+    // Private storage keys of the papers uploaded at sign-up.
+    tradeLicenceKey: { type: String, trim: true, default: "" },
+    aadhaarKey: { type: String, trim: true, default: "" },
+    gstKey: { type: String, trim: true, default: "" },
     shopPhotoKey: {
       type: String,
       trim: true,

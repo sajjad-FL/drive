@@ -76,10 +76,29 @@ describe("partner catalogue", () => {
       reviewReason: "",
     });
     const catalog = createCatalogService(memory);
-    const partner = await catalog.registerPartner(customer(), "Rama Motors");
+    const partner = await catalog.registerPartner(customer(), "Rama Motors", {
+      tradeLicenceKey: "documents/customer-1/trade.jpg",
+      aadhaarKey: "documents/customer-1/aadhaar.jpg",
+    });
     const admin = { userId: "admin-1", role: "admin" as const, phone: "+919100000009" };
     const queue = await catalog.queue(admin);
     expect(queue.partners.map((row) => row.id)).toContain(partner.id);
+    // The queue says which papers came in; the files open only through the logged link.
+    expect(queue.partners.find((row) => row.id === partner.id)).toMatchObject({
+      papers: { tradeLicence: true, aadhaar: true, gst: false },
+    });
+    expect(JSON.stringify(queue)).not.toContain("documents/customer-1");
+    const now = new Date("2026-12-06T10:00:00.000Z");
+    expect(await catalog.accessShopPaper(admin, partner.id, "aadhaar", now)).toBe(
+      "documents/customer-1/aadhaar.jpg",
+    );
+    expect(memory.auditLog.at(-1)).toMatchObject({ action: "document.access", actorId: "admin-1" });
+    await expect(catalog.accessShopPaper(admin, partner.id, "gst", now)).rejects.toMatchObject({
+      statusCode: 404,
+    });
+    await expect(
+      catalog.accessShopPaper(customer(), partner.id, "aadhaar", now),
+    ).rejects.toMatchObject({ statusCode: 403 });
     expect(queue.users.map((row) => row.id)).toContain("customer-1");
     await expect(catalog.queue(customer())).rejects.toMatchObject({ statusCode: 403 });
   });
@@ -346,6 +365,35 @@ describe("admin review", () => {
       action: "document.access",
       actorId: "admin-1",
     });
+  });
+
+  it("lets a shop waiting for approval see its desk but change nothing", async () => {
+    const memory = new MemoryCatalog();
+    const waiting = partnerActor("waiting-user");
+    memory.addUser({
+      id: waiting.userId,
+      role: "partner",
+      verificationStatus: "pending",
+      reviewReason: "",
+    });
+    await memory.partners.insert({
+      userId: waiting.userId,
+      shopName: "New Wheels",
+      verificationStatus: "pending",
+      reviewReason: "",
+      warningCount: 0,
+    });
+    const catalog = createCatalogService(memory);
+    expect((await catalog.shop(waiting)).shopStatus).toBe("pending");
+    await expect(
+      catalog.addPickupPoint(waiting, {
+        name: "Shop",
+        address: "JD Road",
+        longitude: 90.27,
+        latitude: 26.4,
+        openingHours: [{ day: 1, closed: true }],
+      }),
+    ).rejects.toMatchObject({ statusCode: 403, message: "Your shop is waiting for approval" });
   });
 
   it("requires a sign-in before partner registration", async () => {

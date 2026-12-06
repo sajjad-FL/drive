@@ -9,7 +9,7 @@ import {
 } from "@drivekhom/shared";
 import type { Actor } from "../auth/service.js";
 import type { CatalogService } from "../domain/catalog.js";
-import type { OpeningHour } from "../domain/catalog-store.js";
+import { SHOP_PAPERS, type OpeningHour, type ShopPaper } from "../domain/catalog-store.js";
 import { createGuards } from "../http/guards.js";
 import { HttpError } from "../http/errors.js";
 import { refreshPublicCatalog } from "../http/refresh-catalog.js";
@@ -18,8 +18,15 @@ import { photoLinks } from "../storage/photos.js";
 import type { UploadService } from "../storage/uploads.js";
 import type { Env } from "../config/env.js";
 
+const paperFileSchema = z.object({
+  fileKey: z.string().min(1).max(200),
+  contentType: z.string().trim().min(1).max(100),
+});
 const shopSchema = z.object({
   shopName: z.string().trim().min(1).max(80),
+  tradeLicence: paperFileSchema,
+  aadhaar: paperFileSchema,
+  gst: paperFileSchema.optional(),
 });
 const hourSchema = z
   .object({
@@ -145,7 +152,17 @@ export function catalogRouter(
     guards.requireRole("customer"),
     async (req, res) => {
       const body = parse(shopSchema, req.body);
-      res.status(201).json(await catalog.registerPartner(actor(res), body.shopName));
+      const person = actor(res);
+      // Each paper must be this person's own upload, and really a photo or PDF.
+      for (const paper of [body.tradeLicence, body.aadhaar, body.gst]) {
+        if (paper) await uploads.assertDocument(person, paper.fileKey, paper.contentType);
+      }
+      const shop = await catalog.registerPartner(person, body.shopName, {
+        tradeLicenceKey: body.tradeLicence.fileKey,
+        aadhaarKey: body.aadhaar.fileKey,
+        ...(body.gst ? { gstKey: body.gst.fileKey } : {}),
+      });
+      res.status(201).json(shop);
     },
   );
 
@@ -281,6 +298,26 @@ export function catalogRouter(
     refreshPublicCatalog();
     res.json(photoLinks(env.PUBLIC_PHOTO_BASE_URL, body.photoKey));
   });
+
+  router.get(
+    "/admin/partners/:id/papers/:paper/url",
+    guards.requireAuth,
+    guards.requireRole("admin"),
+    async (req, res) => {
+      const paper = param(req.params.paper);
+      if (!(SHOP_PAPERS as readonly string[]).includes(paper)) {
+        throw new HttpError(404, "Paper not found");
+      }
+      const fileKey = await catalog.accessShopPaper(
+        actor(res),
+        param(req.params.id),
+        paper as ShopPaper,
+        new Date(),
+      );
+      const url = await uploads.presignPrivateGet(fileKey, env.PRESIGN_TTL_SECONDS);
+      res.json({ url, expiresIn: env.PRESIGN_TTL_SECONDS });
+    },
+  );
 
   router.get("/documents/:id/url", guards.requireAuth, async (req, res) => {
     const fileKey = await catalog.accessDocument(

@@ -165,6 +165,18 @@ function Queue({ desk }: { desk: AdminDesk }) {
           id={partner.id}
           title={partner.shopName}
           detail="New dealer"
+          papers={[
+            {
+              label: "Trade licence",
+              paper: "tradeLicence",
+              has: partner.papers.tradeLicence,
+            },
+            { label: "Aadhaar card", paper: "aadhaar", has: partner.papers.aadhaar },
+            { label: "GST certificate", paper: "gst", has: partner.papers.gst },
+          ].map((row) => ({
+            ...row,
+            href: `/admin/papers/${partner.id}/${row.paper}`,
+          }))}
         />
       ))}
     </section>
@@ -176,11 +188,13 @@ function ReviewCard({
   id,
   title,
   detail,
+  papers,
 }: {
   kind: string;
   id: string;
   title: string;
   detail: string;
+  papers?: { label: string; has: boolean; href: string }[];
 }) {
   const form = useForm();
   return (
@@ -208,6 +222,30 @@ function ReviewCard({
     >
       <h3 className="text-lg font-bold text-navy">{title}</h3>
       <p className="text-[0.9375rem] leading-7 text-navy">{detail}</p>
+      {papers?.length ? (
+        <ul className="grid gap-2 sm:grid-cols-3">
+          {papers.map((paper) => (
+            <li
+              key={paper.label}
+              className="flex items-center justify-between gap-2 rounded-xl border border-line bg-white px-3 py-2.5"
+            >
+              <span className="text-sm font-semibold text-navy">{paper.label}</span>
+              {paper.has ? (
+                <a
+                  href={paper.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="shrink-0 rounded-lg bg-sky px-2.5 py-1 text-xs font-bold text-blue hover:bg-blue hover:text-white"
+                >
+                  View
+                </a>
+              ) : (
+                <span className="shrink-0 text-xs font-medium text-muted">Not given</span>
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : null}
       <label className="flex flex-col gap-1.5 text-sm font-semibold text-navy">
         Reason
         <input className={inputClass} name="reason" />

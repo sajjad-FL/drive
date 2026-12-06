@@ -4,8 +4,10 @@ const otpSchema = new Schema(
   {
     _id: { type: String, required: true },
     phone: { type: String, required: true, match: /^\+[1-9]\d{7,14}$/ },
-    codeHash: { type: String, required: true },
-    salt: { type: String, required: true },
+    // Empty on an admin's password sign-in: that challenge only tracks the authenticator
+    // step and never had a texted code. "required" would reject the empty string.
+    codeHash: { type: String, default: "" },
+    salt: { type: String, default: "" },
     expiresAt: { type: Date, required: true },
     attempts: { type: Number, required: true, min: 0 },
     totpAttempts: { type: Number, required: true, min: 0 },

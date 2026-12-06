@@ -614,7 +614,7 @@ describe("password login", () => {
     expect(await stores.users.findByPhone(phone)).toBeNull();
   });
 
-  it("still asks an admin for the authenticator code after the password", async () => {
+  it("signs an admin straight in with the phone and password", async () => {
     const phone = "+919100000207";
     await provisionAdmin(
       { phone, name: "Ada Admin" },
@@ -629,20 +629,17 @@ describe("password login", () => {
       password: "admin-pass-123",
       client: "mobile",
     });
-    expect(reset.body.secondFactorRequired).toBe(true);
-    expect(reset.body.accessToken).toBeUndefined();
+    expect(reset.status).toBe(200);
+    expect(reset.body.secondFactorRequired).toBeUndefined();
+    expect(reset.body.user.role).toBe("admin");
 
-    const pending = await signIn(phone, "admin-pass-123");
-    expect(pending.status).toBe(200);
-    expect(pending.body.secondFactorRequired).toBe(true);
-    expect(pending.body.accessToken).toBeUndefined();
-    const session = await request(app).post("/auth/totp").send({
-      mfaToken: pending.body.mfaToken,
-      code: await adminCode(phone),
-      client: "mobile",
-    });
+    const session = await signIn(phone, "admin-pass-123");
     expect(session.status).toBe(200);
+    expect(session.body.secondFactorRequired).toBeUndefined();
+    expect(session.body.accessToken).toBeTruthy();
     expect(session.body.user.role).toBe("admin");
+
+    expect((await signIn(phone, "wrong-pass-123")).status).toBe(401);
   });
 });
 

@@ -36,7 +36,7 @@ export default function LoginPage() {
           />
         </div>
       </PhotoBanner>
-      <div className="flex flex-col justify-center gap-6 px-5 py-7 sm:px-10 sm:py-12">
+      <div className="flex min-w-0 flex-col justify-center gap-6 px-5 py-7 sm:px-10 sm:py-12">
         <Suspense fallback={<Loader label="Loading the form…" small />}>
           <LoginForm />
         </Suspense>
