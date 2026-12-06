@@ -405,7 +405,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 async function selfCheck(): Promise<void> {
-  const { default: assert } = await import("node:assert/strict");
+  // An explicit type: TypeScript only lets assertion calls like assert.equal run on one.
+  const assert: typeof import("node:assert/strict") = (await import("node:assert/strict"))
+    .default;
   const window = browseWindow(new Date("2026-11-27T02:00:00.000Z"));
   assert.equal(window.pickupAt, "2026-11-28T03:30:00.000Z");
   assert.equal(window.returnAt, "2026-11-29T03:30:00.000Z");
@@ -465,7 +467,8 @@ export function compactHours(hours: readonly OpeningHour[]): string[] {
     text: text(hours.find((hour) => hour.day === day)),
   }));
   if (hours.length === 0) return [];
-  if (week.every((row) => row.text === week[0]!.text)) return [`Every day · ${week[0]!.text}`];
+  if (week.every((row) => row.text === week[0]!.text))
+    return [`Every day · ${week[0]!.text}`];
   const runs: { from: number; to: number; text: string }[] = [];
   for (const row of week) {
     const last = runs.at(-1);
