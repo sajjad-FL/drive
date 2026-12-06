@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { formatPaise, partnerPath, vehiclePath, type Listing } from "../lib/listing";
+import { formatPaise, vehiclePath, type Listing } from "../lib/listing";
 
 export const KIND: Record<string, string> = { car: "Car", bike: "Bike", scooter: "Scooty" };
 
@@ -11,16 +11,14 @@ export const ART: Record<string, { src: string; width: number; height: number }>
   scooter: { src: "/art/pack/scooty-blue.webp", width: 330, height: 345 },
 };
 
-/** A search result: photo, name, rating, facts, price, and the dealer underneath. */
+/** A search result: photo, name, rating, facts, and price. */
 export function ResultCard({
   vehicle,
   dates,
-  town,
   availability,
 }: {
   vehicle: Listing;
   dates?: string;
-  town?: string;
   /** For tomorrow, on the shop page. Booked greys the photo and adds a Booked tag. */
   availability?: "free" | "booked";
 }) {
@@ -28,8 +26,6 @@ export function ResultCard({
   const kind = KIND[vehicle.type] ?? vehicle.type;
   const photo = vehicle.photos[0];
   const art = ART[vehicle.type] ?? ART.scooter!;
-  const distance = vehicle.distanceKm != null ? `${vehicle.distanceKm} km` : "";
-  const where = [town, distance].filter(Boolean).join(" · ") || vehicle.pickupPoint.name;
   return (
     <article
       className={`relative flex flex-col gap-3 rounded-[20px] border p-3 sm:p-4 ${
@@ -124,23 +120,6 @@ export function ResultCard({
           ) : null}
         </div>
       </div>
-      <Link
-        href={partnerPath(vehicle.partner)}
-        className="relative z-10 flex items-center gap-3 rounded-xl bg-sky/80 px-3 py-2.5 hover:bg-sky"
-      >
-        <span className="text-blue">
-          <StoreIcon />
-        </span>
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-[0.9375rem] font-bold text-navy">
-            {vehicle.partner.shopName}
-          </span>
-          <span className="truncate text-[max(0.8125rem,12px)] text-navy/75">{where}</span>
-        </span>
-        <span className="text-navy">
-          <ChevronIcon />
-        </span>
-      </Link>
     </article>
   );
 }
@@ -188,17 +167,5 @@ const FuelIcon = () => (
 const RoadIcon = () => (
   <Svg>
     <path d="M6 21 9 3M18 21 15 3M12 5v2M12 11v2M12 17v2" />
-  </Svg>
-);
-const StoreIcon = () => (
-  <Svg size={26}>
-    <path d="M3 9 5 4h14l2 5" />
-    <path d="M4 9v11h16V9" />
-    <path d="M3 9h18M9 20v-6h6v6" />
-  </Svg>
-);
-const ChevronIcon = () => (
-  <Svg size={20}>
-    <path d="m9 6 6 6-6 6" />
   </Svg>
 );

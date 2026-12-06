@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import Link from "next/link";
 import { connection } from "next/server";
 import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
-import { Loader } from "../../../components/loader";
 import { CARS_ENABLED } from "@drivekhom/shared";
+import { Loader } from "../../../components/loader";
 import { JsonLd } from "../../../components/json-ld";
 import { Icon } from "../../../components/brand";
+import { DealerFleet, DealerFleetItem } from "../../../components/dealer-fleet";
 import { PageMain, TextLink } from "../../../components/page-main";
 import { ResultCard } from "../../../components/result-card";
 import { BookingSteps, PickupCard, Rating } from "../../../components/vehicle-card";
@@ -61,29 +61,16 @@ export async function generateMetadata({
   });
 }
 
-export default function PartnerPage({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ slug: string }>;
-  searchParams: Promise<{ type?: string }>;
-}) {
+export default function PartnerPage({ params }: { params: Promise<{ slug: string }> }) {
   return (
     <Suspense fallback={<Loader label="Loading this shop…" />}>
-      <Shop params={params} searchParams={searchParams} />
+      <Shop params={params} />
     </Suspense>
   );
 }
 
-async function Shop({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ slug: string }>;
-  searchParams: Promise<{ type?: string }>;
-}) {
+async function Shop({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const asked = (await searchParams).type;
   const id = idFromSlug(slug);
   if (!id) notFound();
   const loaded = await loadShop(id);
@@ -163,7 +150,7 @@ async function Shop({
           </ul>
         </div>
       </section>
-      <DealerFleet shop={shop} path={canonical} type={asked} free={free?.ids ?? null} />
+      <ShopVehicles shop={shop} free={free?.ids ?? null} />
       <section className="flex flex-col gap-3">
         <h2 className="text-xl font-extrabold tracking-tight">
           {shop.pickupPoints.length === 1 ? "Where to pick up" : "Pickup points"}
@@ -181,99 +168,51 @@ async function Shop({
   );
 }
 
-function DealerFleet({
+function ShopVehicles({
   shop,
-  path,
-  type,
   free,
 }: {
   shop: { vehicles: Listing[] };
-  path: string;
-  type?: string;
-  /** Vehicles free tomorrow. Null when it could not be checked: no tags then. */
   free: Set<string> | null;
 }) {
-  // Only the types this shop has, each with its count.
   const count = (id: string) =>
     id
       ? shop.vehicles.filter((vehicle) => vehicle.type === id).length
       : shop.vehicles.length;
-  const kinds = (
+  const tabs = (
     [
-      ["", "All"],
-      ["bike", "Bikes"],
-      ["scooter", "Scooters"],
-      ...(CARS_ENABLED ? [["car", "Cars"] as const] : []),
+      { id: "", label: "All" },
+      { id: "bike", label: "Bikes" },
+      { id: "scooter", label: "Scooters" },
+      ...(CARS_ENABLED ? [{ id: "car", label: "Cars" }] : []),
     ] as const
-  ).filter(([id]) => id === "" || count(id) > 0);
-  const selected = kinds.some(([id]) => id === type && id !== "") ? type : "";
-  const listed = selected
-    ? shop.vehicles.filter((vehicle) => vehicle.type === selected)
+  )
+    .filter((tab) => tab.id === "" || count(tab.id) > 0)
+    .map((tab) => ({ ...tab, count: count(tab.id) }));
+  const listed = free
+    ? [
+        ...shop.vehicles.filter((v) => free.has(v.id)),
+        ...shop.vehicles.filter((v) => !free.has(v.id)),
+      ]
     : shop.vehicles;
-  // Free ones first, booked ones after, each group in the shop's own order.
-  const listedFree = free ? shop.vehicles.filter((v) => free.has(v.id)).length : 0;
-  const vehicles = free
-    ? [...listed.filter((v) => free.has(v.id)), ...listed.filter((v) => !free.has(v.id))]
-    : listed;
+  const freeCount = free ? shop.vehicles.filter((v) => free.has(v.id)).length : null;
+
   return (
-    <>
-      <div className="-mb-1 flex items-end justify-between gap-3">
-        <h2 className="text-xl font-extrabold tracking-tight">Vehicles at this shop</h2>
-        {free ? (
-          <span className="mb-0.5 inline-flex shrink-0 items-center gap-1.5 rounded-full bg-ok-soft px-2.5 py-1 text-xs font-bold text-ok">
-            <span aria-hidden="true" className="size-1.5 rounded-full bg-ok" />
-            {listedFree} free tomorrow
-          </span>
-        ) : null}
-      </div>
-      {kinds.length > 2 ? (
-        // A segmented control: the chosen type sits on a raised white pill.
-        <nav
-          className="flex gap-1 rounded-2xl bg-[#e9eef6] p-1"
-          aria-label="Vehicle type"
-        >
-          {kinds.map(([id, label]) => {
-            const current = (selected || "") === id;
-            return (
-              <Link
-                key={label}
-                href={id ? `${path}?type=${id}` : path}
-                scroll={false}
-                aria-current={current ? "page" : undefined}
-                className={`inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl px-2 text-sm transition-colors ${
-                  current
-                    ? "bg-white font-extrabold text-navy shadow-[0_1px_2px_rgba(9,38,91,0.08),0_4px_12px_rgba(9,38,91,0.08)]"
-                    : "font-semibold text-muted hover:bg-white/60 hover:text-navy"
-                }`}
-              >
-                {label}
-                <span
-                  className={`inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-px text-[11px] font-bold ${
-                    current ? "bg-blue text-white" : "bg-white/80 text-muted"
-                  }`}
-                >
-                  {count(id)}
-                </span>
-              </Link>
-            );
-          })}
-        </nav>
-      ) : null}
-      {vehicles.length === 0 ? (
+    <DealerFleet tabs={tabs} freeCount={freeCount}>
+      {listed.length === 0 ? (
         <p className="text-base text-muted">
           No vehicle of that type is listed at this shop right now.
         </p>
       ) : (
-        <div className="grid gap-4">
-          {vehicles.map((vehicle) => (
+        listed.map((vehicle) => (
+          <DealerFleetItem key={vehicle.id} type={vehicle.type}>
             <ResultCard
-              key={vehicle.id}
               vehicle={vehicle}
               availability={free ? (free.has(vehicle.id) ? "free" : "booked") : undefined}
             />
-          ))}
-        </div>
+          </DealerFleetItem>
+        ))
       )}
-    </>
+    </DealerFleet>
   );
 }

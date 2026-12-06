@@ -1,5 +1,4 @@
 import { DISPLAY_TIME_ZONE } from "@drivekhom/shared";
-import assert from "node:assert/strict";
 
 /** Towns the site knows how to ask the API about. A page exists only when that town has vehicles. */
 export const TOWNS = [
@@ -405,7 +404,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
-function selfCheck(): void {
+async function selfCheck(): Promise<void> {
+  const { default: assert } = await import("node:assert/strict");
   const window = browseWindow(new Date("2026-11-27T02:00:00.000Z"));
   assert.equal(window.pickupAt, "2026-11-28T03:30:00.000Z");
   assert.equal(window.returnAt, "2026-11-29T03:30:00.000Z");
@@ -440,7 +440,7 @@ function selfCheck(): void {
   assert.equal(readListing({ id: "x", brand: "Honda" }), null);
 }
 
-if (process.argv[1]?.endsWith("listing.ts")) selfCheck();
+if (process.argv[1]?.endsWith("listing.ts")) void selfCheck();
 
 const SHORT_DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
